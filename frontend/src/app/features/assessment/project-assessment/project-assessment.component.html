@@ -17,7 +17,7 @@
         }
     </header>
     @if (fit()?.rating; as rating) {
-    <p class="description">{{ fitDescriptions[rating] }} Sonuç bir öneridir; kararı iş analisti verir.</p>
+    <p class="description">{{ fitDescriptions[rating] }} Sonuç bir öneridir; kararı ekip verir.</p>
     }
     <app-questionnaire [projectId]="projectId()" [setCode]="fitSet" [readOnly]="readOnly()" (changed)="onFitChanged($event)" />
 </section>

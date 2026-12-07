@@ -30,8 +30,7 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
         builder.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
         builder.HasIndex(x => x.Status);
 
-        builder.HasOne(x => x.BusinessAnalyst).WithMany().HasForeignKey(x => x.BusinessAnalystId);
-        builder.HasOne(x => x.ProjectManager).WithMany().HasForeignKey(x => x.ProjectManagerId);
+        builder.HasOne(x => x.Owner).WithMany().HasForeignKey(x => x.OwnerId);
         builder.HasOne(x => x.ParentProject).WithMany().HasForeignKey(x => x.ParentProjectId);
 
         builder.ConfigureAuditFields();

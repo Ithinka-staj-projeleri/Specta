@@ -86,7 +86,7 @@ public class AuditChangeReaderTests
     public void ReferenceFields_AreTheOnesTheContractLists()
     {
         Assert.Equal(
-            ["BusinessAnalystId", "OwnerUserId", "ProjectManagerId", "RecordedById", "RemovedById", "UserId"],
+            ["BusinessAnalystId", "OwnerId", "OwnerUserId", "ProjectManagerId", "RecordedById", "RemovedById", "UserId"],
             AuditChangeReader.UserFields.Order());
         Assert.Equal("CurrentStepId", AuditChangeReader.StepField);
         Assert.Equal("SourceMeetingId", AuditChangeReader.MeetingField);

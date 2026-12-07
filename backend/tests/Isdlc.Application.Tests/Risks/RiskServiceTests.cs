@@ -112,12 +112,12 @@ public class RiskServiceTests(DatabaseFixture database)
         return user.Id;
     }
 
-    private async Task RemoveProjectManagerAsync(int projectId)
+    private async Task RemoveProjectOwnerAsync(int projectId)
     {
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.ProjectManagerId = null;
+        project.OwnerId = null;
         await db.SaveChangesAsync();
     }
 
@@ -541,37 +541,24 @@ public class RiskServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Create_HighRisk_NotifiesProjectManagerWithScore()
+    public async Task Create_HighRisk_NotifiesTheProjectOwnerWithScore()
     {
-        var projectId = await TestProjects.CreateAsync(database);
+        var projectId = await TestProjects.CreateAsync(database);  // owner: the analyst
         var analystId = await AnalystIdAsync();
-        var projectManagerId = await TestProjects.UserIdAsync(database, TestProjects.ProjectManager);
+        var otherId = await TestProjects.UserIdAsync(database, TestProjects.ProjectManager);
 
-        var (risk, notifications) = await AsAsync(TestProjects.Analyst, s => s.CreateAsync(
-            projectId, NewRisk(analystId, probability: 4, impact: 5), CancellationToken.None));
+        var (risk, notifications) = await AsAsync(TestProjects.ProjectManager, s => s.CreateAsync(
+            projectId, NewRisk(otherId, probability: 4, impact: 5), CancellationToken.None));
 
         var sent = Assert.Single(notifications.Sent);
-        Assert.Equal([projectManagerId], sent.UserIds);
+        Assert.Equal([analystId], sent.UserIds);
         Assert.Contains($"{risk.Code} yüksek risk (skor 20)", sent.Message);
     }
 
     [Fact]
-    public async Task Create_HighRiskByTheProjectManager_DoesNotNotifyThemselves()
+    public async Task Create_HighRiskByTheProjectOwner_DoesNotNotifyThemselves()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        var projectManagerId = await TestProjects.UserIdAsync(database, TestProjects.ProjectManager);
-
-        var (_, notifications) = await AsAsync(TestProjects.ProjectManager, s => s.CreateAsync(
-            projectId, NewRisk(projectManagerId, probability: 5, impact: 5), CancellationToken.None));
-
-        Assert.Empty(notifications.Sent);
-    }
-
-    [Fact]
-    public async Task Create_HighRiskOnProjectWithoutManager_SendsNothing()
-    {
-        var projectId = await TestProjects.CreateAsync(database);
-        await RemoveProjectManagerAsync(projectId);
         var analystId = await AnalystIdAsync();
 
         var (_, notifications) = await AsAsync(TestProjects.Analyst, s => s.CreateAsync(
@@ -581,17 +568,30 @@ public class RiskServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Update_RaisedToHigh_NotifiesProjectManager()
+    public async Task Create_HighRiskOnProjectWithoutOwner_SendsNothing()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        var projectManagerId = await TestProjects.UserIdAsync(database, TestProjects.ProjectManager);
+        await RemoveProjectOwnerAsync(projectId);
+        var otherId = await TestProjects.UserIdAsync(database, TestProjects.ProjectManager);
+
+        var (_, notifications) = await AsAsync(TestProjects.ProjectManager, s => s.CreateAsync(
+            projectId, NewRisk(otherId, probability: 5, impact: 5), CancellationToken.None));
+
+        Assert.Empty(notifications.Sent);
+    }
+
+    [Fact]
+    public async Task Update_RaisedToHigh_NotifiesTheProjectOwner()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var analystId = await AnalystIdAsync();
         var risk = await CreateAsync(projectId, 3, 4);  // 12 Medium
 
-        var (_, notifications) = await AsAsync(TestProjects.Analyst, s => s.UpdateAsync(
+        var (_, notifications) = await AsAsync(TestProjects.ProjectManager, s => s.UpdateAsync(
             projectId, risk.Id, Edit(risk, impact: 5), CancellationToken.None));  // 15 High
 
         var sent = Assert.Single(notifications.Sent);
-        Assert.Equal([projectManagerId], sent.UserIds);
+        Assert.Equal([analystId], sent.UserIds);
         Assert.Contains("skor 15", sent.Message);
     }
 
@@ -608,17 +608,17 @@ public class RiskServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Update_ClosedHighRiskReopened_NotifiesProjectManager()
+    public async Task Update_ClosedHighRiskReopened_NotifiesTheProjectOwner()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        var projectManagerId = await TestProjects.UserIdAsync(database, TestProjects.ProjectManager);
+        var analystId = await AnalystIdAsync();
         var risk = await CreateAsync(projectId, 4, 4);
         var closed = await UpdateAsync(projectId, risk, Edit(risk, status: RiskStatus.Closed));
 
-        var (_, notifications) = await AsAsync(TestProjects.Analyst, s => s.UpdateAsync(
+        var (_, notifications) = await AsAsync(TestProjects.ProjectManager, s => s.UpdateAsync(
             projectId, closed.Id, Edit(closed, status: RiskStatus.Open), CancellationToken.None));
 
-        Assert.Equal([projectManagerId], Assert.Single(notifications.Sent).UserIds);
+        Assert.Equal([analystId], Assert.Single(notifications.Sent).UserIds);
     }
 
     [Fact]

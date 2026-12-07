@@ -6,6 +6,7 @@ using Isdlc.Application.Projects;
 using Isdlc.Application.Projects.Dtos;
 using Isdlc.Application.Tests.Common;
 using Isdlc.Domain.Identity;
+using Isdlc.Domain.OpenIssues;
 using Isdlc.Domain.Projects;
 using Isdlc.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
@@ -62,9 +63,9 @@ public class ProjectServiceTests(DatabaseFixture database)
         return user.Id;
     }
 
-    /// <summary>A valid request assigned to the given analyst; every test changes only what it checks.</summary>
+    /// <summary>A valid request whose owner is the given user; every test changes only what it checks.</summary>
     private static CreateProjectDto Request(int analystId, string? name = null) =>
-        CreateProjectDtoTests.Valid() with { Name = name ?? "Bayi Sipariş Portalı", BusinessAnalystId = analystId };
+        CreateProjectDtoTests.Valid() with { Name = name ?? "Bayi Sipariş Portalı", OwnerId = analystId };
 
     /// <summary>A project written straight to the database, for list and code tests that need a given state.</summary>
     private async Task<int> InsertProjectAsync(
@@ -84,7 +85,7 @@ public class ProjectServiceTests(DatabaseFixture database)
             RequestType = RequestType.NewProject,
             CustomerName = "Test",
             RequesterName = "Test",
-            BusinessAnalystId = analystId,
+            OwnerId = analystId,
             Status = status,
             RequestDate = new DateOnly(2026, 11, 1),
         };
@@ -110,8 +111,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         Assert.Matches("^[1-9][0-9]*$", project.Code);
         // CreatedBy is not checked here: AuditableEntityInterceptor takes the user from the fixture's DI container
         // (Elif Yılmaz), not from the TestUser given to the service. In the API both are the signed-in user.
-        Assert.Equal(new UserSummaryDto(analyst, "Test Analist"), project.BusinessAnalyst);
-        Assert.Null(project.ProjectManager);
+        Assert.Equal(new UserSummaryDto(analyst, "Test Analist"), project.Owner);
     }
 
     [Fact]
@@ -209,15 +209,15 @@ public class ProjectServiceTests(DatabaseFixture database)
     public async Task Create_ReturnsWhatGetReturns()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var manager = await NewUserAsync(Permission.ProjectManagement);
+        var owner = await NewUserAsync(null);
 
-        var created = await CreateAsync(analyst, Request(analyst) with { ProjectManagerId = manager });
+        var created = await CreateAsync(analyst, Request(analyst) with { OwnerId = owner });
         var read = (await AsAsync(null, s => s.GetAsync(created.Id, CancellationToken.None))).Result;
 
         // CustomValues is a dictionary, which records compare by reference: compared by content on its own.
         Assert.Equal(created with { CustomValues = read.CustomValues }, read);
         Assert.Equal(created.CustomValues.Keys, read.CustomValues.Keys);
-        Assert.Equal(manager, read.ProjectManager?.Id);
+        Assert.Equal(owner, read.Owner?.Id);
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Create_InactiveBusinessAnalyst_Throws403()
+    public async Task Create_ByAnInactiveUser_Throws403()
     {
         var inactive = await NewUserAsync(Permission.Analysis, isActive: false);
 
@@ -295,65 +295,75 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Create_AnalystWithoutAnalysisPermission_Throws400()
+    public async Task Create_OwnerWithoutPermissions_IsAllowed()
     {
+        // The owner (Sorumlu) is any active user of the company; no permission is needed to answer for a project.
         var analyst = await NewUserAsync(Permission.Analysis);
         var developer = await NewUserAsync(null);
 
-        var error = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateAsync(analyst, Request(analyst) with { BusinessAnalystId = developer }));
+        var project = await CreateAsync(analyst, Request(analyst) with { OwnerId = developer });
 
-        Assert.Equal("Seçilen kişinin «Analiz» yetkisi yok.", error.Message);
+        Assert.Equal(developer, project.Owner?.Id);
     }
 
     [Fact]
-    public async Task Create_ManagerWithoutProjectManagementPermission_Throws400()
+    public async Task Create_InactiveOwner_Throws400()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
+        var inactive = await NewUserAsync(Permission.Analysis, isActive: false);
 
         var error = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateAsync(analyst, Request(analyst) with { ProjectManagerId = analyst }));
+            () => CreateAsync(analyst, Request(analyst) with { OwnerId = inactive }));
 
-        Assert.Equal("Seçilen kişinin «Proje Yönetimi» yetkisi yok.", error.Message);
+        Assert.Equal("Seçilen kişi aktif bir kullanıcı değil.", error.Message);
     }
 
     [Fact]
-    public async Task Create_InactiveProjectManager_Throws400()
+    public async Task Create_OwnerFromAnotherCompany_Throws400()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var inactiveManager = await NewUserAsync(Permission.ProjectManagement, isActive: false);
+        var outsider = await TestProjects.UserIdAsync(database, TestTenants.DenemeAnalyst, database.DenemeId);
 
         await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateAsync(analyst, Request(analyst) with { ProjectManagerId = inactiveManager }));
+            () => CreateAsync(analyst, Request(analyst) with { OwnerId = outsider }));
+    }
+
+    [Fact]
+    public async Task Create_WithoutOwner_IsAllowed()
+    {
+        var analyst = await NewUserAsync(Permission.Analysis);
+
+        var project = await CreateAsync(analyst, Request(analyst) with { OwnerId = null });
+
+        Assert.Null(project.Owner);
     }
 
     [Fact]
     public async Task Create_RejectedRequest_SavesNothing()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
+        var inactive = await NewUserAsync(null, isActive: false);
         var uniqueName = $"Kaydedilmemeli {Guid.NewGuid():N}";
 
         await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateAsync(analyst, Request(analyst, uniqueName) with { ProjectManagerId = analyst }));
+            () => CreateAsync(analyst, Request(analyst, uniqueName) with { OwnerId = inactive }));
 
         Assert.Equal(0, (await ListAsync(new ProjectFilter { Search = uniqueName })).TotalCount);
     }
 
     [Fact]
-    public async Task Create_AssignsAnotherAnalystAndAManager_NotifiesBoth()
+    public async Task Create_AnotherOwner_IsNotified()
     {
         var opener = await NewUserAsync(Permission.Analysis);
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var manager = await NewUserAsync(Permission.ProjectManagement);
+        var owner = await NewUserAsync(null);
 
         var (project, notifications) = await AsAsync(opener, s => s.CreateAsync(
-            Request(analyst, "Bayi Portalı") with { ProjectManagerId = manager }, CancellationToken.None));
+            Request(owner, "Bayi Portalı"), CancellationToken.None));
 
-        Assert.Equal(2, notifications.Sent.Count);
-        Assert.Contains(notifications.Sent, n => n.UserIds.SequenceEqual([analyst]) && n.ProjectId == project.Id
-            && n.Message == $"{project.Code} · Bayi Portalı projesine iş analisti olarak atandınız.");
-        Assert.Contains(notifications.Sent, n => n.UserIds.SequenceEqual([manager])
-            && n.Message == $"{project.Code} · Bayi Portalı projesine proje yöneticisi olarak atandınız.");
+        var sent = Assert.Single(notifications.Sent);
+        Assert.Equal([owner], sent.UserIds);
+        Assert.Equal(project.Id, sent.ProjectId);
+        Assert.Equal($"{project.Code} · Bayi Portalı projesinin sorumlusu oldunuz.", sent.Message);
     }
 
     [Fact]
@@ -563,7 +573,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         await AcceptedProjectAsync(analyst, ProjectStatus.Rejected);
         await CreateAsync(analyst, AddOnRequest(analyst, accepted.Id));         // an add-on itself
 
-        var result = await ListAsync(new ProjectFilter { AcceptsAddOns = true, BusinessAnalystId = analyst });
+        var result = await ListAsync(new ProjectFilter { AcceptsAddOns = true, PersonId = analyst });
 
         Assert.Equal(new[] { accepted.Id, planned.Id, closed.Id }.Order(), result.Items.Select(p => p.Id).Order());
     }
@@ -596,8 +606,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         RequesterName = request.RequesterName,
         RequesterContact = request.RequesterContact,
         Notes = request.Notes,
-        BusinessAnalystId = request.BusinessAnalystId,
-        ProjectManagerId = request.ProjectManagerId,
+        OwnerId = request.OwnerId,
         RequestDate = request.RequestDate,
         DueDate = request.DueDate,
     };
@@ -683,13 +692,14 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Update_ManagerIsNotAProjectManager_Throws400AndChangesNothing()
+    public async Task Update_InactiveOwner_Throws400AndChangesNothing()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
+        var inactive = await NewUserAsync(null, isActive: false);
         var created = await CreateAsync(analyst, Request(analyst));
 
         await Assert.ThrowsAsync<BusinessRuleException>(() => AsAsync(analyst, s => s.UpdateAsync(
-            created.Id, UpdateOf(Request(analyst)) with { Name = "Değişmemeli", ProjectManagerId = analyst },
+            created.Id, UpdateOf(Request(analyst)) with { Name = "Değişmemeli", OwnerId = inactive },
             CancellationToken.None)));
 
         var read = (await AsAsync(null, s => s.GetAsync(created.Id, CancellationToken.None))).Result;
@@ -697,18 +707,17 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Update_NewManager_NotifiesOnlyTheNewlyAssignedPerson()
+    public async Task Update_NewOwner_IsNotified()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var manager = await NewUserAsync(Permission.ProjectManagement);
+        var owner = await NewUserAsync(null);
         var created = await CreateAsync(analyst, Request(analyst));
 
         var (_, notifications) = await AsAsync(analyst, s => s.UpdateAsync(
-            created.Id, UpdateOf(Request(analyst)) with { ProjectManagerId = manager }, CancellationToken.None));
+            created.Id, UpdateOf(Request(analyst)) with { OwnerId = owner }, CancellationToken.None));
 
-        // The analyst did not change, so only the new project manager hears about it.
         var sent = Assert.Single(notifications.Sent);
-        Assert.Equal([manager], sent.UserIds);
+        Assert.Equal([owner], sent.UserIds);
     }
 
     [Fact]
@@ -737,14 +746,59 @@ public class ProjectServiceTests(DatabaseFixture database)
         await InsertProjectAsync(analyst, ProjectStatus.Redirected);
         await InsertProjectAsync(analyst, ProjectStatus.Closed);
 
-        var requests = await ListAsync(new ProjectFilter { BusinessAnalystId = analyst, Status = [ProjectStatus.UnderReview] });
+        var requests = await ListAsync(new ProjectFilter { PersonId = analyst, Status = [ProjectStatus.UnderReview] });
         var actives = await ListAsync(new ProjectFilter
         {
-            BusinessAnalystId = analyst, Status = [ProjectStatus.Planned, ProjectStatus.Active],
+            PersonId = analyst, Status = [ProjectStatus.Planned, ProjectStatus.Active],
         });
 
         Assert.Equal([request], requests.Items.Select(p => p.Id));
         Assert.Equal(new[] { planned, active }.Order(), actives.Items.Select(p => p.Id).Order());
+    }
+
+    [Fact]
+    public async Task List_Person_FindsProjectsTheyOwnHaveAWorkItemOrAnOpenIssueIn()
+    {
+        // "Tüm kişiler" filter: the projects the person works on, not only the ones they own.
+        var owner = await NewUserAsync(Permission.Analysis);
+        var person = await NewUserAsync(null);
+        var owned = await InsertProjectAsync(person);
+        var withItem = await InsertProjectAsync(owner);
+        var withIssue = await InsertProjectAsync(owner);
+        await InsertProjectAsync(owner);                                              // nothing of theirs
+        await TestWorkItems.CreateAsync(database, withItem, assigneeIds: [person]);
+        await AddOpenIssueAsync(withIssue, person);
+
+        var result = await ListAsync(new ProjectFilter { PersonId = person });
+
+        Assert.Equal(new[] { owned, withItem, withIssue }.Order(), result.Items.Select(p => p.Id).Order());
+    }
+
+    [Fact]
+    public async Task List_Person_AnotherProjectsWorkItemOrIssueDoesNotCount()
+    {
+        var owner = await NewUserAsync(Permission.Analysis);
+        var person = await NewUserAsync(null);
+        var project = await InsertProjectAsync(owner);
+        await TestWorkItems.CreateAsync(database, project);                           // nobody assigned
+        await AddOpenIssueAsync(project, owner);
+
+        Assert.Equal(0, (await ListAsync(new ProjectFilter { PersonId = person })).TotalCount);
+    }
+
+    private async Task AddOpenIssueAsync(int projectId, int ownerUserId)
+    {
+        await using var scope = database.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        db.OpenIssues.Add(new OpenIssue
+        {
+            ProjectId = projectId,
+            Code = $"AK-{Guid.NewGuid():N}"[..12],
+            Type = OpenIssueType.Action,
+            Title = "Kişi filtresi",
+            OwnerUserId = ownerUserId,
+        });
+        await db.SaveChangesAsync();
     }
 
     [Fact]
@@ -755,7 +809,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         await InsertProjectAsync(analyst);
         await InsertProjectAsync(analyst, ProjectStatus.Rejected);
 
-        Assert.Equal(3, (await ListAsync(new ProjectFilter { BusinessAnalystId = analyst })).TotalCount);
+        Assert.Equal(3, (await ListAsync(new ProjectFilter { PersonId = analyst })).TotalCount);
     }
 
     [Fact]
@@ -765,7 +819,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         await InsertProjectAsync(analyst);
         var lost = await InsertProjectAsync(analyst, ProjectStatus.Lost);
 
-        var result = await ListAsync(new ProjectFilter { BusinessAnalystId = analyst, Status = [ProjectStatus.Lost] });
+        var result = await ListAsync(new ProjectFilter { PersonId = analyst, Status = [ProjectStatus.Lost] });
 
         Assert.Equal([lost], result.Items.Select(p => p.Id));
     }
@@ -778,7 +832,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         var request = await InsertProjectAsync(analyst);
         await InsertProjectAsync(analyst, kind: ProjectKind.Improvement);
 
-        var result = await ListAsync(new ProjectFilter { BusinessAnalystId = analyst });
+        var result = await ListAsync(new ProjectFilter { PersonId = analyst });
 
         Assert.Equal([request], result.Items.Select(p => p.Id));
     }
@@ -811,7 +865,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         var created = await CreateAsync(analyst, Request(analyst, "Numara araması"));
         var longer = await InsertProjectAsync(analyst, code: created.Code + "0", name: "Başka proje");
 
-        var result = await ListAsync(new ProjectFilter { Search = created.Code, BusinessAnalystId = analyst });
+        var result = await ListAsync(new ProjectFilter { Search = created.Code, PersonId = analyst });
 
         Assert.Equal([created.Id], result.Items.Select(p => p.Id));
         Assert.DoesNotContain(result.Items, p => p.Id == longer);
@@ -839,7 +893,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         var code1000 = await InsertProjectAsync(analyst, code: $"{prefix}1000");
         var code999 = await InsertProjectAsync(analyst, code: $"{prefix}999");
 
-        var result = await ListAsync(new ProjectFilter { BusinessAnalystId = analyst });
+        var result = await ListAsync(new ProjectFilter { PersonId = analyst });
 
         Assert.Equal([code1000, code999, code998], result.Items.Select(p => p.Id));
     }
@@ -855,7 +909,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         }
 
         var page2 = (await AsAsync(null, s => s.ListAsync(
-            new ProjectFilter { BusinessAnalystId = analyst }, new PageRequest { Page = 2, PageSize = 2 },
+            new ProjectFilter { PersonId = analyst }, new PageRequest { Page = 2, PageSize = 2 },
             CancellationToken.None))).Result;
 
         Assert.Equal(5, page2.TotalCount);
@@ -863,7 +917,7 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task List_Row_ShowsWorkItemProgressStatusCategoryAndAnalyst()
+    public async Task List_Row_ShowsWorkItemProgressStatusCategoryAndOwner()
     {
         var analyst = await NewUserAsync(Permission.Analysis, fullName: "Liste Analisti");
         var projectId = await InsertProjectAsync(analyst);
@@ -871,10 +925,10 @@ public class ProjectServiceTests(DatabaseFixture database)
         await TestWorkItems.CreateAsync(database, projectId, status: WorkItemStatus.Todo);
         await TestWorkItems.CreateAsync(database, projectId, status: WorkItemStatus.Canceled); // not counted
 
-        var row = Assert.Single((await ListAsync(new ProjectFilter { BusinessAnalystId = analyst })).Items);
+        var row = Assert.Single((await ListAsync(new ProjectFilter { PersonId = analyst })).Items);
 
         Assert.Equal(new WorkItemProgressDto(2, 1), row.WorkItems);
         Assert.Equal(ProjectStatusCategory.Started, row.StatusCategory);
-        Assert.Equal(new UserSummaryDto(analyst, "Liste Analisti"), row.BusinessAnalyst);
+        Assert.Equal(new UserSummaryDto(analyst, "Liste Analisti"), row.Owner);
     }
 }

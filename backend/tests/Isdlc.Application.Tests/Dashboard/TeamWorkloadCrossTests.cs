@@ -59,17 +59,16 @@ public class TeamWorkloadCrossTests(DatabaseFixture database)
         return user.Id;
     }
 
-    /// <summary>A project in the status, with the analyst and project manager given (null: nobody assigned).</summary>
+    /// <summary>A project in the status, with the owner given (null: nobody assigned).</summary>
     private async Task<int> NewProjectAsync(
-        int? analystId = null, int? managerId = null, ProjectStatus status = ProjectStatus.Active,
+        int? ownerId = null, ProjectStatus status = ProjectStatus.Active,
         ProjectKind kind = ProjectKind.Request)
     {
         var projectId = await TestProjects.CreateAsync(database, status, kind: kind);
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.BusinessAnalystId = analystId;
-        project.ProjectManagerId = managerId;
+        project.OwnerId = ownerId;
         await db.SaveChangesAsync();
         return projectId;
     }
@@ -114,7 +113,7 @@ public class TeamWorkloadCrossTests(DatabaseFixture database)
     public async Task Workload_RecordThatTakesNoRecords_CountsNothing(ProjectStatus status)
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: analyst);
+        var projectId = await NewProjectAsync(ownerId: analyst);
         await AddIssueAsync(projectId, "AK-001", analyst, Today.AddDays(-3));
         await TestWorkItems.CreateAsync(database, projectId, assigneeIds: [analyst]);
 

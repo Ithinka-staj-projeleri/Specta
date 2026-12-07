@@ -8,7 +8,7 @@ import { RiskStatus } from '../../risks/models/risk';
 
 // Shapes of the Dashboard API. Contract: docs/dashboard-api.md; Faz 8 changes: docs/work-items.md → 9
 
-/** All: every project; Mine: only projects where the user is the analyst or the project manager. */
+/** All: every project; Mine: projects the user owns or has a work item or open issue in. */
 export type DashboardScope = 'All' | 'Mine';
 
 export interface DashboardProject {

@@ -39,7 +39,7 @@ public class ProjectTemplateServiceTests(DatabaseFixture database)
             new TestUser(analystId),
             new RecordingNotificationService());
         return await service.CreateAsync(
-            CreateProjectDtoTests.Valid() with { Name = "Şablondan proje", BusinessAnalystId = analystId, TemplateId = templateId },
+            CreateProjectDtoTests.Valid() with { Name = "Şablondan proje", OwnerId = analystId, TemplateId = templateId },
             CancellationToken.None);
     }
 

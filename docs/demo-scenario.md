@@ -32,7 +32,7 @@ geçici parolası demo sırasında ekranda üretilir.
 | --- | --- | --- |
 | Elif Yılmaz (`elif.yilmaz@isdlc.local`) | Ithinka · Analiz | Talebi e-postadan ve şablondan açar; uygunluk, seviye, görevler, tutanak, açık konu, risk |
 | Mert Kaya (`mert.kaya@isdlc.local`) | Ithinka · Şirket Yöneticisi (bütün yetkiler) | Projeyi şablon olarak kaydeder; "Onay gerekir" işaretli görevi tamamlar ("onayınızı bekliyor" bildirimiyle gelir) |
-| Ayşe Demir (`ayse.demir@isdlc.local`) | Ithinka · Proje Yönetimi | Talebin proje yöneticisi; aşama ekler, görevleri birbirine bağlar |
+| Ayşe Demir (`ayse.demir@isdlc.local`) | Ithinka · Proje Yönetimi | Aşama ekler, görevleri birbirine bağlar |
 | Can Öztürk | Ithinka · yetkisi yok (ekip üyesi) | Görevlerin ve toplantı aksiyonunun sorumlusu; profili ve iş yükü gösterilir |
 | Platform Yöneticisi (`platform@isdlc.local`) | Şirketi yok | Yeni şirketi açar; şirketlerin kayıtlarını göremez |
 | Deniz Aydın (`deniz.aydin@ornek-lojistik.example`) | Örnek Lojistik A.Ş. · Şirket Yöneticisi (bütün yetkiler) | Demo sırasında açılır; kullanıcı, etiket, talep alanı, soru ve proje şablonu ekler, talebi açar |
@@ -75,7 +75,7 @@ Pencere 1 → Elif.
 | --- | --- | --- | --- |
 | 3.1 | Projeler → "+ Yeni talep" | **E-postadan doldur (yapay zekâ)** bölümünü aç, sahte e-postayı yapıştır, **Yapay zekâ ile doldur** | 10–15 saniye sonra form dolar: talep türü yeni yazılım projesi, proje adı, talep tarihi (e-postadaki tarih), talep sahibi *Demo Lojistik A.Ş.*, talebi ileten *Hakan Yıldız*, iletişim, açıklama, notlar, kanal E-posta. **Talep Kaynağı boş kalabilir**: "Dış Talepler (Müşteri)"yi elle seç. Model her seferinde birebir aynı cevabı vermeyebilir |
 | 3.2 | Yeni talep | Proje adını *Saha Ekibi Stok Takibi* yap; **Proje şablonu**: *Mobil uygulama projesi (5 aşama, 13 görev)*. Kaydet | Proje sayfası: **No 20**, durum **Değerlendirmede**. Görevler sekmesinde beş aşama, `GRV-001`–`GRV-013`, hepsi Bekleyen, şablondaki bağlantılar ve kilitler |
-| 3.3 | Proje → **Düzenle** | Proje yöneticisi: Ayşe Demir, kaydet | Başlıkta "Proje yöneticisi: Ayşe Demir". Ayşe'ye atanma bildirimi gider |
+| 3.3 | Proje → **Düzenle** | Sorumlu: Ayşe Demir, kaydet | Başlıkta "Sorumlu: Ayşe Demir". Ayşe'ye "projesinin sorumlusu oldunuz" bildirimi gider |
 
 *Anlatım: "Yapay zekâ kayıt açmaz, formu doldurur; kontrol edip kaydeden kişidir. E-posta adresi ve telefon modele gitmeden
 gizlenir. Şablon seçilince proje boş değil, işin iskeletiyle başlıyor."*

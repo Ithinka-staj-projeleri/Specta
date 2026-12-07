@@ -8,10 +8,10 @@ namespace Isdlc.Domain.Identity;
 /// </summary>
 public enum Permission
 {
-    /// <summary>Opening a request (a project from a template too); being a project's business analyst.</summary>
+    /// <summary>Opening a request (a project from a template too).</summary>
     Analysis,
 
-    /// <summary>Adding, editing, ordering and deactivating milestones; waiting links; closing a project; being its project manager.</summary>
+    /// <summary>Adding, editing, ordering and deactivating milestones; waiting links; closing a project.</summary>
     ProjectManagement,
 
     /// <summary>Rejecting, postponing and taking back a request; completing a work item marked "Onay gerekir" and changing that mark.</summary>

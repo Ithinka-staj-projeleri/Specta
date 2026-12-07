@@ -53,17 +53,16 @@ public class DashboardServiceTests(DatabaseFixture database)
         return user.Id;
     }
 
-    /// <summary>A new project with the given analyst / project manager (null: nobody assigned).</summary>
+    /// <summary>A new project with the given owner (null: nobody assigned).</summary>
     private async Task<int> NewProjectAsync(
-        int? analystId, int? managerId = null, ProjectStatus status = ProjectStatus.Active, DateOnly? dueDate = null,
+        int? ownerId, ProjectStatus status = ProjectStatus.Active, DateOnly? dueDate = null,
         RequestSource source = RequestSource.Internal)
     {
         var projectId = await TestProjects.CreateAsync(database, status, source);
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.BusinessAnalystId = analystId;
-        project.ProjectManagerId = managerId;
+        project.OwnerId = ownerId;
         project.DueDate = dueDate;
         await db.SaveChangesAsync();
         return projectId;
@@ -120,8 +119,8 @@ public class DashboardServiceTests(DatabaseFixture database)
     {
         var me = await NewUserAsync(Permission.Analysis);
         var other = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: null);
-        var postponedId = await NewProjectAsync(analystId: null, status: ProjectStatus.Postponed);
+        var projectId = await NewProjectAsync(ownerId: null);
+        var postponedId = await NewProjectAsync(ownerId: null, status: ProjectStatus.Postponed);
 
         var noDue = await TestWorkItems.CreateAsync(database, projectId, "Tarihsiz", assigneeIds: [me, other]);
         var late = await TestWorkItems.CreateAsync(database, projectId, "Geciken", status: WorkItemStatus.InProgress, assigneeIds: [me]);
@@ -142,7 +141,7 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task MyWorkItems_WaitingForAnUnfinishedItem_IsBlocked()
     {
         var me = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: null);
+        var projectId = await NewProjectAsync(ownerId: null);
         var first = await TestWorkItems.CreateAsync(database, projectId, "Önce");
         var second = await TestWorkItems.CreateAsync(database, projectId, "Sonra", assigneeIds: [me]);
         await TestWorkItems.LinkAsync(database, second, waitsForId: first);
@@ -160,14 +159,14 @@ public class DashboardServiceTests(DatabaseFixture database)
     {
         var analyst = await NewUserAsync(Permission.Analysis);
         var manager = await NewUserAsync(Permission.ProjectManagement);
-        await NewProjectAsync(analystId: analyst, status: ProjectStatus.UnderReview);
-        await NewProjectAsync(analystId: analyst, status: ProjectStatus.UnderReview);
-        await NewProjectAsync(analystId: analyst, status: ProjectStatus.Planned);
-        await NewProjectAsync(analystId: null, managerId: analyst);                         // the user as its manager
-        await NewProjectAsync(analystId: analyst, dueDate: Today.AddDays(-1));              // late
-        await NewProjectAsync(analystId: analyst, status: ProjectStatus.Closed, dueDate: Today.AddDays(-9)); // finished: never late
-        await NewProjectAsync(analystId: analyst, status: ProjectStatus.Lost);
-        await NewProjectAsync(analystId: null, managerId: manager);                         // not the analyst's
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.UnderReview);
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.UnderReview);
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Planned);
+        await NewProjectAsync(ownerId: analyst);                         // the same count again
+        await NewProjectAsync(ownerId: analyst, dueDate: Today.AddDays(-1));              // late
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Closed, dueDate: Today.AddDays(-9)); // finished: never late
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Lost);
+        await NewProjectAsync(ownerId: manager);                         // someone else's
 
         var dashboard = await AsAsync(analyst);
 
@@ -191,9 +190,9 @@ public class DashboardServiceTests(DatabaseFixture database)
         // Someone who is never analyst or manager (a marketer with one task and one open issue).
         var marketer = await NewUserAsync(Permission.Analysis);
         var analyst = await NewUserAsync(Permission.Analysis);
-        var withItem = await NewProjectAsync(analystId: analyst);
-        var withIssue = await NewProjectAsync(analystId: analyst, status: ProjectStatus.UnderReview);
-        await NewProjectAsync(analystId: analyst, status: ProjectStatus.Planned);                // nothing of theirs
+        var withItem = await NewProjectAsync(ownerId: analyst);
+        var withIssue = await NewProjectAsync(ownerId: analyst, status: ProjectStatus.UnderReview);
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Planned);                // nothing of theirs
         await TestWorkItems.CreateAsync(database, withItem, "Lansman sayfası", WorkItemStatus.Done, assigneeIds: [marketer]);
         await AddOpenIssueAsync(withIssue, "AK-001", marketer, dueDate: null, OpenIssueStatus.Closed);
 
@@ -210,7 +209,7 @@ public class DashboardServiceTests(DatabaseFixture database)
     {
         var me = await NewUserAsync(Permission.Analysis);
         var other = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: other);
+        var projectId = await NewProjectAsync(ownerId: other);
         await TestWorkItems.CreateAsync(database, projectId, "Başkasının görevi", assigneeIds: [other]);
         await AddOpenIssueAsync(projectId, "AK-001", other, dueDate: null);
 
@@ -223,7 +222,7 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task Summary_FinishedLastYear_IsNotCounted()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: analyst, status: ProjectStatus.Rejected);
+        var projectId = await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Rejected);
         var lastYear = new DateTime(DateTime.UtcNow.Year - 1, 6, 1, 9, 0, 0, DateTimeKind.Utc);
         await using (var scope = database.CreateScope())
         {
@@ -242,8 +241,8 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task WorkItems_Mine_OpenProjectsByCategory()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: analyst);
-        var closedId = await NewProjectAsync(analystId: analyst, status: ProjectStatus.Closed);
+        var projectId = await NewProjectAsync(ownerId: analyst);
+        var closedId = await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Closed);
         await TestWorkItems.CreateAsync(database, projectId);
         await TestWorkItems.CreateAsync(database, projectId, status: WorkItemStatus.Todo);
         await TestWorkItems.CreateAsync(database, projectId, status: WorkItemStatus.InProgress);
@@ -264,8 +263,8 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task MyOpenIssues_NotClosedOnOpenProjects_OverdueFirst()
     {
         var owner = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: null, status: ProjectStatus.UnderReview);
-        var closedProjectId = await NewProjectAsync(analystId: null, status: ProjectStatus.Closed);
+        var projectId = await NewProjectAsync(ownerId: null, status: ProjectStatus.UnderReview);
+        var closedProjectId = await NewProjectAsync(ownerId: null, status: ProjectStatus.Closed);
         var noDue = await AddOpenIssueAsync(projectId, "AK-001", owner, null);
         var later = await AddOpenIssueAsync(projectId, "AK-002", owner, Today.AddDays(5));
         var late = await AddOpenIssueAsync(projectId, "AK-003", owner, Today.AddDays(-1));
@@ -285,8 +284,8 @@ public class DashboardServiceTests(DatabaseFixture database)
     {
         var analyst = await NewUserAsync(Permission.Analysis);
         var owner = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: analyst);
-        var closedProjectId = await NewProjectAsync(analystId: analyst, status: ProjectStatus.Closed);
+        var projectId = await NewProjectAsync(ownerId: analyst);
+        var closedProjectId = await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Closed);
         var oldest = await AddOpenIssueAsync(projectId, "AK-001", owner, Today.AddDays(-10));
         var late = await AddOpenIssueAsync(projectId, "AK-002", owner, Today.AddDays(-1));
         await AddOpenIssueAsync(projectId, "AK-003", owner, Today);                                 // due today: not late
@@ -306,7 +305,7 @@ public class DashboardServiceTests(DatabaseFixture database)
     {
         var me = await NewUserAsync(Permission.Analysis);
         var someoneElse = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: null);
+        var projectId = await NewProjectAsync(ownerId: null);
         var endOfWeek = TeamWorkloadRules.EndOfWeek(Today);
 
         var dueToday = await AddOpenIssueAsync(projectId, "AK-001", me, Today);
@@ -327,7 +326,7 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task MyOpenIssuesDueThisWeek_ClosedProject_IsLeftOut()
     {
         var me = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: null, status: ProjectStatus.Closed);
+        var projectId = await NewProjectAsync(ownerId: null, status: ProjectStatus.Closed);
         await AddOpenIssueAsync(projectId, "AK-001", me, Today);
 
         Assert.Equal(0, (await AsAsync(me)).MyOpenIssuesDueThisWeek.TotalCount);
@@ -337,8 +336,8 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task TeamWorkload_ListsTheUserWithTheirOpenIssuesAndWorkItems()
     {
         var member = await NewUserAsync(Permission.Analysis);
-        var openProject = await NewProjectAsync(analystId: null);
-        var closedProject = await NewProjectAsync(analystId: null, status: ProjectStatus.Closed);
+        var openProject = await NewProjectAsync(ownerId: null);
+        var closedProject = await NewProjectAsync(ownerId: null, status: ProjectStatus.Closed);
         await AddOpenIssueAsync(openProject, "AK-001", member, Today.AddDays(-2));
         await AddOpenIssueAsync(openProject, "AK-002", member, null, OpenIssueStatus.InProgress);
         await AddOpenIssueAsync(openProject, "AK-003", member, null, OpenIssueStatus.Closed);
@@ -377,8 +376,8 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task RecentActivity_Mine_NewestStatusChangesFromTheUsersProjects()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: analyst);
-        var otherProjectId = await NewProjectAsync(analystId: null);
+        var projectId = await NewProjectAsync(ownerId: analyst);
+        var otherProjectId = await NewProjectAsync(ownerId: null);
         var first = await ItemMovedToAsync(projectId, "Kapsam", WorkItemStatus.Todo);
         var second = await ItemMovedToAsync(projectId, "Teklif", WorkItemStatus.InProgress, WorkItemStatus.Done);
         await ItemMovedToAsync(otherProjectId, "Başka", WorkItemStatus.Done);
@@ -399,8 +398,8 @@ public class DashboardServiceTests(DatabaseFixture database)
     {
         var analyst = await NewUserAsync(Permission.Analysis);
         var owner = await NewUserAsync(Permission.Analysis);
-        var projectId = await NewProjectAsync(analystId: analyst);
-        var closedProjectId = await NewProjectAsync(analystId: analyst, status: ProjectStatus.Closed);
+        var projectId = await NewProjectAsync(ownerId: analyst);
+        var closedProjectId = await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Closed);
         await AddRiskAsync(projectId, "RSK-001", 3, 5, owner, RiskStatus.Monitoring);  // 15: high (lowest high score)
         await AddRiskAsync(projectId, "RSK-002", 4, 4, owner);                         // 16: high
         await AddRiskAsync(projectId, "RSK-003", 3, 4, owner);                         // 12: medium
@@ -426,11 +425,11 @@ public class DashboardServiceTests(DatabaseFixture database)
     public async Task Levels_Mine_CountsOpenRecordsByAppliedLevel()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        await SetLevelAsync(await NewProjectAsync(analystId: analyst, status: ProjectStatus.UnderReview), 1);
-        await SetLevelAsync(await NewProjectAsync(analystId: analyst, status: ProjectStatus.Planned), 2);
-        await SetLevelAsync(await NewProjectAsync(analystId: analyst), 2);
-        await NewProjectAsync(analystId: analyst, status: ProjectStatus.UnderReview);                       // not set yet
-        await SetLevelAsync(await NewProjectAsync(analystId: analyst, status: ProjectStatus.Closed), 3);    // not open
+        await SetLevelAsync(await NewProjectAsync(ownerId: analyst, status: ProjectStatus.UnderReview), 1);
+        await SetLevelAsync(await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Planned), 2);
+        await SetLevelAsync(await NewProjectAsync(ownerId: analyst), 2);
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.UnderReview);                       // not set yet
+        await SetLevelAsync(await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Closed), 3);    // not open
 
         var dashboard = await AsAsync(analyst);
 

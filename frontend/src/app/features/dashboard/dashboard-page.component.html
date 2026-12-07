@@ -6,7 +6,7 @@
     <button type="button" title="Şirketteki bütün talep ve projeler" [class.on]="scope() === 'All'" [attr.aria-pressed]="scope() === 'All'" (click)="setScope('All')">
       Tüm projeler
     </button>
-    <button type="button" title="Analist ya da proje yöneticisi olduğunuz, görev ya da açık konu atandığınız projeler"
+    <button type="button" title="Sorumlusu olduğunuz, görev ya da açık konu atandığınız projeler"
       [class.on]="scope() === 'Mine'" [attr.aria-pressed]="scope() === 'Mine'" (click)="setScope('Mine')">
       Benim projelerim
     </button>

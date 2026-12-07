@@ -17,7 +17,7 @@ public interface IProjectService
 
     /// <summary>
     /// A new request: Active, at the first step of the flow, with the next code of the year.
-    /// Only an active Business Analyst can open one (403 otherwise).
+    /// Opening one needs Analysis (403 otherwise).
     /// </summary>
     Task<ProjectDto> CreateAsync(CreateProjectDto request, CancellationToken cancellationToken);
 

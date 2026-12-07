@@ -75,14 +75,14 @@ export class ProjectListComponent {
   /** The status chosen in the "Durum" list, or '' for the whole tab. */
   readonly statusChoice = computed(() => (this.tabs.some((t) => t.value === this.view()) ? '' : this.view()));
   readonly search = computed(() => this._query().get('search') ?? '');
-  readonly analystId = computed(() => this._query().get('analyst') ?? '');
+  readonly personId = computed(() => this._query().get('person') ?? '');
   readonly page = computed(() => Number(this._query().get('page')) || 1);
 
   /** URL → API filter. */
   readonly filter = computed<ProjectFilter>(() => {
     const filter: ProjectFilter = {
       search: this.search() || undefined,
-      businessAnalystId: this.analystId() ? Number(this.analystId()) : undefined,
+      personId: this.personId() ? Number(this.personId()) : undefined,
       page: this.page(),
       pageSize: PAGE_SIZE,
     };
@@ -100,13 +100,14 @@ export class ProjectListComponent {
     stream: ({ params }) => this._projectService.list(params),
   });
 
-  private readonly _analysts = rxResource({
-    stream: () => this._projectService.users('Analysis'),
+  /** Every active user: the "Tüm kişiler" filter lists the projects a person works on. */
+  private readonly _people = rxResource({
+    stream: () => this._projectService.users(),
   });
 
   // A resource throws when its value is read in the error state (e.g. the API is down),
   // which would stop the whole screen from updating. Read it only when there is a value.
-  readonly analystOptions = computed(() => (this._analysts.hasValue() ? this._analysts.value() : []));
+  readonly personOptions = computed(() => (this._people.hasValue() ? this._people.value() : []));
 
   /** The last loaded page. Kept while the next one loads, so the table fades instead of disappearing. */
   private readonly _lastResult = linkedSignal<PagedResult<ProjectListItem> | undefined, PagedResult<ProjectListItem> | undefined>({
@@ -148,8 +149,8 @@ export class ProjectListComponent {
     return project.workItems.total > 0 ? Math.round((project.workItems.completed / project.workItems.total) * 100) : 0;
   }
 
-  onAnalystChange(analystId: string): void {
-    this.setFilter({ analyst: analystId || null });
+  onPersonChange(personId: string): void {
+    this.setFilter({ person: personId || null });
   }
 
   openProject(projectId: number): void {

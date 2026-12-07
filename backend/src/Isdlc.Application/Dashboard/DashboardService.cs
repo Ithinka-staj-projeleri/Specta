@@ -55,11 +55,9 @@ public class DashboardService(
         var projects = dbContext.Projects.AsNoTracking().Where(p => p.Kind == ProjectKind.Request);
         if (scope == DashboardScope.Mine)
         {
-            // The projects the user works on (docs/dashboard-api.md, decision 4): as analyst or project manager, or with
-            // a work item or an open issue of theirs, so someone with no permission (a marketer with one task) has one too.
-            projects = projects.Where(p => p.BusinessAnalystId == userId || p.ProjectManagerId == userId
-                || dbContext.WorkItemAssignees.Any(a => a.ProjectId == p.Id && a.UserId == userId)
-                || dbContext.OpenIssues.Any(i => i.ProjectId == p.Id && i.OwnerUserId == userId));
+            // The projects the user works on (docs/dashboard-api.md, decision 4): as owner, or with a work item or an open
+            // issue of theirs, so someone with no permission (a marketer with one task) has one too.
+            projects = projects.Where(ProjectPeople.WorksOn(dbContext, userId));
         }
 
         var myWorkItems = await MyWorkItemsAsync(dbContext, userId, today, cancellationToken);

@@ -28,10 +28,10 @@ public interface INotificationService
 | `Process` | Onay adımına gelindi (3.2, 4.5, 5.1) | Onaylayan yetkisi olan kullanıcılar |
 | `Process` | "Hayır" ile önceki bir adıma dönüldü | Projenin iş analisti |
 | `Process` | Proje kapandı | İş analisti ve proje yöneticisi |
-| `Projects` | İş analisti veya proje yöneticisi atandı | Atanan kişi |
+| `Projects` | Projenin sorumlusu oldu | Sorumlu |
 | `OpenIssues` / `Meetings` | Açık konunun ya da tutanak aksiyonunun sorumlusu oldu | Sorumlu |
 | `Risks` | Riskin sorumlusu oldu | Sorumlu |
-| `Risks` | Risk yeni yüksek seviyeye çıktı | Projenin proje yöneticisi |
+| `Risks` | Risk yeni yüksek seviyeye çıktı | Projenin sorumlusu |
 
 ## Gönderim kuralları
 

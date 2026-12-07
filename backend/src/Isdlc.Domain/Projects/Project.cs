@@ -40,11 +40,12 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
 
     public string? Notes { get; set; }
 
-    public int? BusinessAnalystId { get; set; }
-    public User? BusinessAnalyst { get; set; }
-
-    public int? ProjectManagerId { get; set; }
-    public User? ProjectManager { get; set; }
+    /// <summary>
+    /// Sorumlu: the one person who answers for the project (like Linear's lead), any active user of the company. People
+    /// have no titles; who works on a project follows from its work items and open issues (ProjectPeople.WorksOn).
+    /// </summary>
+    public int? OwnerId { get; set; }
+    public User? Owner { get; set; }
 
     /// <summary>1–3. Empty until the level is assessed.</summary>
     public int? Level { get; set; }

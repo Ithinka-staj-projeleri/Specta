@@ -54,7 +54,7 @@ public static class UserAccessQueries
             .Select(u => u.FullName)
             .ToListAsync(cancellationToken);
 
-    /// <summary>The user is active and has the permission, or is an administrator (e.g. a project's analyst must have Analysis).</summary>
+    /// <summary>The user is active and has the permission, or is an administrator.</summary>
     public static Task<bool> IsActiveUserWithAsync(
         this IApplicationDbContext dbContext, int userId, Permission permission, CancellationToken cancellationToken) =>
         dbContext.Users.AnyAsync(

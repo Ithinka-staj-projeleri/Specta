@@ -644,9 +644,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("BusinessAnalystId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -691,15 +688,15 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int?>("OwnerId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ParentProjectId")
                         .HasColumnType("int");
 
                     b.Property<string>("Priority")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<int?>("ProjectManagerId")
-                        .HasColumnType("int");
 
                     b.Property<string>("RequestChannel")
                         .IsRequired()
@@ -757,13 +754,11 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessAnalystId");
-
                     b.HasIndex("CreatedById");
 
-                    b.HasIndex("ParentProjectId");
+                    b.HasIndex("OwnerId");
 
-                    b.HasIndex("ProjectManagerId");
+                    b.HasIndex("ParentProjectId");
 
                     b.HasIndex("Status");
 
@@ -2089,25 +2084,20 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Isdlc.Domain.Projects.Project", b =>
                 {
-                    b.HasOne("Isdlc.Domain.Identity.User", "BusinessAnalyst")
-                        .WithMany()
-                        .HasForeignKey("BusinessAnalystId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Isdlc.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Isdlc.Domain.Identity.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Isdlc.Domain.Projects.Project", "ParentProject")
                         .WithMany()
                         .HasForeignKey("ParentProjectId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Isdlc.Domain.Identity.User", "ProjectManager")
-                        .WithMany()
-                        .HasForeignKey("ProjectManagerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Isdlc.Domain.Tenants.Tenant", null)
@@ -2121,11 +2111,9 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UpdatedById")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.Navigation("BusinessAnalyst");
+                    b.Navigation("Owner");
 
                     b.Navigation("ParentProject");
-
-                    b.Navigation("ProjectManager");
                 });
 
             modelBuilder.Entity("Isdlc.Domain.Projects.RequestDecision", b =>

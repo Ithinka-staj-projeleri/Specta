@@ -48,14 +48,6 @@ public class PermissionTests(DatabaseFixture database)
             PermissionMessages.ForNewRequest([]));
     }
 
-    [Theory]
-    [InlineData(Permission.Analysis, "Seçilen kişinin «Analiz» yetkisi yok.")]
-    [InlineData(Permission.ProjectManagement, "Seçilen kişinin «Proje Yönetimi» yetkisi yok.")]
-    public void Messages_SelectedUserLacks(Permission permission, string expected)
-    {
-        Assert.Equal(expected, PermissionMessages.SelectedUserLacks(permission));
-    }
-
     // ---- The list and the ready-made sets ----
 
     [Fact]

@@ -29,7 +29,7 @@
           <th>Görevler</th>
           <th>Durum</th>
           <th>Seviye</th>
-          <th>İş analisti</th>
+          <th>Sorumlu</th>
         </tr>
       </thead>
       <tbody>
@@ -48,7 +48,7 @@
             </td>
             <td><app-status-badge [label]="statusLabels[item.status]" [tone]="statusTones[item.status]" /></td>
             <td>{{ item.level ?? '—' }}</td>
-            <td>{{ item.businessAnalyst?.fullName ?? 'Atanmadı' }}</td>
+            <td>{{ item.owner?.fullName ?? 'Atanmadı' }}</td>
           </tr>
         }
       </tbody>

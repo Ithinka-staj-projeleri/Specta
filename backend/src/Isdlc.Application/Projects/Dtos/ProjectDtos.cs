@@ -20,7 +20,7 @@ public record ProjectListItemDto(
     RequestType RequestType,
     ProjectStatus Status,
     WorkItemProgressDto WorkItems,
-    UserSummaryDto? BusinessAnalyst,
+    UserSummaryDto? Owner, // Sorumlu
     int? Level,
     ProjectPriority? Priority,
     DateOnly RequestDate,
@@ -31,7 +31,7 @@ public record ProjectListItemDto(
 }
 
 /// <summary>
-/// List filters, all optional: ?status=UnderReview&amp;status=Active&amp;search=portal&amp;businessAnalystId=1.
+/// List filters, all optional: ?status=UnderReview&amp;status=Active&amp;search=portal&amp;personId=1.
 /// The screen's Talepler tab asks for UnderReview, Aktif for Planned and Active (docs/work-items.md → 4.7).
 /// </summary>
 public record ProjectFilter
@@ -41,7 +41,10 @@ public record ProjectFilter
     /// <summary>The exact Proje No, or text found in the project name or customer name.</summary>
     public string? Search { get; init; }
 
-    public int? BusinessAnalystId { get; init; }
+    /// <summary>
+    /// The projects the person works on: their owner, or with a work item or an open issue of theirs (ProjectPeople.WorksOn).
+    /// </summary>
+    public int? PersonId { get; init; }
 
     /// <summary>Only the add-ons of this project (its "Ek Geliştirmeler" tab).</summary>
     public int? ParentProjectId { get; init; }
@@ -70,8 +73,7 @@ public record ProjectDto(
     string? Notes,
     ProjectKind Kind,
     ProjectStatus Status,
-    UserSummaryDto? BusinessAnalyst,
-    UserSummaryDto? ProjectManager,
+    UserSummaryDto? Owner, // Sorumlu
     int? Level,
     ProjectPriority? Priority,
     DateOnly RequestDate,
@@ -140,11 +142,8 @@ public record CreateProjectDto : IValidatableObject
     [MaxLength(2000, ErrorMessage = "Notlar en fazla 2000 karakter olabilir.")]
     public string? Notes { get; init; }
 
-    /// <summary>Optional; must be an active Business Analyst.</summary>
-    public int? BusinessAnalystId { get; init; }
-
-    /// <summary>Optional; must be an active Project Manager.</summary>
-    public int? ProjectManagerId { get; init; }
+    /// <summary>Sorumlu; optional, any active user of the company.</summary>
+    public int? OwnerId { get; init; }
 
     [Required(ErrorMessage = "Talep tarihi zorunludur.")]
     public DateOnly? RequestDate { get; init; }

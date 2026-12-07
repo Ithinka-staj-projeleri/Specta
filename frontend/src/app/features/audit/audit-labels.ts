@@ -120,8 +120,10 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
         // Removed in Faz 8 (karar 15e); kept so the history of older projects still reads in Turkish.
         RequiresNda: 'Gizlilik sözleşmesi (NDA)',
         CustomValues: 'Şirkete özel bilgiler',
-        BusinessAnalystId: 'İş analisti',
-        ProjectManagerId: 'Proje yöneticisi',
+        OwnerId: 'Sorumlu',
+        // The project's two people before Sorumlu took their place; older history still has them.
+        BusinessAnalystId: 'Sorumlu',
+        ProjectManagerId: 'Sorumlu',
         Level: 'Seviye',
         Priority: 'Öncelik',
         Status: 'Durum',

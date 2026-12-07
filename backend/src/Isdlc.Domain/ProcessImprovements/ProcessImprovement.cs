@@ -5,7 +5,7 @@ namespace Isdlc.Domain.ProcessImprovements;
 
 /// <summary>
 /// What a process improvement proposal has beyond its Project record (which follows the process-improvement flow:
-/// code "SI-001", title in Name, the problem in Description, who runs it in BusinessAnalystId).
+/// code "SI-001", title in Name, the problem in Description, who runs it in OwnerId).
 /// One row per proposal. Fields are grouped by the company forms (040–042); fields those forms add later go to their group.
 /// Contract: docs/process-improvement-api.md
 /// </summary>

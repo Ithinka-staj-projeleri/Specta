@@ -99,11 +99,9 @@ public class ProjectStatusServiceTests(DatabaseFixture database)
         var decision = Assert.Single((await AsAsync(TestProjects.Analyst, s => s.GetRequestDecisionsAsync(projectId, default))).Result);
         // RecordedBy is the audit user: in tests the fixture's (not the TestUser), in the API the signed-in user.
         Assert.Equal((RequestDecisionKind.Reject, TestDecisions.DecisionDate), (decision.Decision, decision.DecisionDate));
-        // The analyst (Elif) and the project manager (Ayşe) are told.
+        // The project's owner (Elif) is told.
         var sent = Assert.Single(notifications.Sent);
-        Assert.Equal(
-            new[] { await TestProjects.UserIdAsync(database, TestProjects.Analyst), await TestProjects.UserIdAsync(database, TestProjects.ProjectManager) }.Order(),
-            sent.UserIds.Order());
+        Assert.Equal([await TestProjects.UserIdAsync(database, TestProjects.Analyst)], sent.UserIds);
     }
 
     [Fact]

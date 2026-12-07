@@ -302,28 +302,15 @@
 
 
     <label class="field">
-      <span>İş analisti</span>
-      <select formControlName="businessAnalystId" [class.invalid]="errorFor('businessAnalystId')">
+      <span>Sorumlu</span>
+      <select formControlName="ownerId" [class.invalid]="errorFor('ownerId')">
         <option [ngValue]="null">Atanmadı</option>
-        @for (user of analysts(); track user.id) {
+        @for (user of owners(); track user.id) {
           <option [ngValue]="user.id">{{ user.fullName }}</option>
         }
       </select>
-      @if (errorFor('businessAnalystId')) {
-        <small class="error">{{ errorFor('businessAnalystId') }}</small>
-      }
-    </label>
-
-    <label class="field">
-      <span>Proje yöneticisi</span>
-      <select formControlName="projectManagerId" [class.invalid]="errorFor('projectManagerId')">
-        <option [ngValue]="null">Atanmadı</option>
-        @for (user of managers(); track user.id) {
-          <option [ngValue]="user.id">{{ user.fullName }}</option>
-        }
-      </select>
-      @if (errorFor('projectManagerId')) {
-        <small class="error">{{ errorFor('projectManagerId') }}</small>
+      @if (errorFor('ownerId')) {
+        <small class="error">{{ errorFor('ownerId') }}</small>
       }
     </label>
 

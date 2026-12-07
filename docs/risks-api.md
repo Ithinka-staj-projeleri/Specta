@@ -125,7 +125,7 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
 | Olay | Kime | Mesaj örneği |
 | --- | --- | --- |
 | Riskin sorumlusu bir kullanıcı oldu (yeni kayıt veya sorumlu değişti) | O kullanıcı (işlemi yapan kendisi değilse) | "ISDLC-2026-014 · RSK-003 size atandı: ERP servis dokümantasyonu eksik" |
-| Risk yüksek seviyeye çıktı (yeni kayıtta ya da güncellemede skor 15 ve üstü oldu) | Projenin proje yöneticisi (varsa ve işlemi yapan kendisi değilse) | "ISDLC-2026-014 · RSK-003 yüksek risk (skor 20)" |
+| Risk yüksek seviyeye çıktı (yeni kayıtta ya da güncellemede skor 15 ve üstü oldu) | Projenin sorumlusu (varsa ve işlemi yapan kendisi değilse) | "ISDLC-2026-014 · RSK-003 yüksek risk (skor 20)" |
 
 ## Kod yerleşimi
 

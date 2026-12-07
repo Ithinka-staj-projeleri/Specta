@@ -57,9 +57,9 @@ public class ProjectService(
                 || p.CustomerName.Contains(search));
         }
 
-        if (filter.BusinessAnalystId is { } analystId)
+        if (filter.PersonId is { } personId)
         {
-            query = query.Where(p => p.BusinessAnalystId == analystId);
+            query = query.Where(ProjectPeople.WorksOn(dbContext, personId));
         }
 
         if (filter.ParentProjectId is { } parentId)
@@ -92,7 +92,7 @@ public class ProjectService(
                 new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && !CanceledItems.Contains(w.Status)),
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && w.Status == WorkItemStatus.Done)),
-                p.BusinessAnalyst != null ? new UserSummaryDto(p.BusinessAnalyst.Id, p.BusinessAnalyst.FullName) : null,
+                p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
                 p.Level,
                 p.Priority,
                 p.RequestDate,
@@ -123,7 +123,7 @@ public class ProjectService(
                 PermissionMessages.ForNewRequest(await dbContext.TenantAdminNamesAsync(cancellationToken)));
         }
 
-        await ValidatePeopleAsync(request.BusinessAnalystId, request.ProjectManagerId, cancellationToken);
+        await ValidateOwnerAsync(request.OwnerId, cancellationToken);
 
         // An add-on (ek geliştirme) belongs to a project; every other request is a new project.
         var parent = request.ParentProjectId is { } parentId ? await FindAddOnParentAsync(parentId, cancellationToken) : null;
@@ -156,7 +156,7 @@ public class ProjectService(
             await transaction!.CommitAsync(cancellationToken);
         }
 
-        await NotifyAssignedPeopleAsync(project, previousAnalystId: null, previousManagerId: null, userId, cancellationToken);
+        await NotifyOwnerAsync(project, previousOwnerId: null, userId, cancellationToken);
 
         return await GetAsync(project.Id, cancellationToken);
     }
@@ -220,16 +220,15 @@ public class ProjectService(
                 : "Ek geliştirmenin ait olduğu proje değiştirilemez.");
         }
 
-        await ValidatePeopleAsync(request.BusinessAnalystId, request.ProjectManagerId, cancellationToken);
+        await ValidateOwnerAsync(request.OwnerId, cancellationToken);
 
-        var previousAnalystId = project.BusinessAnalystId;
-        var previousManagerId = project.ProjectManagerId;
+        var previousOwnerId = project.OwnerId;
         ApplyContent(project, request);
         await ApplyCustomValuesAsync(project, request, cancellationToken);
 
         // A save at the same moment as another change to this project fails on RowVersion and returns 409.
         await dbContext.SaveChangesAsync(cancellationToken);
-        await NotifyAssignedPeopleAsync(project, previousAnalystId, previousManagerId, userId, cancellationToken);
+        await NotifyOwnerAsync(project, previousOwnerId, userId, cancellationToken);
 
         return await GetAsync(project.Id, cancellationToken);
     }
@@ -254,8 +253,7 @@ public class ProjectService(
         project.RequesterName = request.RequesterName!.Trim();
         project.RequesterContact = TrimToNull(request.RequesterContact);
         project.Notes = TrimToNull(request.Notes);
-        project.BusinessAnalystId = request.BusinessAnalystId;
-        project.ProjectManagerId = request.ProjectManagerId;
+        project.OwnerId = request.OwnerId;
         project.RequestDate = request.RequestDate!.Value;
         project.DueDate = request.DueDate;
     }
@@ -306,22 +304,14 @@ public class ProjectService(
     }
 
     /// <summary>
-    /// An assigned person must be an active user with the matching permission (400): the analyst Analysis, the project
-    /// manager ProjectManagement. Another company's user is not found, so they fail the same way.
+    /// The owner must be an active user (400); no permission is needed. Another company's user is not found, so they fail
+    /// the same way.
     /// </summary>
-    private async Task ValidatePeopleAsync(
-        int? businessAnalystId, int? projectManagerId, CancellationToken cancellationToken)
+    private async Task ValidateOwnerAsync(int? ownerId, CancellationToken cancellationToken)
     {
-        if (businessAnalystId is { } analystId
-            && !await dbContext.IsActiveUserWithAsync(analystId, Permission.Analysis, cancellationToken))
+        if (ownerId is { } id && !await dbContext.Users.AnyAsync(u => u.Id == id && u.IsActive, cancellationToken))
         {
-            throw new BusinessRuleException(PermissionMessages.SelectedUserLacks(Permission.Analysis));
-        }
-
-        if (projectManagerId is { } managerId
-            && !await dbContext.IsActiveUserWithAsync(managerId, Permission.ProjectManagement, cancellationToken))
-        {
-            throw new BusinessRuleException(PermissionMessages.SelectedUserLacks(Permission.ProjectManagement));
+            throw new BusinessRuleException(ProjectPeople.InactiveOwnerMessage);
         }
     }
 
@@ -387,21 +377,14 @@ public class ProjectService(
     private Task<bool> IsCodeTakenAsync(string code, CancellationToken cancellationToken) =>
         dbContext.Projects.AsNoTracking().AnyAsync(p => p.Code == code, cancellationToken);
 
-    /// <summary>Tells newly assigned people about the project (not when they made the change themselves).</summary>
-    private async Task NotifyAssignedPeopleAsync(
-        Project project, int? previousAnalystId, int? previousManagerId, int actingUserId,
-        CancellationToken cancellationToken)
+    /// <summary>Tells the new owner about the project (not when they made the change themselves).</summary>
+    private async Task NotifyOwnerAsync(
+        Project project, int? previousOwnerId, int actingUserId, CancellationToken cancellationToken)
     {
-        if (project.BusinessAnalystId is { } analystId && analystId != previousAnalystId && analystId != actingUserId)
+        if (project.OwnerId is { } ownerId && ownerId != previousOwnerId && ownerId != actingUserId)
         {
-            await notifications.NotifyUsersAsync([analystId], project.Id,
-                $"{project.Code} · {project.Name} projesine iş analisti olarak atandınız.", cancellationToken);
-        }
-
-        if (project.ProjectManagerId is { } managerId && managerId != previousManagerId && managerId != actingUserId)
-        {
-            await notifications.NotifyUsersAsync([managerId], project.Id,
-                $"{project.Code} · {project.Name} projesine proje yöneticisi olarak atandınız.", cancellationToken);
+            await notifications.NotifyUsersAsync([ownerId], project.Id,
+                $"{project.Code} · {project.Name} projesinin sorumlusu oldunuz.", cancellationToken);
         }
     }
 
@@ -424,8 +407,7 @@ public class ProjectService(
             p.Notes,
             p.Kind,
             p.Status,
-            p.BusinessAnalyst != null ? new UserSummaryDto(p.BusinessAnalyst.Id, p.BusinessAnalyst.FullName) : null,
-            p.ProjectManager != null ? new UserSummaryDto(p.ProjectManager.Id, p.ProjectManager.FullName) : null,
+            p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
             p.Level,
             p.Priority,
             p.RequestDate,

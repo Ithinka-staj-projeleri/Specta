@@ -16,7 +16,7 @@ Faz 8 ile akış tabloları (`ProcessFlow`, `ProcessStage`, `ProcessStep`, `Proc
 Tenant       1 ──── * (her tablo)         (Faz 6: TenantId; Tenants tablosunun kendisi hariç)
 Tenant       1 ──── * User                (Platform Yöneticisinde TenantId boş)
 User         1 ──── * UserPermission      (Faz 7 · A2: kullanıcının yetkileri)
-User         1 ──── * Project             (BusinessAnalystId, ProjectManagerId)
+User         1 ──── * Project             (OwnerId)
 Project      1 ──── * Project             (ParentProjectId: ek geliştirme)
 Project      1 ──── * RequestDecision     (Talep Ret / Erteleme Formu)
 Project      1 ──── * Milestone           (Faz 8: aşama)
@@ -107,8 +107,7 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | `RequesterName` | string | Talebi ileten kişi veya unvan; sisteme giriş yapan bir kullanıcı değildir |
 | `RequesterContact` | string? | Faz 4. Talebi iletenin e-postası ya da telefonu; serbest metin, en fazla 200 |
 | `Notes` | string? | Faz 4. Talep kaydındaki notlar, en fazla 2000 |
-| `BusinessAnalystId` | int? (FK → User) | |
-| `ProjectManagerId` | int? (FK → User) | |
+| `OwnerId` | int? (FK → User) | Sorumlu: projeden hesap veren tek kişi; şirketin herhangi bir aktif kullanıcısı. Eski `BusinessAnalystId` ve `ProjectManagerId` bu alanda birleşti (`ReplaceProjectPeopleWithOwner`) |
 | `Level` | int? | 1–3; seviye belirlenene kadar boş. Yalnızca `Assessment` değiştirir ("Seviyeyi uygula") |
 | `ResearchDays` | int? | Faz 4 · B2. Araştırma süresi, gün (1–30); seviye formunun 2. bölümünden, seviyeyle birlikte uygulanır. Yalnızca `Assessment` değiştirir |
 | `Priority` | `ProjectPriority`? | |
@@ -453,7 +452,7 @@ QuestionAnswer * ──── 0..1 QuestionOption
 ## Süreç iyileştirme (Faz 4 · E5, taslak)
 
 Öneri, türü `Improvement` olan bir `Project` kaydıdır (Faz 8, karar 15f): kod `SI-001`, başlık `Name`, sorunun tanımı
-`Description`, yürüten `BusinessAnalystId`. Öneriye özgü alanlar 1'e 1 bağlı `ProcessImprovement` tablosundadır.
+`Description`, yürüten `OwnerId`. Öneriye özgü alanlar 1'e 1 bağlı `ProcessImprovement` tablosundadır.
 Sözleşme: [process-improvement-api.md](process-improvement-api.md).
 
 ### `ProcessImprovement` — öneri bilgileri
@@ -647,7 +646,7 @@ tablosu boşsa yüklenir. Dosyada parola yoktur; geliştirme ortamında test par
 **`Seed/sample-projects.json`** (yalnızca geliştirme ortamı; veritabanında hiç proje yokken yüklenir):
 - `labels`: örnek görevlerin kullandığı etiketler (ad, renk); şirkette aynı adla etiket varsa olduğu gibi kalır.
 - `projects`: her durumdan örnek talep ve projeler. Kullanıcılara `Id` ile değil e-posta ile bağlanır
-  (`businessAnalystEmail`, `projectManagerEmail`). Reddedilen, kaybedilen ve ertelenen projenin `decision`'ı (Talep Ret /
+  (`ownerEmail`). Reddedilen, kaybedilen ve ertelenen projenin `decision`'ı (Talep Ret /
   Erteleme Formu) vardır; ek geliştirme `parentCode` ile bağlanır ve ana projesinden sonra yazılır.
 - Projenin isteğe bağlı `milestones`, `workItems` ve `links` listeleri proje şablonu biçimindedir (anahtarlar yalnızca o
   projede geçerlidir); görevde ayrıca `status`, `assignees` (e-posta), `dueDate` ve etiket adları (`labels`) bulunur.

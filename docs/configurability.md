@@ -32,8 +32,8 @@ yapılır ve görevler herkese açıktır, bu yüzden bu yetkiler kalktı (karar
 
 | Değer | Ekranda | Neyi açar |
 | --- | --- | --- |
-| `Analysis` | Analiz | Talep açmak (şablondan ve e-postadan taslakla da); projenin iş analisti seçilebilmek |
-| `ProjectManagement` | Proje Yönetimi | Aşama eklemek, düzenlemek, sıralamak, pasife almak; görevler arasında bekleme bağlantısı kurmak ve kaldırmak; projeyi Tamamlandı'ya almak ve oradan çıkarmak; projenin proje yöneticisi seçilebilmek |
+| `Analysis` | Analiz | Talep açmak (şablondan ve e-postadan taslakla da) |
+| `ProjectManagement` | Proje Yönetimi | Aşama eklemek, düzenlemek, sıralamak, pasife almak; görevler arasında bekleme bağlantısı kurmak ve kaldırmak; projeyi Tamamlandı'ya almak ve oradan çıkarmak |
 | `Approval` | Onay | Talebi reddetmek, ertelemek, değerlendirmeye geri almak; "Onay gerekir" işaretli görevi Tamamlandı'ya almak; işareti koymak ve kaldırmak |
 
 - Bunların dışındaki her iş şirketteki herkese açıktır: görev eklemek, düzenlemek, sorumlu ve etiket vermek, durumu
@@ -229,7 +229,7 @@ Sözleşmede yazmayan ama unvan kullanan yerler; A2 böyle uyguladı:
 
 **Şirket Yöneticisi bütün yetkilere sahiptir** (Faz 8; önceden kendine yetki vermesi gerekiyordu ve yeni şirketin ilk
 yöneticisi talep açamadan başlıyordu). Kural tek yerde: `PermissionRules.Effective(isTenantAdmin, kutular)`.
-- `LoadAccessAsync` ve `IsActiveUserWithAsync` yöneticiyi her yetkiyle sayar: yönetici analist ve proje yöneticisi seçilebilir.
+- `LoadAccessAsync` ve `IsActiveUserWithAsync` yöneticiyi her yetkiyle sayar.
 - `GET /users/me`, `GET /users?permission=`, profil ve iş yükü yöneticinin yetkilerini üçü birden döner; yetki bildirimleri
   (`NotifyPermissionAsync`) yöneticilere de gider.
 - `GET /users/manage` kutuları kaydedildiği gibi döner: işaret kaldırılınca onlar geçerli olur. Formda yöneticinin kutuları

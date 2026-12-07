@@ -129,7 +129,7 @@ public class PermissionMeaningCrossTests(DatabaseFixture database)
             {
                 var analystId = await TestProjects.UserIdAsync(database, TestProjects.Analyst);
                 return () => ProjectsAsync(userId, s => s.CreateAsync(
-                    CreateProjectDtoTests.Valid() with { Name = "Yetki deneme talebi", BusinessAnalystId = analystId }, default));
+                    CreateProjectDtoTests.Valid() with { Name = "Yetki deneme talebi", OwnerId = analystId }, default));
             }
             default:
                 throw new ArgumentOutOfRangeException(nameof(work), work, null);
