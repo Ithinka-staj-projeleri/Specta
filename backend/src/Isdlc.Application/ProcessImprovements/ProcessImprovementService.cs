@@ -53,9 +53,9 @@ public class ProcessImprovementService(
                 WorkItems = new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && !CanceledItems.Contains(w.Status)),
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && w.Status == WorkItemStatus.Done)),
-                Owner = x.Project.BusinessAnalyst == null
+                Owner = x.Project.Owner == null
                     ? null
-                    : new UserSummaryDto(x.Project.BusinessAnalyst.Id, x.Project.BusinessAnalyst.FullName),
+                    : new UserSummaryDto(x.Project.Owner.Id, x.Project.Owner.FullName),
                 x.Project.CreatedAt,
             })
             .ToListAsync(cancellationToken);
@@ -88,9 +88,9 @@ public class ProcessImprovementService(
                 WorkItems = new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && !CanceledItems.Contains(w.Status)),
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && w.Status == WorkItemStatus.Done)),
-                Owner = x.Project.BusinessAnalyst == null
+                Owner = x.Project.Owner == null
                     ? null
-                    : new UserSummaryDto(x.Project.BusinessAnalyst.Id, x.Project.BusinessAnalyst.FullName),
+                    : new UserSummaryDto(x.Project.Owner.Id, x.Project.Owner.FullName),
                 CreatedBy = dbContext.Users
                     .Where(u => u.Id == x.Project.CreatedById)
                     .Select(u => new UserSummaryDto(u.Id, u.FullName))
@@ -156,7 +156,7 @@ public class ProcessImprovementService(
         var proposal = await LoadWritableAsync(id, cancellationToken);
         await CheckOwnerAsync(request.OwnerUserId!.Value, cancellationToken);
 
-        var previousOwnerId = proposal.Project.BusinessAnalystId;
+        var previousOwnerId = proposal.Project.OwnerId;
         ApplyProposal(proposal, request);
 
         // A save at the same moment as another change to the record fails on RowVersion and returns 409.
@@ -246,7 +246,7 @@ public class ProcessImprovementService(
     {
         proposal.Project.Name = request.Title!.Trim();
         proposal.Project.Description = request.Problem!.Trim();
-        proposal.Project.BusinessAnalystId = request.OwnerUserId!.Value;
+        proposal.Project.OwnerId = request.OwnerUserId!.Value;
         proposal.Source = request.Source!.Value;
         proposal.AffectedProcess = request.AffectedProcess!.Trim();
         proposal.ProposedSolution = OpenIssueRules.Clean(request.ProposedSolution);
@@ -290,7 +290,7 @@ public class ProcessImprovementService(
     /// <summary>Tells the new owner (not when they made the change themselves; the service skips that).</summary>
     private Task NotifyOwnerAsync(Project project, int? previousOwnerId, CancellationToken cancellationToken)
     {
-        if (project.BusinessAnalystId is not { } ownerId || ownerId == previousOwnerId)
+        if (project.OwnerId is not { } ownerId || ownerId == previousOwnerId)
         {
             return Task.CompletedTask;
         }

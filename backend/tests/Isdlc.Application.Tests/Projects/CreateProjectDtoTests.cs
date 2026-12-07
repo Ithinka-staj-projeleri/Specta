@@ -49,7 +49,7 @@ public class CreateProjectDtoTests
         // Due date, contact, notes and the people are optional.
         Assert.Empty(Validate(Valid() with
         {
-            DueDate = null, BusinessAnalystId = null, ProjectManagerId = null, RequesterContact = null, Notes = null,
+            DueDate = null, OwnerId = null, RequesterContact = null, Notes = null,
         }));
     }
 

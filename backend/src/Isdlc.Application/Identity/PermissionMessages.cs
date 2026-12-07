@@ -33,10 +33,6 @@ public static class PermissionMessages
     public static string ForProjectStatus(Permission permission, ProjectStatus from, ProjectStatus to, IReadOnlyList<string> admins) =>
         $"Projeyi «{from.ToDisplayName()}» durumundan «{to.ToDisplayName()}» durumuna almak için «{permission.ToDisplayName()}» yetkisi gerekir. {AskAdmins(admins)}";
 
-    /// <summary>400 when the chosen analyst or project manager lacks the permission.</summary>
-    public static string SelectedUserLacks(Permission permission) =>
-        $"Seçilen kişinin «{permission.ToDisplayName()}» yetkisi yok.";
-
     /// <summary>"Şirket yöneticinizden isteyin: Deniz Aydın, Mert Kaya." — without names when the company has none.</summary>
     public static string AskAdmins(IReadOnlyList<string> admins) =>
         admins.Count == 0 ? "Şirket yöneticinizden isteyin." : $"Şirket yöneticinizden isteyin: {string.Join(", ", admins)}.";

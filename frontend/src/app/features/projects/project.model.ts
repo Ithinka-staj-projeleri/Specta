@@ -32,7 +32,8 @@ export interface ProjectListItem {
   status: ProjectStatus;
   statusCategory: ProjectStatusCategory;
   workItems: WorkItemProgress;
-  businessAnalyst: UserSummary | null;
+  /** Sorumlu: the one person who answers for the project. */
+  owner: UserSummary | null;
   level: number | null;
   priority: ProjectPriority | null;
   /** Talep tarihi; date only, e.g. "2026-11-05". */
@@ -61,7 +62,6 @@ export interface Project extends Omit<ProjectListItem, 'workItems'> {
   requesterName: string;
   requesterContact: string | null;
   notes: string | null;
-  projectManager: UserSummary | null;
   /** Talebi kayda alan. */
   createdBy: UserSummary;
   /** UTC date and time, e.g. "2026-11-05T09:00:00Z". */
@@ -90,8 +90,8 @@ export interface ProjectInput {
   requesterName: string;
   requesterContact: string | null;
   notes: string | null;
-  businessAnalystId: number | null;
-  projectManagerId: number | null;
+  /** Sorumlu; any active user of the company. */
+  ownerId: number | null;
   /** Date only, e.g. "2026-11-05". */
   requestDate: string;
   dueDate: string | null;
@@ -103,7 +103,8 @@ export interface ProjectInput {
 export interface ProjectFilter {
   status?: ProjectStatus[];
   search?: string;
-  businessAnalystId?: number;
+  /** Projects this person works on: owner, work item assignee or open issue owner. */
+  personId?: number;
   /** Only the add-ons of this project. */
   parentProjectId?: number;
   /** Only projects an add-on can be opened on (accepted or closed new software projects). */

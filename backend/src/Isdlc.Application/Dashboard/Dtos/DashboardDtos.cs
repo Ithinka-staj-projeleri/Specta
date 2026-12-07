@@ -8,7 +8,7 @@ using Isdlc.Domain.WorkItems;
 
 namespace Isdlc.Application.Dashboard.Dtos;
 
-/// <summary>Which projects the general sections count: all of them, or only the user's (analyst or project manager).</summary>
+/// <summary>Which projects the general sections count: all of them, or only the user's (ProjectPeople.WorksOn).</summary>
 public enum DashboardScope
 {
     All,

@@ -20,8 +20,8 @@ public static class TestProjects
 
     /// <summary>
     /// A new project (Faz 8: there is no flow, so no step). Active (Devam Ediyor) by default, so it takes records; another
-    /// status for the tests of read-only and finished projects. The analyst is Elif Yılmaz and the project manager
-    /// Ayşe Demir; in another company (tenantId) its first users with Analysis and Project Management.
+    /// status for the tests of read-only and finished projects. The owner is Elif Yılmaz; in another company
+    /// (tenantId) its first user with Analysis.
     /// </summary>
     public static async Task<int> CreateAsync(
         DatabaseFixture database, ProjectStatus status = ProjectStatus.Active,
@@ -43,12 +43,9 @@ public static class TestProjects
             RequestType = RequestType.NewProject,
             CustomerName = "Test",
             RequesterName = "Test",
-            BusinessAnalystId = tenantId is null
+            OwnerId = tenantId is null
                 ? await UserIdAsync(database, Analyst)
                 : await FirstUserIdAsync(db, Permission.Analysis),
-            ProjectManagerId = tenantId is null
-                ? await UserIdAsync(database, ProjectManager)
-                : await FirstUserIdAsync(db, Permission.ProjectManagement),
             Level = level,
             Status = status,
             RequestDate = new DateOnly(2026, 11, 1),

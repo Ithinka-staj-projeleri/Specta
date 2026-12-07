@@ -51,7 +51,7 @@ public class UserProfileServiceTests(DatabaseFixture database)
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.BusinessAnalystId = analystId;
+        project.OwnerId = analystId;
         await db.SaveChangesAsync();
         return projectId;
     }

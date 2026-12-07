@@ -13,7 +13,7 @@ namespace Isdlc.Application.Projects;
 /// <summary>
 /// Moves a project between statuses (Faz 8, kararlar 17–17b). The rules are in ProjectStatusRules; this service loads
 /// the project and the user's permissions, checks in the contract's order (400, then 403) and saves.
-/// The project's analyst and project manager are told about a rejection, a postponement and a take-back.
+/// The project's owner is told about a rejection, a postponement and a take-back.
 /// </summary>
 public class ProjectStatusService(
     IApplicationDbContext dbContext,
@@ -155,12 +155,9 @@ public class ProjectStatusService(
         ReevaluationDate = reevaluationDate,
     };
 
-    /// <summary>The project's analyst and project manager; nobody is told about their own action.</summary>
-    private Task NotifyTeamAsync(Project project, string message, CancellationToken cancellationToken)
-    {
-        var team = new[] { project.BusinessAnalystId, project.ProjectManagerId }.OfType<int>().Distinct().ToList();
-        return team.Count == 0
-            ? Task.CompletedTask
-            : notifications.NotifyUsersAsync(team, project.Id, message, cancellationToken);
-    }
+    /// <summary>The project's owner (Sorumlu); nobody is told about their own action.</summary>
+    private Task NotifyTeamAsync(Project project, string message, CancellationToken cancellationToken) =>
+        project.OwnerId is { } ownerId
+            ? notifications.NotifyUsersAsync([ownerId], project.Id, message, cancellationToken)
+            : Task.CompletedTask;
 }

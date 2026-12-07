@@ -112,7 +112,7 @@ public class PermissionCrossTests(DatabaseFixture database)
             var service = new ProjectService(
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
                 new TestUser(admin.Id, tenantId), new RecordingNotificationService());
-            return await service.CreateAsync(CreateProjectDtoTests.Valid() with { BusinessAnalystId = admin.Id }, default);
+            return await service.CreateAsync(CreateProjectDtoTests.Valid() with { OwnerId = admin.Id }, default);
         }
 
         // The administrator has every permission, so the first one of a new company works at once and can be the analyst.

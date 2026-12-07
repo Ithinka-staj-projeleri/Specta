@@ -10,8 +10,8 @@ namespace Isdlc.Application.Identity;
 public interface IUserService
 {
     /// <summary>
-    /// Active users only, sorted by name. With a permission, only those who have it (the analyst selector asks for
-    /// Analysis, the project manager selector for ProjectManagement); without one, all active users.
+    /// Active users only, sorted by name. With a permission, only those who have it (administrators count as having
+    /// every one); without one, all active users (the owner selector and the list's person filter).
     /// </summary>
     Task<IReadOnlyList<UserLookupDto>> ListActiveAsync(Permission? permission, CancellationToken cancellationToken);
 }

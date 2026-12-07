@@ -35,10 +35,11 @@
     }
   </select>
 
-  <select aria-label="İş analisti" [value]="analystId()" (change)="onAnalystChange($any($event.target).value)">
-    <option value="">Tüm iş analistleri</option>
-    @for (analyst of analystOptions(); track analyst.id) {
-      <option [value]="analyst.id">{{ analyst.fullName }}</option>
+  <select aria-label="Kişi" title="Kişinin sorumlusu olduğu, görev ya da açık konu atandığı projeler"
+          [value]="personId()" (change)="onPersonChange($any($event.target).value)">
+    <option value="">Tüm kişiler</option>
+    @for (person of personOptions(); track person.id) {
+      <option [value]="person.id">{{ person.fullName }}</option>
     }
   </select>
 </section>
@@ -60,7 +61,7 @@
           <th>Tür</th>
           <th>Görevler</th>
           <th>Durum</th>
-          <th>İş analisti</th>
+          <th>Sorumlu</th>
           <th>Bitiş</th>
         </tr>
       </thead>
@@ -87,7 +88,7 @@
             <td>
               <app-status-badge [label]="statusLabels[project.status]" [tone]="statusTones[project.status]" />
             </td>
-            <td>{{ project.businessAnalyst?.fullName ?? '—' }}</td>
+            <td>{{ project.owner?.fullName ?? '—' }}</td>
             <td>{{ (project.dueDate | date: 'dd.MM.yyyy') ?? '—' }}</td>
           </tr>
         }

@@ -193,16 +193,13 @@ export class ProjectFormComponent {
   /** A project that takes no records (closed, postponed, rejected…) keeps its information (API: 409). */
   readonly locked = computed(() => !!this.existing() && !takesRecords(this.existing()!.status));
 
-  private readonly _analysts = rxResource({ stream: () => this._projectService.users('Analysis') });
-  private readonly _managers = rxResource({ stream: () => this._projectService.users('ProjectManagement') });
+  /** Every active user of the company: the owner (Sorumlu) needs no permission. */
+  private readonly _users = rxResource({ stream: () => this._projectService.users() });
 
-  // The assigned person stays in the list even if they were deactivated since, so the form does not
+  // The owner stays in the list even if they were deactivated since, so the form does not
   // silently show "Atanmadı" for them.
-  readonly analysts = computed(() =>
-    withAssigned(this._analysts.hasValue() ? this._analysts.value() : [], this.existing()?.businessAnalyst),
-  );
-  readonly managers = computed(() =>
-    withAssigned(this._managers.hasValue() ? this._managers.value() : [], this.existing()?.projectManager),
+  readonly owners = computed(() =>
+    withAssigned(this._users.hasValue() ? this._users.value() : [], this.existing()?.owner),
   );
 
   readonly form = this._fb.group(
@@ -223,11 +220,8 @@ export class ProjectFormComponent {
       requesterName: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(200)]),
       requesterContact: this._fb.nonNullable.control('', Validators.maxLength(200)),
       notes: this._fb.nonNullable.control('', Validators.maxLength(2000)),
-      // Opening a request needs "Analiz": the one who registers it is its analyst until changed.
-      businessAnalystId: this._fb.control<number | null>(
-        this._auth.hasPermission('Analysis') ? this._auth.user()!.id : null,
-      ),
-      projectManagerId: this._fb.control<number | null>(null),
+      // The one who registers the request is its owner until changed.
+      ownerId: this._fb.control<number | null>(this._auth.user()?.id ?? null),
       dueDate: this._fb.control<string | null>(null),
       // One control per active company field, added when the fields load (keyed like the API's "customValues.{key}").
       customValues: new FormRecord<FormControl<unknown>>({}),
@@ -275,8 +269,7 @@ export class ProjectFormComponent {
         requesterName: project.requesterName,
         requesterContact: project.requesterContact ?? '',
         notes: project.notes ?? '',
-        businessAnalystId: project.businessAnalyst?.id ?? null,
-        projectManagerId: project.projectManager?.id ?? null,
+        ownerId: project.owner?.id ?? null,
         dueDate: project.dueDate,
         customValues: project.customValues,
       });
@@ -485,8 +478,7 @@ export class ProjectFormComponent {
       requesterContact: textOrNull(value.requesterContact),
       notes: textOrNull(value.notes),
       // A <select> gives text; the API wants a number or null.
-      businessAnalystId: value.businessAnalystId ? Number(value.businessAnalystId) : null,
-      projectManagerId: value.projectManagerId ? Number(value.projectManagerId) : null,
+      ownerId: value.ownerId ? Number(value.ownerId) : null,
       dueDate: value.dueDate || null,
       customValues: this.customValuesInput(value.customValues),
     };

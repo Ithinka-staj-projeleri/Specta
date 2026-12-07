@@ -51,7 +51,7 @@ Kararlar: [phase-4-plan.md](phase-4-plan.md) → Alınan kararlar.
 | Notlar | `notes` | **Yeni**, isteğe bağlı |
 | ~~Teklif hazırlanacak mı (akış)~~ | ~~`requiresOffer`~~ | Faz 8'de kalktı (karar 15d) |
 
-Formda olmayan `requestType`, `businessAnalystId`, `projectManagerId` ve `dueDate` aynen kalır.
+Formda olmayan `requestType`, `ownerId` ve `dueDate` aynen kalır.
 
 **Kararlar:**
 
@@ -61,7 +61,7 @@ Formda olmayan `requestType`, `businessAnalystId`, `projectManagerId` ve `dueDat
 | D1-2 | Talebi kayda alan kişi ayrı alan mı? | Hayır. Kaydı açan kişi `createdBy` olarak zaten tutuluyor ve detayda "Talebi kayda alan" etiketiyle gösterilir |
 | D1-3 | ~~Talep kaynağı ve teklif bilgisi sonradan değiştirilebilir mi?~~ | Faz 8: akış ve teklif bilgisi kalktı; talep kaynağı kayıt alan projede her zaman değiştirilebilir |
 | D1-4 | Mevcut kayıtlar | Migration çevirir: kod `ISDLC-2026-014` → `14`, kanal `Written` → `Email`, `Verbal` → `Phone` |
-| D1-5 | Form düzeni | Talep formu ve proje detayı, Talep Kayıt Formu'nun alanlarını **aynı sırada ve aynı adlarla** gösterir. Formda olmayan alanlar (talep türü, sorumlular, bitiş tarihi) **yeni talep formunda gösterilmez**; düzenleme ekranında ve detayda ayrı bir bölümdedir. Yeni talepte ekran şunları gönderir: talep türü `NewProject`, iş analisti talebi açan kişi, diğerleri boş. API kuralları değişmez. Kanal kararı (phase-4-plan.md) belgeye göre güncellendi: dört seçenek |
+| D1-5 | Form düzeni | Talep formu ve proje detayı, Talep Kayıt Formu'nun alanlarını **aynı sırada ve aynı adlarla** gösterir. Formda olmayan alanlar (talep türü, sorumlular, bitiş tarihi) **yeni talep formunda gösterilmez**; düzenleme ekranında ve detayda ayrı bir bölümdedir. Yeni talepte ekran şunları gönderir: talep türü `NewProject`, sorumlu talebi açan kişi, diğerleri boş. API kuralları değişmez. Kanal kararı (phase-4-plan.md) belgeye göre güncellendi: dört seçenek |
 
 ## Ek geliştirme (Faz 4, D3)
 
@@ -110,7 +110,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 | --- | --- |
 | `status` | `ProjectStatus`, birden fazla verilebilir: `?status=Planned&status=Active` |
 | `search` | Proje No (birebir: `14`, 114'ü bulmaz; ek geliştirmeleri `14 / EG-01` de bulunur) ya da proje adında veya talep sahibinde (firma / birim) geçen metin (büyük/küçük harf duyarsız) |
-| `businessAnalystId` | İş analisti |
+| `personId` | Kişinin çalıştığı projeler ("Tüm kişiler" filtresi): sorumlusu olduğu, görev atandığı ya da açık konunun sorumlusu olduğu projeler (`ProjectPeople.WorksOn`; görev bitmiş, konu kapanmış olsa da) |
 | `parentProjectId` | Yalnızca bu projenin ek geliştirmeleri ("Ek Geliştirmeler" sekmesi) |
 | `acceptsAddOns` | `true`: yalnızca ek geliştirme açılabilecek projeler (formdaki "İlgili proje" listesi; karar D3-4) |
 | `page`, `pageSize` | Sayfalama |
@@ -132,7 +132,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "status": "Active",
   "statusCategory": "Started",                      // saklanmaz, durumdan (karar 17a)
   "workItems": { "total": 14, "completed": 5 },     // görevler; İptal Edildi ve Mükerrer sayılmaz
-  "businessAnalyst": { "id": 1, "fullName": "Elif Yılmaz" },                                   // atanmadıysa null
+  "owner": { "id": 1, "fullName": "Elif Yılmaz" },  // Sorumlu; atanmadıysa null
   "level": 3,           // seviye belirlenmediyse null
   "priority": "High",   // verilmediyse null (Faz 8'de değiştiren uç yok; Açık konular 4)
   "requestDate": "2026-09-01",
@@ -151,7 +151,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "notes": null,                                       // girilmediyse null
   "kind": "Request",                                   // Request ya da Improvement (karar 16)
   "customValues": { "bolge": "Ege" },                  // şirkete özel alanlar (Faz 7 · A6)
-  "projectManager": { "id": 3, "fullName": "Ayşe Demir" },  // atanmadıysa null
   "createdBy": { "id": 1, "fullName": "Elif Yılmaz" },      // Talebi kayda alan
   "createdAt": "2026-09-01T09:00:00Z",
   "updatedAt": null
@@ -179,8 +178,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "notes": null,                          // isteğe bağlı
   "customValues": {},                     // şirkete özel alanlar
   "templateId": 3,                        // yalnızca POST, isteğe bağlı: proje şablonu (Faz 8 · B7)
-  "businessAnalystId": 1,     // isteğe bağlı
-  "projectManagerId": null,   // isteğe bağlı
+  "ownerId": 1,               // Sorumlu, isteğe bağlı
   "requestDate": "2026-11-05",
   "dueDate": "2027-03-01"     // isteğe bağlı
 }
@@ -197,8 +195,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 | `requesterContact` | İsteğe bağlı, en fazla 200 karakter (e-posta ya da telefon; biçim kontrol edilmez) |
 | `notes` | İsteğe bağlı, en fazla 2000 karakter |
 | `templateId` | İsteğe bağlı, yalnızca POST'ta okunur; şirketin aktif şablonu olmalı (`errors.templateId`) |
-| `businessAnalystId` | İsteğe bağlı; **Analiz** yetkisi olan aktif bir kullanıcı olmalı |
-| `projectManagerId` | İsteğe bağlı; **Proje Yönetimi** yetkisi olan aktif bir kullanıcı olmalı |
+| `ownerId` | Sorumlu; isteğe bağlı. Şirketin aktif bir kullanıcısı olmalı, yetki aranmaz (400 "Seçilen kişi aktif bir kullanıcı değil.") |
 | `requestDate` | Zorunlu (form bugünü önerir) |
 | `dueDate` | İsteğe bağlı; `requestDate`'ten önce olamaz |
 
@@ -239,7 +236,7 @@ yine olmazsa 409 döner. Açık konulardan farkı: talep formu uzun olduğu içi
 
 | Olay | Kime | Mesaj örneği |
 | --- | --- | --- |
-| Projeye iş analisti veya proje yöneticisi atandı (yeni talep ya da değişiklik) | Atanan kişi (işlemi yapan kendisi değilse) | "19 · Bayi Sipariş Portalı projesine iş analisti olarak atandınız." |
+| Projenin sorumlusu oldu (yeni talep ya da değişiklik) | Sorumlu (işlemi yapan kendisi değilse) | "19 · Bayi Sipariş Portalı projesinin sorumlusu oldunuz." |
 
 ## Proje özeti (Faz 5 · F1)
 
@@ -353,7 +350,7 @@ Konu: Depo stok takip ekranı
 | Sınırı aşan alan | Formun sınırını aşan metin ya da bilinmeyen tür `null` gelir; gerisi kullanılır |
 | `dueDate` | `requestDate`'ten önceyse `null` ve uyarı |
 | Kanal | Form kanalı **E-posta** yapar; taslakta yoktur |
-| Formda kalan | Kaynak (iç / dış), şirkete özel alanlar, analist ve proje yöneticisi: kişi seçer |
+| Formda kalan | Kaynak (iç / dış), şirkete özel alanlar, sorumlu: kişi seçer |
 | Ek geliştirme | `AdditionalModule` önerilirse ait olduğu projeyi kişi seçer; model proje seçmez |
 
 **Ekran:** yeni talep formunun üstünde katlanır bir "E-postadan doldur" kutusu (yalnızca yeni talepte ve servis açıkken).

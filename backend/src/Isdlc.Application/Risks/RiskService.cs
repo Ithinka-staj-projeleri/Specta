@@ -187,7 +187,7 @@ public class RiskService(
     }
 
     /// <summary>
-    /// The owner hears that the risk was assigned to them; the project manager hears that it has just become high.
+    /// The owner hears that the risk was assigned to them; the project's owner hears that it has just become high.
     /// Nobody is told about what they did themselves.
     /// </summary>
     private async Task NotifyAsync(
@@ -207,16 +207,17 @@ public class RiskService(
             return;
         }
 
-        var projectManagerId = await dbContext.Projects
+        // The project's owner (Sorumlu) hears about a risk that became high.
+        var projectOwnerId = await dbContext.Projects
             .AsNoTracking()
             .Where(p => p.Id == project.Id)
-            .Select(p => p.ProjectManagerId)
+            .Select(p => p.OwnerId)
             .SingleAsync(cancellationToken);
 
-        if (projectManagerId is { } managerId && managerId != actingUserId)
+        if (projectOwnerId is { } ownerId && ownerId != actingUserId)
         {
             await notifications.NotifyUsersAsync(
-                [managerId], project.Id, $"{project.Code} · {risk.Code} yüksek risk (skor {score})", cancellationToken);
+                [ownerId], project.Id, $"{project.Code} · {risk.Code} yüksek risk (skor {score})", cancellationToken);
         }
     }
 

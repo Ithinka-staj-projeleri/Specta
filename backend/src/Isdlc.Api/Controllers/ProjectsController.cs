@@ -12,7 +12,7 @@ public class ProjectsController(
     : ApiControllerBase
 {
     /// <summary>
-    /// Filters: ?status=UnderReview&amp;status=Active&amp;search=portal&amp;businessAnalystId=1. Paging: ?page=1&amp;pageSize=20.
+    /// Filters: ?status=UnderReview&amp;status=Active&amp;search=portal&amp;personId=1. Paging: ?page=1&amp;pageSize=20.
     /// One list for requests and projects (karar 17): the Talepler tab is status=UnderReview.
     /// </summary>
     [HttpGet]

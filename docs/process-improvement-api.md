@@ -38,7 +38,7 @@ menüsünde listelenir. Böylece görevler, bildirimler, Kayıt Geçmişi, açı
 | `Name` | Önerinin başlığı |
 | `Description` | Sorunun kısa tanımı |
 | `Kind` | `Improvement` (Faz 8; eskiden `process-improvement` akışı) |
-| `BusinessAnalystId` | Öneriyi yürüten kişi |
+| `OwnerId` | Öneriyi yürüten kişi |
 | `Status`, `RequestDate` | Yeni öneri `UnderReview` (Değerlendirmede) açılır; durum proje durumu uçlarıyla değişir. Ret Talep Ret / Erteleme Formu ile, Onay yetkisiyle |
 | `CustomerName`, `RequesterName`, `Source`… | Kullanılmaz (boş metin / varsayılan) |
 
@@ -57,7 +57,7 @@ denetim kaydı her satırın `Id`'sini kullandığı için birincil anahtar ayr�
 | `affectedProcess` | Zorunlu, en fazla 200: etkilediği süreç ("Talep kaydı", "Test ve UAT") |
 | `proposedSolution` | İsteğe bağlı, en fazla 2000: varsa çözüm fikri |
 | `suggestedBy` | Zorunlu, en fazla 200: öneriyi getiren kişi (her çalışan öneri getirebilir; sistem kullanıcısı olması gerekmez) |
-| `ownerUserId` | Zorunlu, aktif kullanıcı: öneriyi yürüten (`Project.BusinessAnalystId`) |
+| `ownerUserId` | Zorunlu, aktif kullanıcı: öneriyi yürüten (`Project.OwnerId`) |
 
 ### 2. Önceliklendirme (adım 2)
 

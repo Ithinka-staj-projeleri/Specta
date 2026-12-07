@@ -112,7 +112,7 @@ public class AuditServiceTests(DatabaseFixture database)
         await InScopeAsync(async db =>
         {
             var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-            project.ProjectManagerId = managerId;
+            project.OwnerId = managerId;
             project.Status = ProjectStatus.Planned;
             await db.SaveChangesAsync();
         });
@@ -121,7 +121,7 @@ public class AuditServiceTests(DatabaseFixture database)
 
         Assert.Equal(AuditAction.Updated, update.Action);
         Assert.Equal((await TestProjects.GetAsync(database, projectId)).Code, update.RecordCode);
-        Assert.Contains(new AuditFieldChangeDto("ProjectManagerId", "Ayşe Demir", "Mert Kaya"), update.Changes);
+        Assert.Contains(new AuditFieldChangeDto("OwnerId", "Elif Yılmaz", "Mert Kaya"), update.Changes);
         Assert.Contains(new AuditFieldChangeDto("Status", "Active", "Planned"), update.Changes);
     }
 

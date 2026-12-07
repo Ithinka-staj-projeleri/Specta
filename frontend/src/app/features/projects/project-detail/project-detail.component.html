@@ -26,8 +26,7 @@
           Ek geliştirme · Proje: <a [routerLink]="['/projects', parent.id]"><b>{{ parent.code }} · {{ parent.name }}</b></a>
         </span>
       }
-      <span>İş analisti: <b>{{ p.businessAnalyst?.fullName ?? 'Atanmadı' }}</b></span>
-      <span>Proje yöneticisi: <b>{{ p.projectManager?.fullName ?? 'Atanmadı' }}</b></span>
+      <span>Sorumlu: <b>{{ p.owner?.fullName ?? 'Atanmadı' }}</b></span>
     </p>
   </header>
 
@@ -142,10 +141,8 @@
             <dd>{{ p.level ?? 'Belirlenmedi' }}</dd>
             <dt>Öncelik</dt>
             <dd>{{ p.priority ? priorityLabels[p.priority] : 'Belirlenmedi' }}</dd>
-            <dt>İş analisti</dt>
-            <dd>{{ p.businessAnalyst?.fullName ?? 'Atanmadı' }}</dd>
-            <dt>Proje yöneticisi</dt>
-            <dd>{{ p.projectManager?.fullName ?? 'Atanmadı' }}</dd>
+            <dt>Sorumlu</dt>
+            <dd>{{ p.owner?.fullName ?? 'Atanmadı' }}</dd>
             <dt>Bitiş</dt>
             <dd>{{ (p.dueDate | dateOnly) || '—' }}</dd>
             <dt>Son güncelleme</dt>
