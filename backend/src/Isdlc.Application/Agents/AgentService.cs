@@ -273,21 +273,10 @@ public class AgentService(
             cancellationToken);
 
         // The agent checks the same limits; checked again here so a suggestion never breaks the form.
-        RequestType? type = Enum.TryParse<RequestType>(draft.RequestType, out var parsed) && Enum.IsDefined(parsed)
-            ? parsed
-            : null;
-        var dueDate = draft.RequestDate is { } requested && draft.DueDate is { } due && due < requested ? null : draft.DueDate;
-
         return new RequestDraftDto(
             WithinLimit(draft.Name, RequestDraftLimits.Short),
             WithinLimit(draft.Description, RequestDraftLimits.Long),
-            WithinLimit(draft.CustomerName, RequestDraftLimits.Short),
-            WithinLimit(draft.RequesterName, RequestDraftLimits.Short),
-            WithinLimit(draft.RequesterContact, RequestDraftLimits.Short),
-            type,
-            draft.RequestDate,
-            dueDate,
-            WithinLimit(draft.Notes, RequestDraftLimits.Long),
+            draft.DueDate,
             draft.Warnings,
             draft.ModelName);
     }

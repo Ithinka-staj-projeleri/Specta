@@ -1,6 +1,6 @@
 import { BadgeTone } from '../../shared/components/status-badge/status-badge.component';
 import { ProjectStatus } from '../../shared/models/project-status';
-import { ProjectPriority, RequestChannel, RequestSource, RequestType } from './project.model';
+import { ProjectPriority, RequestSource } from './project.model';
 
 // Turkish text for the backend's enum values (AGENTS.md: everything on screen is Turkish).
 
@@ -25,20 +25,10 @@ export const PROJECT_PRIORITY_LABELS: Record<ProjectPriority, string> = {
   High: 'Yüksek',
 };
 
-export const REQUEST_TYPE_LABELS: Record<RequestType, string> = {
-  NewProject: 'Yeni yazılım projesi',
-  AdditionalModule: 'Ek geliştirme',
-  CompanyProduct: 'Şirket ürünü',
-  Support: 'Destek',
-};
-
-/**
- * The source options of the company's Talep Kayıt Formu, in its words. İlişkili şirket is not on the form
- * (the question bank uses it), so the request form offers only these two.
- */
+/** The request form's source options. İlişkili şirket is used only by the question bank, so it is not offered. */
 export const REQUEST_FORM_SOURCE_OPTIONS: [RequestSource, string][] = [
-  ['Internal', 'Kurum İçi Talepler'],
-  ['External', 'Dış Talepler (Müşteri)'],
+  ['Internal', 'İç talep'],
+  ['External', 'Dış talep (müşteri)'],
 ];
 
 export const REQUEST_SOURCE_LABELS: Record<RequestSource, string> = {
@@ -47,9 +37,3 @@ export const REQUEST_SOURCE_LABELS: Record<RequestSource, string> = {
   Affiliated: 'İlişkili şirket',
 };
 
-export const REQUEST_CHANNEL_LABELS: Record<RequestChannel, string> = {
-  Email: 'E-posta',
-  Phone: 'Telefon',
-  Meeting: 'Toplantı',
-  Other: 'Diğer',
-};

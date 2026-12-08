@@ -99,7 +99,6 @@ public class QuestionnaireServiceTests(DatabaseFixture database)
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
             var project = await db.Projects.SingleAsync(p => p.Id == projectId);
             project.ParentProjectId = parentId;
-            project.RequestType = RequestType.AdditionalModule;
             await db.SaveChangesAsync(default);
         }
 

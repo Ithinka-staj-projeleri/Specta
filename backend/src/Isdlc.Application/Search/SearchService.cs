@@ -62,14 +62,13 @@ public class SearchService(IApplicationDbContext dbContext) : ISearchService
             .Where(p => p.Kind == ProjectKind.Request)
             .Where(p => p.Code == search
                 || (p.ParentProject != null && p.ParentProject.Code == search)
-                || p.Name.Contains(search)
-                || p.CustomerName.Contains(search));
+                || p.Name.Contains(search));
 
         var items = await query
             .OrderBy(p => OpenFirst.Contains(p.Status) ? 0 : 1)
             .ThenByDescending(p => p.Id)
             .Take(GroupSize)
-            .Select(p => new SearchProjectDto(p.Id, p.Code, p.Name, p.CustomerName, p.Status))
+            .Select(p => new SearchProjectDto(p.Id, p.Code, p.Name, p.Status))
             .ToListAsync(cancellationToken);
 
         return new SearchGroupDto<SearchProjectDto>(items, await query.CountAsync(cancellationToken));

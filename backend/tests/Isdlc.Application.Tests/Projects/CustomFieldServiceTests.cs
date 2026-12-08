@@ -204,9 +204,6 @@ public class CustomFieldServiceTests(DatabaseFixture database)
             new UpdateProjectDto
             {
                 Name = project.Name, Description = project.Description, Source = project.Source,
-                RequestChannel = project.RequestChannel, RequestType = project.RequestType,
-                CustomerName = project.CustomerName, RequesterName = project.RequesterName,
-                RequestDate = project.RequestDate,
                 CustomValues = new() { ["bolge"] = JsonSerializer.SerializeToElement("Ege") },
             },
             CancellationToken.None));
@@ -228,9 +225,6 @@ public class CustomFieldServiceTests(DatabaseFixture database)
             new UpdateProjectDto
             {
                 Name = project.Name, Description = project.Description, Source = project.Source,
-                RequestChannel = project.RequestChannel, RequestType = project.RequestType,
-                CustomerName = project.CustomerName, RequesterName = project.RequesterName,
-                RequestDate = project.RequestDate,
                 CustomValues = new() { ["bolge"] = JsonSerializer.SerializeToElement("Ege") },
             },
             CancellationToken.None));

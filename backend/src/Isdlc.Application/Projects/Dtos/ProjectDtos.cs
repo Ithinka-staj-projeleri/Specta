@@ -16,13 +16,12 @@ public record ProjectListItemDto(
     int Id,
     string Code, // Proje No
     string Name,
-    string CustomerName,
-    RequestType RequestType,
+    ParentProjectDto? ParentProject, // only for an add-on
     ProjectStatus Status,
     WorkItemProgressDto WorkItems,
     UserSummaryDto? Owner, // Sorumlu
     ProjectPriority? Priority,
-    DateOnly RequestDate,
+    DateTime CreatedAt,
     DateOnly? DueDate)
 {
     /// <summary>Derived from the status; never stored (karar 17a).</summary>
@@ -37,7 +36,7 @@ public record ProjectFilter
 {
     public ProjectStatus[]? Status { get; init; }
 
-    /// <summary>The exact Proje No, or text found in the project name or customer name.</summary>
+    /// <summary>The exact Proje No, or text found in the project name.</summary>
     public string? Search { get; init; }
 
     /// <summary>
@@ -63,18 +62,10 @@ public record ProjectDto(
     string Description,
     ParentProjectDto? ParentProject, // only for an add-on
     RequestSource Source,
-    RequestChannel RequestChannel,
-    string? RequestChannelOther, // only for RequestChannel.Other
-    RequestType RequestType,
-    string CustomerName,
-    string RequesterName,
-    string? RequesterContact,
-    string? Notes,
     ProjectKind Kind,
     ProjectStatus Status,
     UserSummaryDto? Owner, // Sorumlu
     ProjectPriority? Priority,
-    DateOnly RequestDate,
     DateOnly? DueDate,
     UserSummaryDto CreatedBy, // talebi kayda alan
     DateTime CreatedAt,
@@ -86,35 +77,26 @@ public record ProjectDto(
 }
 
 /// <summary>
-/// POST /api/v1/projects — a new request always starts UnderReview (Değerlendirmede).
+/// POST /api/v1/projects — a new request always starts UnderReview (Değerlendirmede). The form is the same for every company:
+/// name, description, owner and due date; anything else is the company's own fields (CustomValues).
 /// Status and priority are not here: the status endpoints own them.
 /// </summary>
-public record CreateProjectDto : IValidatableObject
+public record CreateProjectDto
 {
     [Required(ErrorMessage = "Proje adı zorunludur.")]
     [MaxLength(200, ErrorMessage = "Proje adı en fazla 200 karakter olabilir.")]
     public string? Name { get; init; }
 
     [Required(ErrorMessage = "Açıklama zorunludur.")]
-    [MaxLength(2000, ErrorMessage = "Açıklama en fazla 2000 karakter olabilir.")]
+    [MaxLength(4000, ErrorMessage = "Açıklama en fazla 4000 karakter olabilir.")]
     public string? Description { get; init; }
 
     // Enums are nullable so a missing value is an error instead of silently becoming the first value.
     [Required(ErrorMessage = "Talep kaynağı zorunludur.")]
     public RequestSource? Source { get; init; }
 
-    [Required(ErrorMessage = "Talep kanalı zorunludur.")]
-    public RequestChannel? RequestChannel { get; init; }
-
-    /// <summary>Required when the channel is "Diğer"; ignored for the other channels.</summary>
-    [MaxLength(200, ErrorMessage = "Diğer talep kanalı en fazla 200 karakter olabilir.")]
-    public string? RequestChannelOther { get; init; }
-
-    [Required(ErrorMessage = "Talep türü zorunludur.")]
-    public RequestType? RequestType { get; init; }
-
     /// <summary>
-    /// Ek geliştirme: the project the request belongs to. Required exactly when RequestType is AdditionalModule.
+    /// Ek geliştirme: the project the request belongs to; empty for a new project.
     /// Never changes after the request is opened (an update must send the same value).
     /// </summary>
     public int? ParentProjectId { get; init; }
@@ -125,26 +107,8 @@ public record CreateProjectDto : IValidatableObject
     /// </summary>
     public int? TemplateId { get; init; }
 
-    [Required(ErrorMessage = "Talep sahibi zorunludur.")]
-    [MaxLength(200, ErrorMessage = "Talep sahibi en fazla 200 karakter olabilir.")]
-    public string? CustomerName { get; init; }
-
-    [Required(ErrorMessage = "Talebi ileten kişi zorunludur.")]
-    [MaxLength(200, ErrorMessage = "Talebi ileten kişi en fazla 200 karakter olabilir.")]
-    public string? RequesterName { get; init; }
-
-    /// <summary>E-mail or phone; the format is not checked.</summary>
-    [MaxLength(200, ErrorMessage = "İletişim bilgisi en fazla 200 karakter olabilir.")]
-    public string? RequesterContact { get; init; }
-
-    [MaxLength(2000, ErrorMessage = "Notlar en fazla 2000 karakter olabilir.")]
-    public string? Notes { get; init; }
-
     /// <summary>Sorumlu; optional, any active user of the company.</summary>
     public int? OwnerId { get; init; }
-
-    [Required(ErrorMessage = "Talep tarihi zorunludur.")]
-    public DateOnly? RequestDate { get; init; }
 
     public DateOnly? DueDate { get; init; }
 
@@ -153,38 +117,10 @@ public record CreateProjectDto : IValidatableObject
     /// (400 "customValues.{key}"); keys that are not active fields are ignored. Inactive fields keep their saved value.
     /// </summary>
     public Dictionary<string, JsonElement>? CustomValues { get; init; }
-
-    /// <summary>Rules that involve more than one field (shared by create and update).</summary>
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (RequestType == Domain.Projects.RequestType.AdditionalModule && ParentProjectId is null)
-        {
-            yield return new ValidationResult(
-                "Ek geliştirmenin ait olduğu proje seçilmelidir.", [nameof(ParentProjectId)]);
-        }
-        else if (RequestType is { } type && type != Domain.Projects.RequestType.AdditionalModule && ParentProjectId is not null)
-        {
-            yield return new ValidationResult(
-                "Bir projeye bağlı talep ek geliştirmedir; talep türü \"Ek geliştirme\" olmalıdır.", [nameof(RequestType)]);
-        }
-
-        if (RequestChannel == Domain.Projects.RequestChannel.Other && string.IsNullOrWhiteSpace(RequestChannelOther))
-        {
-            yield return new ValidationResult(
-                "Diğer talep kanalı yazılmalıdır.", [nameof(RequestChannelOther)]);
-        }
-
-        if (RequestDate is { } requested && DueDate is { } due && due < requested)
-        {
-            yield return new ValidationResult(
-                "Bitiş tarihi talep tarihinden önce olamaz.", [nameof(DueDate)]);
-        }
-    }
 }
 
 /// <summary>
 /// PUT /api/v1/projects/{projectId} — the same fields and rules as a new request.
-/// Proje No, status and priority never change here. Source and RequiresOffer change only
-/// until the record reaches the first step that depends on them (409 afterwards).
+/// Proje No, status and priority never change here.
 /// </summary>
 public record UpdateProjectDto : CreateProjectDto;

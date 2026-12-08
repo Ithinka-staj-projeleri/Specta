@@ -8,8 +8,6 @@ import { CustomValue } from './custom-fields/custom-field';
 /** Shared with other modules (shared/models/project-status). */
 export type { ProjectStatus, ProjectStatusCategory } from '../../shared/models/project-status';
 export type RequestSource = 'Internal' | 'External' | 'Affiliated';
-export type RequestChannel = 'Email' | 'Phone' | 'Meeting' | 'Other';
-export type RequestType = 'NewProject' | 'AdditionalModule' | 'CompanyProduct' | 'Support';
 export type ProjectPriority = 'Low' | 'Medium' | 'High';
 
 /** Talep / proje or süreç iyileştirme önerisi (Faz 8, karar 16). An add-on is a Request with a parent project. */
@@ -27,16 +25,16 @@ export interface ProjectListItem {
   /** Proje No: a plain number as text, e.g. "14". */
   code: string;
   name: string;
-  customerName: string;
-  requestType: RequestType;
+  /** Set only for an add-on (ek geliştirme); its code is then "14 / EG-01". */
+  parentProject: ParentProject | null;
   status: ProjectStatus;
   statusCategory: ProjectStatusCategory;
   workItems: WorkItemProgress;
   /** Sorumlu: the one person who answers for the project. */
   owner: UserSummary | null;
   priority: ProjectPriority | null;
-  /** Talep tarihi; date only, e.g. "2026-11-05". */
-  requestDate: string;
+  /** When the request was recorded; UTC date and time, e.g. "2026-11-05T09:00:00Z". */
+  createdAt: string;
   dueDate: string | null;
 }
 
@@ -51,48 +49,29 @@ export interface ParentProject {
 export interface Project extends Omit<ProjectListItem, 'workItems'> {
   kind: ProjectKind;
   description: string;
-  /** Set only for an add-on (ek geliştirme); its code is then "14 / EG-01". */
-  parentProject: ParentProject | null;
+  /** İç / dış talep; kept for the question bank (the subcategory of the project's forms). */
   source: RequestSource;
-  requestChannel: RequestChannel;
-  /** What "Diğer" means; only for the Other channel. */
-  requestChannelOther: string | null;
-  /** Talebi ileten kişi. */
-  requesterName: string;
-  requesterContact: string | null;
-  notes: string | null;
   /** Talebi kayda alan. */
   createdBy: UserSummary;
-  /** UTC date and time, e.g. "2026-11-05T09:00:00Z". */
-  createdAt: string;
   updatedAt: string | null;
   /** The company's own fields by key (Faz 7 · A6); values of inactive fields too. */
   customValues: Record<string, CustomValue>;
 }
 
 /**
- * What the request form sends (POST /api/v1/projects, later also PUT).
- * Status and priority are not here: the status endpoints own them.
+ * What the request form sends (POST /api/v1/projects, later also PUT). The same for every company; anything else is
+ * the company's own fields. Status and priority are not here: the status endpoints own them.
  */
 export interface ProjectInput {
   name: string;
   description: string;
   source: RequestSource;
-  requestChannel: RequestChannel;
-  requestChannelOther: string | null;
-  requestType: RequestType;
-  /** Ek geliştirme: the project it belongs to; required exactly when requestType is AdditionalModule. Never changes. */
+  /** Ek geliştirme: the project it belongs to; null for a new project. Never changes. */
   parentProjectId: number | null;
   /** New project only: the project template it starts from (Faz 8 · B7); its milestones and work items are added. */
   templateId?: number | null;
-  customerName: string;
-  requesterName: string;
-  requesterContact: string | null;
-  notes: string | null;
   /** Sorumlu; any active user of the company. */
   ownerId: number | null;
-  /** Date only, e.g. "2026-11-05". */
-  requestDate: string;
   dueDate: string | null;
   /** The company's active fields by key; empty values are left out. Inactive fields keep their saved value. */
   customValues: Record<string, CustomValue>;

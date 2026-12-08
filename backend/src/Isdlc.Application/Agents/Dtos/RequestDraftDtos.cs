@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Isdlc.Domain.Projects;
 
 namespace Isdlc.Application.Agents.Dtos;
 
@@ -13,19 +12,13 @@ public record DraftRequestFromEmailDto
 
 /// <summary>
 /// The new request form filled from an e-mail; nothing is saved. A field is null when the e-mail does not say it or
-/// when the suggestion would not pass the form's own rules. Channel is not here: the form sets it to E-posta.
+/// when the suggestion would not pass the form's own rules. Who sent it is written into the description.
 /// Contract: docs/projects-api.md → "Yapay zekâ: e-postadan talep taslağı".
 /// </summary>
 public record RequestDraftDto(
     string? Name,
     string? Description,
-    string? CustomerName,
-    string? RequesterName,
-    string? RequesterContact,
-    RequestType? RequestType,
-    DateOnly? RequestDate,
     DateOnly? DueDate,
-    string? Notes,
     IReadOnlyList<string> Warnings,
     string ModelName);
 
@@ -33,6 +26,6 @@ public record RequestDraftDto(
 public static class RequestDraftLimits
 {
     public const int Short = 200;
-    public const int Long = 2000;
+    public const int Long = 4000;
     public const int MaxEmail = 20_000;
 }

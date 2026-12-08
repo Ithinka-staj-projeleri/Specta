@@ -6,7 +6,7 @@ namespace Isdlc.Application.Search.Dtos;
 public record SearchGroupDto<T>(IReadOnlyList<T> Items, int TotalCount);
 
 /// <summary>A project, a request or an add-on ("14 / EG-01").</summary>
-public record SearchProjectDto(int Id, string Code, string Name, string CustomerName, ProjectStatus Status);
+public record SearchProjectDto(int Id, string Code, string Name, ProjectStatus Status);
 
 /// <summary>A process improvement proposal; Id is its project's id, which the detail page opens with.</summary>
 public record SearchImprovementDto(int Id, string Code, string Name, ProjectStatus Status);

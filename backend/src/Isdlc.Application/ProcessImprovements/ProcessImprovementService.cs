@@ -17,8 +17,7 @@ namespace Isdlc.Application.ProcessImprovements;
 public class ProcessImprovementService(
     IApplicationDbContext dbContext,
     ICurrentUserService currentUser,
-    INotificationService notifications,
-    TimeProvider timeProvider) : IProcessImprovementService
+    INotificationService notifications) : IProcessImprovementService
 {
     private const int MaxCodeAttempts = 3;
     private const string NotFoundMessage = "Süreç iyileştirme önerisi bulunamadı.";
@@ -136,7 +135,6 @@ public class ProcessImprovementService(
             Kind = ProjectKind.Improvement,
             Status = ProjectStatusRules.InitialStatus,
             Source = RequestSource.Internal,
-            RequestDate = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime),
         };
 
         var proposal = new ProcessImprovement { Project = project };

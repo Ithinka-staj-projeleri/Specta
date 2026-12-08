@@ -20,7 +20,7 @@ public sealed class FakeAgentClient : IAgentClient
         new(3, 4, "Gerekçe.", "Önleyici aksiyon.", [], "test-model");
 
     public RequestAgentDraft RequestDraft { get; init; } =
-        new("Talep", "Açıklama.", null, null, null, null, null, null, null, [], "test-model");
+        new("Talep", "Açıklama.", null, [], "test-model");
 
     public TemplateAgentDraft TemplateDraft { get; init; } = new("Şablon", null, [], [], [], [], "test-model");
 

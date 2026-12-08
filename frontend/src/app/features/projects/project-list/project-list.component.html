@@ -57,8 +57,6 @@
         <tr>
           <th>Proje No</th>
           <th>Proje adı</th>
-          <th>Talep sahibi</th>
-          <th>Tür</th>
           <th>Görevler</th>
           <th>Durum</th>
           <th>Sorumlu</th>
@@ -72,9 +70,12 @@
             <td class="code">
               <a [routerLink]="['/projects', project.id]" (click)="$event.stopPropagation()">{{ project.code }}</a>
             </td>
-            <td class="wrap">{{ project.name }}</td>
-            <td class="wrap">{{ project.customerName }}</td>
-            <td>{{ requestTypeLabels[project.requestType] }}</td>
+            <td class="wrap">
+              {{ project.name }}
+              @if (project.parentProject; as parent) {
+                <div class="muted small">Ek geliştirme · {{ parent.code }} {{ parent.name }}</div>
+              }
+            </td>
             <td>
               @if (progressText(project); as progress) {
                 <span class="progress" [attr.aria-label]="progress + ' görev tamamlandı'">

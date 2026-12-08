@@ -21,24 +21,11 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
 
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>
+    /// İç / dış talep. Kept for now only for the question bank: it is the subcategory of the project's forms.
+    /// </summary>
     public RequestSource Source { get; set; }
-    public RequestChannel RequestChannel { get; set; }
-
-    /// <summary>What "Diğer" means; set only when RequestChannel is Other.</summary>
-    public string? RequestChannelOther { get; set; }
-
-    public RequestType RequestType { get; set; }
-
-    /// <summary>Talep sahibi: the customer company or internal unit (no separate table in the MVP).</summary>
-    public string CustomerName { get; set; } = string.Empty;
-
-    /// <summary>Talebi ileten kişi: the person or title who passed the request on. Not a system user.</summary>
-    public string RequesterName { get; set; } = string.Empty;
-
-    /// <summary>E-mail or phone of the requester; free text.</summary>
-    public string? RequesterContact { get; set; }
-
-    public string? Notes { get; set; }
 
     /// <summary>
     /// Sorumlu: the one person who answers for the project (like Linear's lead), any active user of the company. People
@@ -62,11 +49,6 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
     public int? ParentProjectId { get; set; }
     public Project? ParentProject { get; set; }
 
-
-
-
-    /// <summary>Talep tarihi: when the request came in. The talebi kayda alan person is CreatedById.</summary>
-    public DateOnly RequestDate { get; set; }
     public DateOnly? DueDate { get; set; }
 
     /// <summary>

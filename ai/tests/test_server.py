@@ -170,14 +170,8 @@ def test_meetingSuggestions_UnknownMeetingType_ReturnsNoMinutes():
 def test_requestDraft_ReturnsTheFormInCamelCase():
     answer = json.dumps({
         "name": "Depo stok takip ekranı",
-        "description": "Stok durumu anlık izlenecek.",
-        "customer_name": "Örnek Lojistik A.Ş.",
-        "requester_name": "Ayşe Kaya",
-        "requester_contact": "[EPOSTA_1]",
-        "request_type": "NewProject",
-        "request_date": None,
+        "description": "Stok durumu anlık izlenecek.\n\nTalep eden: Ayşe Kaya",
         "due_date": "2026-12-31",
-        "notes": None,
         "warnings": [],
     }, ensure_ascii=False)
 
@@ -188,11 +182,11 @@ def test_requestDraft_ReturnsTheFormInCamelCase():
 
     assert response.status_code == 200
     body = response.json()
-    assert body["requesterContact"] == "ayse.kaya@ornek.com"
-    assert body["requestType"] == "NewProject"
+    assert body["name"] == "Depo stok takip ekranı"
+    assert body["description"].endswith("Talep eden: Ayşe Kaya")
     assert body["dueDate"] == "2026-12-31"
-    assert body["requestDate"] is None
-    assert body["run"]["promptVersion"] == "request/from_email.v1"
+    assert "requesterContact" not in body
+    assert body["run"]["promptVersion"] == "request/from_email.v2"
 
 
 def test_requestDraft_WithoutKey_Is401():
@@ -295,8 +289,7 @@ def test_requestDraft_TheCompanysModel_IsAskedFor():
 
     def make_llm(model):
         asked.append(model)
-        empty = dict.fromkeys(["name", "description", "customer_name", "requester_name", "requester_contact",
-                               "request_type", "request_date", "due_date", "notes"])
+        empty = dict.fromkeys(["name", "description", "due_date"])
         return FakeLlmClient([json.dumps({**empty, "warnings": []})], model_name=model or "fake")
 
     settings = Settings(isdlc_api_url="http://localhost", gemini_api_key=None, gemini_model=None, agent_service_key=KEY)

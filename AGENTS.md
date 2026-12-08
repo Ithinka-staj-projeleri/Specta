@@ -150,13 +150,11 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Proje özeti (açık konu, risk, gereksinim, görev sayıları ve ekip iş yükü; saklanmaz, hesaplanır) | `ProjectSummaryDto` (`GET /projects/{id}/summary`, Faz 5 · F1) |
 | Ekip iş yükü (kişi başına açık konu ve açık görev; saklanmaz, hesaplanır) | `TeamMemberWorkloadDto`, `ITeamWorkloadService` (Faz 5 · F2; F9 da kullanır) |
 | Proje No | `Project.Code` (düz sıra numarası, metin olarak: `"14"`) |
-| Talep sahibi (firma / birim) | `Project.CustomerName` |
-| Talebi ileten kişi / iletişim bilgisi | `Requester` (`Project.RequesterName`, `Project.RequesterContact`; sistem kullanıcısı değildir) |
-| Talep tarihi / talebi kayda alan | `Project.RequestDate` / `Project.CreatedById` |
+| Talep formu (her şirkette aynı: ad, açıklama, kaynak, sorumlu, bitiş tarihi; gerisi şirketin kendi alanları) | `CreateProjectDto`; talep sahibi, kanal, tür, talep tarihi ve notlar `SimplifyRequestForm` ile kalktı (bilgileri açıklamanın sonuna eklendi) |
+| Talebi kayda alan / kayıt tarihi | `Project.CreatedById` / `Project.CreatedAt` |
 | Projenin sorumlusu (projeden hesap veren tek kişi; şirketin herhangi bir aktif kullanıcısı, yetki aranmaz. Arayüzde unvan yoktur: "iş analisti", "proje yöneticisi" gibi adlar kullanılmaz) | `Project.OwnerId` (`ReplaceProjectPeopleWithOwner` eski iş analisti ve proje yöneticisi alanlarını birleştirdi) |
 | Kişinin çalıştığı projeler (sorumlu, görev atanan ya da açık konu sorumlusu; listedeki "Tüm kişiler" filtresi ve paneldeki "Benim projelerim") | `ProjectPeople.WorksOn` (`GET /projects?personId=`) |
-| Talep notları | `Project.Notes` |
-| Talep kaynağı / kanalı / türü | `RequestSource` (`Internal`, `External`, `Affiliated`), `RequestChannel` (`Email`, `Phone`, `Meeting`, `Other` + `Project.RequestChannelOther`), `RequestType` |
+| Talep kaynağı (iç / dış) | `RequestSource` (`Internal`, `External`, `Affiliated`); yalnızca soru bankası (alt kategori) için duruyor |
 | Proje durumu (Faz 8) | `ProjectStatus` (`UnderReview` Değerlendirmede, `Planned` Planlandı, `Postponed` Ertelendi, `Active` Devam Ediyor, `Closed` Tamamlandı, `Rejected` Reddedildi, `Lost` Kaybedildi, `Redirected` Yönlendirildi); kurallar `ProjectStatusRules` (kategori, kayıt alan durumlar, gereken yetki). Talep = `UnderReview` durumundaki proje; Talepler ve Projeler tek listedir |
 | Durum değiştirme / reddetme / erteleme / geri alma | `IProjectStatusService` (`PUT /projects/{id}/status`, `POST …/reject`, `…/postpone`, `…/resume`; bkz. [docs/work-items.md](docs/work-items.md) → 4.7) |
 | Talep Ret / Erteleme Formu (karar, karar tarihi, kararı veren, gerekçe kategorileri, açıklama, yeniden değerlendirme tarihi) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `DecisionReason`; `DecidedBy`, `ReevaluationDate`) |
@@ -174,7 +172,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Eksik yetki mesajı | Rol ya da hazır yetki seti yoktur; yetkiler kutularından tek tek verilir. `PermissionMessages` (yetkinin adı ve şirket yöneticilerinin adları; ekran ve 403 aynı metni kullanır) |
 | Şirkete özel alan (Faz 7, A6) | `CustomField` / değeri `Project.CustomValues` |
 | Yapay zekâ kullanım kaydı (Faz 7, A9) | `AiUsage`; şirketin modeli `Tenant.AiModel` |
-| Ek geliştirme (devam eden projeye ek modül / geliştirme) ve ait olduğu proje | `Project` (`RequestType.AdditionalModule`, `Project.ParentProjectId`; kodu `14 / EG-01`) |
+| Ek geliştirme (devam eden projeye ek modül / geliştirme) ve ait olduğu proje | `Project` (`Project.ParentProjectId` dolu; kodu `14 / EG-01`) |
 | Oluşturan / güncelleyen bilgisi | `AuditableEntity` (`CreatedAt`, `CreatedById`, `UpdatedAt`, `UpdatedById`) |
 | Formun eşikleri | `QuestionSet.Bands` (seed dosyasındaki `bands`; bugün risk analizinin dereceleri); eşikler koda yazılmaz |
 | Gereksinim (User Story dahil) | `Requirement` |

@@ -19,15 +19,10 @@ import { takesRecords } from '../../../shared/models/project-status';
 import { UserLookup, UserSummary } from '../../../shared/models/user-summary';
 import { TenantService } from '../../tenants/tenant.service';
 import { RequestDraft } from '../../agents/models/request-draft';
-import {
-  REQUEST_CHANNEL_LABELS,
-  REQUEST_FORM_SOURCE_OPTIONS,
-  REQUEST_SOURCE_LABELS,
-  REQUEST_TYPE_LABELS,
-} from '../project-labels';
+import { REQUEST_FORM_SOURCE_OPTIONS, REQUEST_SOURCE_LABELS } from '../project-labels';
 import { CustomField, toCustomValue } from '../custom-fields/custom-field';
 import { CustomFieldService } from '../custom-fields/custom-field.service';
-import { ProjectInput, RequestChannel, RequestSource, RequestType } from '../project.model';
+import { ProjectInput, RequestSource } from '../project.model';
 import { ProjectTemplateService } from '../../work-items/project-template.service';
 import { ProjectService } from '../project.service';
 import { RequestEmailAssistantComponent } from '../request-email-assistant/request-email-assistant.component';
@@ -36,64 +31,25 @@ import { RequestEmailAssistantComponent } from '../request-email-assistant/reque
 const notBlank: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim() === '' ? { required: true } : null;
 
-/** "Bitiş tarihi talep tarihinden önce olamaz." Dates are "yyyy-MM-dd", so text comparison works. */
-const dueNotBeforeRequest: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const requested = group.get('requestDate')?.value as string | null;
-  const due = group.get('dueDate')?.value as string | null;
-  return requested && due && due < requested ? { dueBeforeRequest: true } : null;
-};
-
 /** An add-on needs its project (same as the API). */
 const addOnHasProject: ValidatorFn = (group: AbstractControl): ValidationErrors | null =>
-  group.get('requestType')?.value === 'AdditionalModule' && !group.get('parentProjectId')?.value
-    ? { parentProjectMissing: true }
-    : null;
-
-/** "Diğer: ____" has to be filled in when the channel is Other (same as the API). */
-const otherChannelText: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const channel = group.get('requestChannel')?.value as RequestChannel | null;
-  const other = (group.get('requestChannelOther')?.value as string | null) ?? '';
-  return channel === 'Other' && other.trim() === '' ? { otherChannelMissing: true } : null;
-};
-
-/** Today in the user's time zone as "yyyy-MM-dd" (the form suggests it as the request date). */
-function today(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+  group.get('isAddOn')?.value === true && !group.get('parentProjectId')?.value ? { parentProjectMissing: true } : null;
 
 /** Adds the currently assigned person to a picker list if they are not in it (e.g. deactivated since). */
 function withAssigned(users: UserLookup[], assigned: UserSummary | null | undefined): UserSummary[] {
   return assigned && !users.some((user) => user.id === assigned.id) ? [assigned, ...users] : users;
 }
 
-/** Optional text: trimmed, and only spaces is sent as "not given". */
-function textOrNull(value: string): string | null {
-  return value.trim() === '' ? null : value.trim();
-}
-
 /** Turkish messages for the client-side checks; the same texts the API uses. */
 const MESSAGES: Record<string, Record<string, string>> = {
   name: { required: 'Proje adı zorunludur.', maxlength: 'Proje adı en fazla 200 karakter olabilir.' },
-  description: { required: 'Açıklama zorunludur.', maxlength: 'Açıklama en fazla 2000 karakter olabilir.' },
+  description: { required: 'Açıklama zorunludur.', maxlength: 'Açıklama en fazla 4000 karakter olabilir.' },
   source: { required: 'Talep kaynağı zorunludur.' },
-  requestChannel: { required: 'Talep kanalı zorunludur.' },
-  requestType: { required: 'Talep türü zorunludur.' },
-  customerName: { required: 'Talep sahibi zorunludur.', maxlength: 'Talep sahibi en fazla 200 karakter olabilir.' },
-  requesterName: {
-    required: 'Talebi ileten kişi zorunludur.',
-    maxlength: 'Talebi ileten kişi en fazla 200 karakter olabilir.',
-  },
-  requesterContact: { maxlength: 'İletişim bilgisi en fazla 200 karakter olabilir.' },
-  requestChannelOther: { maxlength: 'Diğer talep kanalı en fazla 200 karakter olabilir.' },
-  notes: { maxlength: 'Notlar en fazla 2000 karakter olabilir.' },
-  requestDate: { required: 'Talep tarihi zorunludur.' },
 };
 
 /**
- * The request form ("Yeni talep"), in the order of the company's Talep Kayıt Formu.
- * Contract: docs/projects-api.md → CreateProjectDto.
+ * The request form ("Yeni talep"), the same for every company: name, description, owner, due date; anything else is
+ * the company's own fields (Talep Alanları). Contract: docs/projects-api.md → CreateProjectDto.
  * Rules are checked here first; the API checks them again and its 400 messages appear under the same fields.
  */
 @Component({
@@ -114,17 +70,6 @@ export class ProjectFormComponent {
   private readonly _customFields = rxResource({ stream: () => this._customFieldService.list() });
   readonly customFields = computed<CustomField[]>(() =>
     this._customFields.hasValue() ? this._customFields.value() : [],
-  );
-
-  readonly channelOptions = Object.entries(REQUEST_CHANNEL_LABELS) as [RequestChannel, string][];
-  /**
-   * Talep türü on the edit form. New project and add-on are different records of different kinds, so a new project
-   * cannot become an add-on (and the other way round); the type of an add-on is fixed.
-   */
-  readonly typeOptions = computed(() =>
-    (Object.entries(REQUEST_TYPE_LABELS) as [RequestType, string][]).filter(
-      ([type]) => (type === 'AdditionalModule') === !!this.existing()?.parentProject,
-    ),
   );
 
   /** Set on /projects/:projectId/edit; absent on /requests/new. */
@@ -205,38 +150,26 @@ export class ProjectFormComponent {
   readonly form = this._fb.group(
     {
       name: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(200)]),
-      requestDate: this._fb.control<string | null>(today(), Validators.required),
-      description: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(2000)]),
-      requestChannel: this._fb.control<RequestChannel | null>(null, Validators.required),
-      requestChannelOther: this._fb.nonNullable.control('', Validators.maxLength(200)),
+      description: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(4000)]),
       source: this._fb.control<RequestSource | null>(null, Validators.required),
-      // A new request shows only the company form; the fields below start with what fits a new request in Talepler
-      // and can be changed on the edit form (the offer only until step 4).
-      requestType: this._fb.control<RequestType | null>('NewProject', Validators.required),
+      // New project or an add-on of an existing project; fixed once the request is opened.
+      isAddOn: this._fb.nonNullable.control(false),
       parentProjectId: this._fb.control<number | null>(null),
       templateId: this._fb.control<number | null>(null),
-      // "Offer" skips nothing, so it is the safe start; "no offer" is set on the edit form before step 4.
-      customerName: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(200)]),
-      requesterName: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(200)]),
-      requesterContact: this._fb.nonNullable.control('', Validators.maxLength(200)),
-      notes: this._fb.nonNullable.control('', Validators.maxLength(2000)),
       // The one who registers the request is its owner until changed.
       ownerId: this._fb.control<number | null>(this._auth.user()?.id ?? null),
       dueDate: this._fb.control<string | null>(null),
       // One control per active company field, added when the fields load (keyed like the API's "customValues.{key}").
       customValues: new FormRecord<FormControl<unknown>>({}),
     },
-    { validators: [dueNotBeforeRequest, otherChannelText, addOnHasProject] },
+    { validators: [addOnHasProject] },
   );
 
   readonly saving = signal(false);
   private readonly _submitted = signal(false);
 
   /** Follows the form, so the template can show the add-on fields. */
-  readonly requestType = toSignal(this.form.controls.requestType.valueChanges, {
-    initialValue: this.form.controls.requestType.value,
-  });
-  readonly isAddOn = computed(() => this.requestType() === 'AdditionalModule');
+  readonly isAddOn = toSignal(this.form.controls.isAddOn.valueChanges, { initialValue: this.form.controls.isAddOn.value });
   private readonly _parentId = toSignal(this.form.controls.parentProjectId.valueChanges, { initialValue: null });
 
   /** What "Proje No" shows before saving: the number comes on save; an add-on shows its project's number. */
@@ -258,22 +191,15 @@ export class ProjectFormComponent {
       }
       this.form.reset({
         name: project.name,
-        requestDate: project.requestDate,
         description: project.description,
-        requestChannel: project.requestChannel,
-        requestChannelOther: project.requestChannelOther ?? '',
         source: project.source,
-        requestType: project.requestType,
+        isAddOn: !!project.parentProject,
         parentProjectId: project.parentProject?.id ?? null,
-        customerName: project.customerName,
-        requesterName: project.requesterName,
-        requesterContact: project.requesterContact ?? '',
-        notes: project.notes ?? '',
         ownerId: project.owner?.id ?? null,
         dueDate: project.dueDate,
         customValues: project.customValues,
       });
-      if (project.status !== 'Active') {
+      if (!takesRecords(project.status)) {
         this.form.disable();
       }
     });
@@ -300,32 +226,14 @@ export class ProjectFormComponent {
       }
     });
 
-    // An add-on keeps its type; its project is shown, not edited.
-    effect(() => {
-      if (this.existing()?.parentProject) {
-        this.form.controls.requestType.disable();
-      }
-    });
-
     // Opened from a project's "Ek Geliştirmeler" tab: an add-on of that project.
     const parentFromLink = this._parentFromLink();
     if (!this.isEdit() && parentFromLink) {
-      this.form.patchValue({ requestType: 'AdditionalModule', parentProjectId: parentFromLink });
+      this.form.patchValue({ isAddOn: true, parentProjectId: parentFromLink });
     }
-
-    // Choosing the project fills in the talep sahibi of that project, if it is still empty.
-    effect(() => {
-      const parent = this.parents().find((p) => p.id === Number(this._parentId()));
-      if (this.isAddOn() && parent && !this.form.controls.customerName.value.trim()) {
-        this.form.controls.customerName.setValue(parent.customerName);
-      }
-    });
   }
 
-  /**
-   * "E-postadan doldur": fills only what the person has not touched yet, so nothing they typed is overwritten.
-   * A new request offers only a new project or an add-on; another suggested type is left for the person.
-   */
+  /** "E-postadan doldur": fills only what the person has not touched yet, so nothing they typed is overwritten. */
   applyDraft(draft: RequestDraft): void {
     const c = this.form.controls;
     const fillText = (control: typeof c.name, value: string | null) => {
@@ -335,22 +243,8 @@ export class ProjectFormComponent {
     };
     fillText(c.name, draft.name);
     fillText(c.description, draft.description);
-    fillText(c.customerName, draft.customerName);
-    fillText(c.requesterName, draft.requesterName);
-    fillText(c.requesterContact, draft.requesterContact);
-    fillText(c.notes, draft.notes);
-
-    if (draft.requestDate && c.requestDate.pristine) {
-      c.requestDate.setValue(draft.requestDate);
-    }
     if (draft.dueDate && !c.dueDate.value) {
       c.dueDate.setValue(draft.dueDate);
-    }
-    if (c.requestChannel.value === null) {
-      c.requestChannel.setValue('Email');
-    }
-    if ((draft.requestType === 'NewProject' || draft.requestType === 'AdditionalModule') && c.requestType.pristine) {
-      c.requestType.setValue(draft.requestType);
     }
   }
 
@@ -390,17 +284,6 @@ export class ProjectFormComponent {
     return control.errors['maxlength'] ? 'En fazla 500 karakter olabilir.' : 'Geçersiz değer.';
   }
 
-  /** "Diğer" without its text: a form rule shown under the text box. */
-  otherChannelError(): string | null {
-    const other = this.form.controls.requestChannelOther;
-    if (other.errors?.['server'] || other.errors?.['maxlength']) {
-      return this.errorFor('requestChannelOther');
-    }
-    return this.form.errors?.['otherChannelMissing'] && (other.touched || this._submitted())
-      ? 'Diğer talep kanalı yazılmalıdır.'
-      : null;
-  }
-
   /** An add-on without its project: a form rule shown under the project list. */
   parentProjectError(): string | null {
     const parent = this.form.controls.parentProjectId;
@@ -409,17 +292,6 @@ export class ProjectFormComponent {
     }
     return this.form.errors?.['parentProjectMissing'] && (parent.touched || this._submitted())
       ? 'Ek geliştirmenin ait olduğu proje seçilmelidir.'
-      : null;
-  }
-
-  /** The two-date rule belongs to the form, but it is shown under the due date. */
-  dueDateError(): string | null {
-    const due = this.form.controls.dueDate;
-    if (due.errors?.['server']) {
-      return due.errors['server'] as string;
-    }
-    return this.form.errors?.['dueBeforeRequest'] && (due.touched || this._submitted())
-      ? 'Bitiş tarihi talep tarihinden önce olamaz.'
       : null;
   }
 
@@ -462,21 +334,12 @@ export class ProjectFormComponent {
     const value = this.form.getRawValue();
     return {
       name: value.name.trim(),
-      requestDate: value.requestDate!,
       description: value.description.trim(),
-      requestChannel: value.requestChannel!,
-      requestChannelOther: value.requestChannel === 'Other' ? textOrNull(value.requestChannelOther) : null,
       source: value.source!,
-      requestType: value.requestType!,
       // A <select> gives text; the API wants a number or null. Only an add-on has a project.
-      parentProjectId:
-        value.requestType === 'AdditionalModule' && value.parentProjectId ? Number(value.parentProjectId) : null,
+      parentProjectId: value.isAddOn && value.parentProjectId ? Number(value.parentProjectId) : null,
       // Only when opening the project; the API ignores it on an update.
       ...(this.isEdit() ? {} : { templateId: value.templateId ? Number(value.templateId) : null }),
-      customerName: value.customerName.trim(),
-      requesterName: value.requesterName.trim(),
-      requesterContact: textOrNull(value.requesterContact),
-      notes: textOrNull(value.notes),
       // A <select> gives text; the API wants a number or null.
       ownerId: value.ownerId ? Number(value.ownerId) : null,
       dueDate: value.dueDate || null,
