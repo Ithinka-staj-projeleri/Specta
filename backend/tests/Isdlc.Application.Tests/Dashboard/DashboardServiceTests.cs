@@ -51,7 +51,7 @@ public class DashboardServiceTests(DatabaseFixture database)
         return user.Id;
     }
 
-    /// <summary>A new project with the given owner (null: nobody assigned).</summary>
+    /// <summary>A new project assigned to the given person (null: nobody assigned).</summary>
     private async Task<int> NewProjectAsync(
         int? ownerId, ProjectStatus status = ProjectStatus.Active, DateOnly? dueDate = null,
         RequestSource source = RequestSource.Internal)
@@ -60,9 +60,9 @@ public class DashboardServiceTests(DatabaseFixture database)
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.OwnerId = ownerId;
         project.DueDate = dueDate;
         await db.SaveChangesAsync();
+        await TestProjects.SetAssigneesAsync(database, projectId, ownerId is { } id ? [id] : []);
         return projectId;
     }
 

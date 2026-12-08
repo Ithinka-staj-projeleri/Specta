@@ -152,15 +152,16 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Proje özeti (açık konu, risk, gereksinim, görev sayıları ve ekip iş yükü; saklanmaz, hesaplanır) | `ProjectSummaryDto` (`GET /projects/{id}/summary`, Faz 5 · F1) |
 | Ekip iş yükü (kişi başına açık konu ve açık görev; saklanmaz, hesaplanır) | `TeamMemberWorkloadDto`, `ITeamWorkloadService` (Faz 5 · F2; F9 da kullanır) |
 | Proje No | `Project.Code` (düz sıra numarası, metin olarak: `"14"`) |
-| Talep formu (her şirkette aynı: ad, açıklama, kaynak, sorumlu, bitiş tarihi; gerisi şirketin kendi alanları) | `CreateProjectDto`; talep sahibi, kanal, tür, talep tarihi ve notlar `SimplifyRequestForm` ile kalktı (bilgileri açıklamanın sonuna eklendi) |
+| Talep formu (her şirkette aynı: başlık, açıklama, tür, atananlar, öncelik, bitiş tarihi; gerisi şirketin kendi alanları) | `CreateProjectDto`; talep sahibi, kanal, eski talep türü, talep tarihi ve notlar `SimplifyRequestForm` ile kalktı (bilgileri açıklamanın sonuna eklendi) |
+| Talebin türü | `RequestType` (`Unsure` Emin değilim, `Bug` Hata, `Discussion` Tartışma, `Feature` Özellik) |
 | Talebi kayda alan / kayıt tarihi | `Project.CreatedById` / `Project.CreatedAt` |
-| Projenin sorumlusu (projeden hesap veren tek kişi; şirketin herhangi bir aktif kullanıcısı, yetki aranmaz. Arayüzde unvan yoktur: "iş analisti", "proje yöneticisi" gibi adlar kullanılmaz) | `Project.OwnerId` (`ReplaceProjectPeopleWithOwner` eski iş analisti ve proje yöneticisi alanlarını birleştirdi) |
-| Kişinin çalıştığı projeler (sorumlu, görev atanan ya da açık konu sorumlusu; listedeki "Tüm kişiler" filtresi ve paneldeki "Benim projelerim") | `ProjectPeople.WorksOn` (`GET /projects?personId=`) |
-| Talep kaynağı (iç / dış) | `RequestSource` (`Internal`, `External`, `Affiliated`); yalnızca soru bankası (alt kategori) için duruyor |
+| Atananlar (talebin / projenin kişileri; şirketin sıfır ya da daha fazla aktif kullanıcısı, yetki aranmaz. Arayüzde unvan yoktur: "iş analisti", "proje yöneticisi" gibi adlar kullanılmaz) | `ProjectAssignee` (`Project.Assignees`; `ReplaceProjectOwnerWithAssignees` tek sorumluyu, `Project.OwnerId`, atanana çevirdi) |
+| Kişinin çalıştığı projeler (projeye atanan, görev atanan ya da açık konu sorumlusu; listedeki "Tüm kişiler" filtresi ve paneldeki "Benim projelerim") | `ProjectPeople.WorksOn` (`GET /projects?personId=`) |
+| Talep kaynağı (iç / dış) | `RequestSource` (`Internal`, `External`, `Affiliated`); formda yok, yalnızca soru bankası (alt kategori) için duruyor |
 | Proje durumu (Faz 8) | `ProjectStatus` (`UnderReview` Değerlendirmede, `Planned` Planlandı, `Postponed` Ertelendi, `Active` Devam Ediyor, `Closed` Tamamlandı, `Rejected` Reddedildi, `Lost` Kaybedildi, `Redirected` Yönlendirildi); kurallar `ProjectStatusRules` (kategori, kayıt alan durumlar, gereken yetki). Talep = `UnderReview` durumundaki proje; Talepler ve Projeler tek listedir |
 | Durum değiştirme / reddetme / erteleme / geri alma | `IProjectStatusService` (`PUT /projects/{id}/status`, `POST …/reject`, `…/postpone`, `…/resume`; bkz. [docs/work-items.md](docs/work-items.md) → 4.7) |
 | Talep Ret / Erteleme Formu (karar, karar tarihi, kararı veren, gerekçe kategorileri, açıklama, yeniden değerlendirme tarihi) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `DecisionReason`; `DecidedBy`, `ReevaluationDate`) |
-| Öncelik | `ProjectPriority` |
+| Öncelik | `ProjectPriority` (`Low` Düşük, `Medium` Normal, `High` Yüksek, `Urgent` Acil; talep formunda sorulur) |
 | Kullanıcı | `User` |
 | Uzmanlık alanları / "benimle nasıl çalışılır" notu | `User.Expertise` (virgülle ayrılmış metin), `User.WorkingNote` (Faz 5 · F9) |
 | Kişi profili / sorumlu önerisi | `UserProfileDto` (`GET /users/{id}/profile`), `UserWorkloadDto` (`GET /users/workload`); sayılar `ITeamWorkloadService`'ten (bkz. [docs/users-api.md](docs/users-api.md)) |

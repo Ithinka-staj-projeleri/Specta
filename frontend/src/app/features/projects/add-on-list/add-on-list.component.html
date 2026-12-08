@@ -28,7 +28,7 @@
           <th>Ek geliştirme</th>
           <th>Görevler</th>
           <th>Durum</th>
-          <th>Sorumlu</th>
+          <th>Atananlar</th>
         </tr>
       </thead>
       <tbody>
@@ -46,7 +46,7 @@
               }
             </td>
             <td><app-status-badge [label]="statusLabels[item.status]" [tone]="statusTones[item.status]" /></td>
-            <td>{{ item.owner?.fullName ?? 'Atanmadı' }}</td>
+            <td>{{ names(item.assignees) }}</td>
           </tr>
         }
       </tbody>

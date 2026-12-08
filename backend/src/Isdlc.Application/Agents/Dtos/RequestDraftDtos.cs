@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Isdlc.Domain.Projects;
 
 namespace Isdlc.Application.Agents.Dtos;
 
@@ -16,8 +17,10 @@ public record DraftRequestFromEmailDto
 /// Contract: docs/projects-api.md → "Yapay zekâ: e-postadan talep taslağı".
 /// </summary>
 public record RequestDraftDto(
-    string? Name,
+    string? Name, // Başlık
     string? Description,
+    RequestType? Type,
+    ProjectPriority? Priority,
     DateOnly? DueDate,
     IReadOnlyList<string> Warnings,
     string ModelName);

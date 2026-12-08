@@ -75,7 +75,7 @@ Pencere 1 → Elif.
 | --- | --- | --- | --- |
 | 3.1 | Projeler → "+ Yeni talep" | **E-postadan doldur (yapay zekâ)** bölümünü aç, sahte e-postayı yapıştır, **Yapay zekâ ile doldur** | 10–15 saniye sonra form dolar: talep türü yeni yazılım projesi, proje adı, talep tarihi (e-postadaki tarih), talep sahibi *Demo Lojistik A.Ş.*, talebi ileten *Hakan Yıldız*, iletişim, açıklama, notlar, kanal E-posta. **Talep Kaynağı boş kalabilir**: "Dış Talepler (Müşteri)"yi elle seç. Model her seferinde birebir aynı cevabı vermeyebilir |
 | 3.2 | Yeni talep | Proje adını *Saha Ekibi Stok Takibi* yap; **Proje şablonu**: *Mobil uygulama projesi (5 aşama, 13 görev)*. Kaydet | Proje sayfası: **No 20**, durum **Değerlendirmede**. Görevler sekmesinde beş aşama, `GRV-001`–`GRV-013`, hepsi Bekleyen, şablondaki bağlantılar ve kilitler |
-| 3.3 | Proje → **Düzenle** | Sorumlu: Ayşe Demir, kaydet | Başlıkta "Sorumlu: Ayşe Demir". Ayşe'ye "projesinin sorumlusu oldunuz" bildirimi gider |
+| 3.3 | Proje → **Düzenle** | Atananlar: Ayşe Demir'i ekle, kaydet | Başlıkta "Atananlar: …, Ayşe Demir". Ayşe'ye "talebi size atandı" bildirimi gider |
 
 *Anlatım: "Yapay zekâ kayıt açmaz, formu doldurur; kontrol edip kaydeden kişidir. E-posta adresi ve telefon modele gitmeden
 gizlenir. Şablon seçilince proje boş değil, işin iskeletiyle başlıyor."*

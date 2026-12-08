@@ -112,14 +112,7 @@ public class RiskServiceTests(DatabaseFixture database)
         return user.Id;
     }
 
-    private async Task RemoveProjectOwnerAsync(int projectId)
-    {
-        await using var scope = database.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.OwnerId = null;
-        await db.SaveChangesAsync();
-    }
+    private Task RemoveProjectOwnerAsync(int projectId) => TestProjects.SetAssigneesAsync(database, projectId);
 
     // ---- Create ----
 

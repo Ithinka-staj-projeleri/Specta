@@ -5,6 +5,7 @@ using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.Tests.Common;
 using Isdlc.Application.Tests.Identity;
 using Isdlc.Domain.Identity;
+using Isdlc.Domain.Projects;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Isdlc.Application.Tests.Agents;
@@ -29,8 +30,8 @@ public class RequestDraftTests(DatabaseFixture database)
 
     private static RequestAgentDraft Draft(
         string? name = "Depo stok takip ekranı", string? description = "Stok durumu anlık izlenecek.\n\nTalep eden: Ayşe Kaya",
-        DateOnly? dueDate = null) =>
-        new(name, description, dueDate, ["İmzadan tahmin edildi."], "gemini-test");
+        DateOnly? dueDate = null, string? type = "Bug", string? priority = "Urgent") =>
+        new(name, description, dueDate, ["İmzadan tahmin edildi."], "gemini-test", Type: type, Priority: priority);
 
     [Fact]
     public async Task Draft_Analyst_GetsTheFormAndOnlyTheTrimmedEmailIsSent()
@@ -41,6 +42,8 @@ public class RequestDraftTests(DatabaseFixture database)
 
         Assert.Equal("Depo stok takip ekranı", draft.Name);
         Assert.Equal("Stok durumu anlık izlenecek.\n\nTalep eden: Ayşe Kaya", draft.Description);
+        Assert.Equal(RequestType.Bug, draft.Type);
+        Assert.Equal(ProjectPriority.Urgent, draft.Priority);
         Assert.Equal(new DateOnly(2026, 12, 31), draft.DueDate);
         Assert.Equal(["İmzadan tahmin edildi."], draft.Warnings);
         Assert.Equal("gemini-test", draft.ModelName);
@@ -127,5 +130,18 @@ public class RequestDraftTests(DatabaseFixture database)
         Assert.Null(draft.Name);
         Assert.Null(draft.Description);
         Assert.Equal(new DateOnly(2027, 1, 1), draft.DueDate);
+    }
+
+    [Theory]
+    [InlineData("Story", "Critical")]
+    [InlineData("bug", "urgent")] // only the exact names
+    [InlineData("1", "3")] // never a number
+    [InlineData(null, null)]
+    public async Task Draft_UnknownTypeOrPriority_IsLeftEmpty(string? type, string? priority)
+    {
+        var draft = await DraftAsync(new FakeAgentClient { RequestDraft = Draft(type: type, priority: priority) });
+
+        Assert.Null(draft.Type);
+        Assert.Null(draft.Priority);
     }
 }

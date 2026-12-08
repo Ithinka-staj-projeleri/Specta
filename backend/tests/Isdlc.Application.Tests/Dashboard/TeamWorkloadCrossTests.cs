@@ -65,11 +65,7 @@ public class TeamWorkloadCrossTests(DatabaseFixture database)
         ProjectKind kind = ProjectKind.Request)
     {
         var projectId = await TestProjects.CreateAsync(database, status, kind: kind);
-        await using var scope = database.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.OwnerId = ownerId;
-        await db.SaveChangesAsync();
+        await TestProjects.SetAssigneesAsync(database, projectId, ownerId is { } id ? [id] : []);
         return projectId;
     }
 

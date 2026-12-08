@@ -48,11 +48,7 @@ public class UserProfileServiceTests(DatabaseFixture database)
     private async Task<int> NewProjectAsync(int? analystId, ProjectStatus status = ProjectStatus.Active)
     {
         var projectId = await TestProjects.CreateAsync(database, status);
-        await using var scope = database.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.OwnerId = analystId;
-        await db.SaveChangesAsync();
+        await TestProjects.SetAssigneesAsync(database, projectId, analystId is { } id ? [id] : []);
         return projectId;
     }
 

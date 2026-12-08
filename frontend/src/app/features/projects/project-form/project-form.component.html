@@ -7,7 +7,7 @@
         <span class="code">Proje No {{ p.code }}</span>
       }
     </h2>
-    <p class="hint">Durum ve öncelik burada değişmez: durum Genel Bilgiler sekmesindeki Durum alanından değişir.</p>
+    <p class="hint">Durum burada değişmez: Genel Bilgiler sekmesindeki Durum alanından değişir.</p>
   } @else {
     <h2>Yeni talep</h2>
     <p class="hint">
@@ -76,14 +76,14 @@
     }
 
     <div class="field wide">
-      <label for="project-name">Proje No ve Adı *</label>
+      <label for="project-name">Başlık *</label>
       <div class="with-prefix">
         <span class="prefix" title="Proje No">{{ codePreview() }}</span>
         <input
           id="project-name"
           formControlName="name"
           maxlength="200"
-          placeholder="Proje adı"
+          placeholder="Talebin kısa başlığı"
           [class.invalid]="errorFor('name')"
         />
       </div>
@@ -93,41 +93,54 @@
     </div>
 
     <label class="field wide">
-      <span>Açıklama *</span>
+      <span>Açıklama</span>
       <textarea formControlName="description" rows="6" maxlength="4000" [class.invalid]="errorFor('description')"
-        placeholder="Ne isteniyor, kim istiyor, bilinmesi gerekenler"></textarea>
+        placeholder="Açıklamanızı yazın…"></textarea>
       @if (errorFor('description')) {
         <small class="error">{{ errorFor('description') }}</small>
       }
     </label>
 
-    <fieldset class="field choice">
-      <legend>Talep kaynağı *</legend>
-      <div class="options">
-        @for (option of sourceOptions(); track option[0]) {
-          <label class="check">
-            <input type="radio" formControlName="source" [value]="option[0]" />
-            <span>{{ option[1] }}</span>
+    <label class="field">
+      <span>Tür</span>
+      <select formControlName="type" [class.invalid]="errorFor('type')">
+        @for (option of typeOptions; track option[0]) {
+          <option [ngValue]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+      @if (errorFor('type')) {
+        <small class="error">{{ errorFor('type') }}</small>
+      }
+    </label>
+
+    <label class="field">
+      <span>Öncelik</span>
+      <select formControlName="priority" [class.invalid]="errorFor('priority')">
+        @for (option of priorityOptions; track option[0]) {
+          <option [ngValue]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+      @if (errorFor('priority')) {
+        <small class="error">{{ errorFor('priority') }}</small>
+      }
+    </label>
+
+    <fieldset class="field choice wide" [disabled]="locked()">
+      <legend>Atananlar</legend>
+      <div class="people">
+        @for (user of people(); track user.id) {
+          <label class="person" [class.on]="isAssigned(user.id)">
+            <input type="checkbox" [checked]="isAssigned(user.id)" (change)="toggleAssignee(user.id)" />
+            {{ user.fullName }}
           </label>
         }
       </div>
-      @if (errorFor('source')) {
-        <small class="error">{{ errorFor('source') }}</small>
+      @if (errorFor('assigneeIds')) {
+        <small class="error">{{ errorFor('assigneeIds') }}</small>
+      } @else if (form.controls.assigneeIds.value.length === 0) {
+        <small class="muted">Kimse atanmadı.</small>
       }
     </fieldset>
-
-    <label class="field">
-      <span>Sorumlu</span>
-      <select formControlName="ownerId">
-        <option [ngValue]="null">Atanmadı</option>
-        @for (user of owners(); track user.id) {
-          <option [ngValue]="user.id">{{ user.fullName }}</option>
-        }
-      </select>
-      @if (errorFor('ownerId')) {
-        <small class="error">{{ errorFor('ownerId') }}</small>
-      }
-    </label>
 
     <label class="field">
       <span>Bitiş tarihi</span>

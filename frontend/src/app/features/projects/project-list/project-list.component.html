@@ -59,7 +59,8 @@
           <th>Proje adı</th>
           <th>Görevler</th>
           <th>Durum</th>
-          <th>Sorumlu</th>
+          <th>Öncelik</th>
+          <th>Atananlar</th>
           <th>Bitiş</th>
         </tr>
       </thead>
@@ -89,7 +90,12 @@
             <td>
               <app-status-badge [label]="statusLabels[project.status]" [tone]="statusTones[project.status]" />
             </td>
-            <td>{{ project.owner?.fullName ?? '—' }}</td>
+            <td>
+              @if (project.priority; as priority) {
+                <app-status-badge [label]="priorityLabels[priority]" [tone]="priorityTones[priority]" />
+              } @else { — }
+            </td>
+            <td>{{ names(project.assignees) }}</td>
             <td>{{ (project.dueDate | date: 'dd.MM.yyyy') ?? '—' }}</td>
           </tr>
         }

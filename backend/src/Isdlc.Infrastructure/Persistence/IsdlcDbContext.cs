@@ -33,6 +33,7 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<User> Users => Set<User>();
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectAssignee> ProjectAssignees => Set<ProjectAssignee>();
     public DbSet<RequestDecision> RequestDecisions => Set<RequestDecision>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<OpenIssue> OpenIssues => Set<OpenIssue>();

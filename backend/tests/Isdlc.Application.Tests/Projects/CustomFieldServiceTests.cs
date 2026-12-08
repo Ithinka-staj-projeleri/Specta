@@ -81,7 +81,7 @@ public class CustomFieldServiceTests(DatabaseFixture database)
 
     private static CreateProjectDto Request(string? customJson = null) => CreateProjectDtoTests.Valid() with
     {
-        OwnerId = null,
+        AssigneeIds = null,
         CustomValues = customJson is null ? null : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(customJson),
     };
 
@@ -203,7 +203,7 @@ public class CustomFieldServiceTests(DatabaseFixture database)
         var updated = await ProjectsAsync(company, s => s.UpdateAsync(project.Id,
             new UpdateProjectDto
             {
-                Name = project.Name, Description = project.Description, Source = project.Source,
+                Name = project.Name, Description = project.Description, Type = project.Type, Priority = project.Priority,
                 CustomValues = new() { ["bolge"] = JsonSerializer.SerializeToElement("Ege") },
             },
             CancellationToken.None));
@@ -224,7 +224,7 @@ public class CustomFieldServiceTests(DatabaseFixture database)
         await ProjectsAsync(company, s => s.UpdateAsync(project.Id,
             new UpdateProjectDto
             {
-                Name = project.Name, Description = project.Description, Source = project.Source,
+                Name = project.Name, Description = project.Description, Type = project.Type, Priority = project.Priority,
                 CustomValues = new() { ["bolge"] = JsonSerializer.SerializeToElement("Ege") },
             },
             CancellationToken.None));

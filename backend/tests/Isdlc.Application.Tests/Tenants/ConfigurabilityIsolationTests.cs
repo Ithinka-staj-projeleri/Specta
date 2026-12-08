@@ -62,7 +62,7 @@ public class ConfigurabilityIsolationTests(DatabaseFixture database)
         var service = new ProjectService(
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
             new TestUser(company.AdminId, company.TenantId, isTenantAdmin: true), new RecordingNotificationService());
-        return await service.CreateAsync(CreateProjectDtoTests.Valid() with { OwnerId = null }, default);
+        return await service.CreateAsync(CreateProjectDtoTests.Valid() with { AssigneeIds = null }, default);
     }
 
     private async Task<T> UsersAsync<T>(Company company, Func<IUserAdminService, Task<T>> action)

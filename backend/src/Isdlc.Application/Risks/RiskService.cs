@@ -207,17 +207,17 @@ public class RiskService(
             return;
         }
 
-        // The project's owner (Sorumlu) hears about a risk that became high.
-        var projectOwnerId = await dbContext.Projects
+        // The project's assignees (Atananlar) hear about a risk that became high.
+        var assignees = await dbContext.ProjectAssignees
             .AsNoTracking()
-            .Where(p => p.Id == project.Id)
-            .Select(p => p.OwnerId)
-            .SingleAsync(cancellationToken);
+            .Where(a => a.ProjectId == project.Id && a.UserId != actingUserId)
+            .Select(a => a.UserId)
+            .ToListAsync(cancellationToken);
 
-        if (projectOwnerId is { } ownerId && ownerId != actingUserId)
+        if (assignees.Count > 0)
         {
             await notifications.NotifyUsersAsync(
-                [ownerId], project.Id, $"{project.Code} · {risk.Code} yüksek risk (skor {score})", cancellationToken);
+                assignees, project.Id, $"{project.Code} · {risk.Code} yüksek risk (skor {score})", cancellationToken);
         }
     }
 

@@ -28,6 +28,7 @@ public interface IApplicationDbContext
     DbSet<User> Users { get; }
     DbSet<UserPermission> UserPermissions { get; }
     DbSet<Project> Projects { get; }
+    DbSet<ProjectAssignee> ProjectAssignees { get; }
     DbSet<RequestDecision> RequestDecisions { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<OpenIssue> OpenIssues { get; }

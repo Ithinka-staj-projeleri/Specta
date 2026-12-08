@@ -171,6 +171,8 @@ def test_requestDraft_ReturnsTheFormInCamelCase():
     answer = json.dumps({
         "name": "Depo stok takip ekranı",
         "description": "Stok durumu anlık izlenecek.\n\nTalep eden: Ayşe Kaya",
+        "type": "Bug",
+        "priority": "Urgent",
         "due_date": "2026-12-31",
         "warnings": [],
     }, ensure_ascii=False)
@@ -184,6 +186,7 @@ def test_requestDraft_ReturnsTheFormInCamelCase():
     body = response.json()
     assert body["name"] == "Depo stok takip ekranı"
     assert body["description"].endswith("Talep eden: Ayşe Kaya")
+    assert (body["type"], body["priority"]) == ("Bug", "Urgent")
     assert body["dueDate"] == "2026-12-31"
     assert "requesterContact" not in body
     assert body["run"]["promptVersion"] == "request/from_email.v2"

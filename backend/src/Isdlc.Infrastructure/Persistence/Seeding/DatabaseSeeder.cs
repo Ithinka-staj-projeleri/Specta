@@ -99,8 +99,8 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
                     ?? throw new InvalidOperationException(
                         $"Sample project {seed.Code}: parent {seed.ParentCode} must be listed before it.");
 
-            var owner = FindUser(users, seed.OwnerEmail, seed.Code);
-            var createdById = owner?.Id ?? FirstUserWith(users, Permission.Analysis).Id;
+            var assignee = FindUser(users, seed.AssigneeEmail, seed.Code);
+            var createdById = assignee?.Id ?? FirstUserWith(users, Permission.Analysis).Id;
             var createdAt = Min(ToUtc(seed.OpenedOn), now);
 
             var project = new Project
@@ -110,14 +110,17 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
                 Description = seed.Description,
                 Kind = ProjectKind.Request,
                 Source = seed.Source,
-                OwnerId = owner?.Id,
-                Priority = seed.Priority,
+                Priority = seed.Priority ?? ProjectPriority.Medium,
                 Status = seed.Status,
                 ParentProject = parent,
                 DueDate = seed.DueDate,
                 CreatedAt = createdAt,
                 CreatedById = createdById,
             };
+            if (assignee is not null)
+            {
+                project.Assignees.Add(new ProjectAssignee { UserId = assignee.Id, CreatedAt = createdAt, CreatedById = createdById });
+            }
 
             if (seed.Decision is { } decision)
             {

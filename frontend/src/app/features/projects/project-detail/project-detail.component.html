@@ -26,7 +26,7 @@
           Ek geliştirme · Proje: <a [routerLink]="['/projects', parent.id]"><b>{{ parent.code }} · {{ parent.name }}</b></a>
         </span>
       }
-      <span>Sorumlu: <b>{{ p.owner?.fullName ?? 'Atanmadı' }}</b></span>
+      <span>Atananlar: <b>{{ names(p.assignees) }}</b></span>
     </p>
   </header>
 
@@ -84,18 +84,26 @@
         <div class="card">
           <h3>Talep</h3>
           <dl>
-            <dt>Proje No ve Adı</dt>
+            <dt>Başlık</dt>
             <dd>{{ p.code }} · {{ p.name }}</dd>
             @if (p.parentProject; as parent) {
               <dt>Ait olduğu proje</dt>
               <dd><a [routerLink]="['/projects', parent.id]">{{ parent.code }} · {{ parent.name }}</a> (ek geliştirme)</dd>
             }
             <dt>Açıklama</dt>
-            <dd class="description">{{ p.description }}</dd>
-            <dt>Talep kaynağı</dt>
-            <dd>{{ sourceLabels[p.source] }}</dd>
+            <dd class="description">{{ p.description || '—' }}</dd>
+            <dt>Tür</dt>
+            <dd>{{ typeLabels[p.type] }}</dd>
+            <dt>Atananlar</dt>
+            <dd>{{ names(p.assignees) }}</dd>
+            <dt>Öncelik</dt>
+            <dd>{{ p.priority ? priorityLabels[p.priority] : 'Belirlenmedi' }}</dd>
+            <dt>Bitiş tarihi</dt>
+            <dd>{{ (p.dueDate | dateOnly) || '—' }}</dd>
             <dt>Talebi kaydeden</dt>
             <dd>{{ p.createdBy.fullName }} · {{ p.createdAt | localDate }}</dd>
+            <dt>Son güncelleme</dt>
+            <dd>{{ (p.updatedAt | localDate) || '—' }}</dd>
           </dl>
         </div>
 
@@ -111,20 +119,6 @@
             </dl>
           </div>
         }
-
-        <div class="card">
-          <h3>Proje Bilgileri</h3>
-          <dl>
-            <dt>Öncelik</dt>
-            <dd>{{ p.priority ? priorityLabels[p.priority] : 'Belirlenmedi' }}</dd>
-            <dt>Sorumlu</dt>
-            <dd>{{ p.owner?.fullName ?? 'Atanmadı' }}</dd>
-            <dt>Bitiş</dt>
-            <dd>{{ (p.dueDate | dateOnly) || '—' }}</dd>
-            <dt>Son güncelleme</dt>
-            <dd>{{ (p.updatedAt | localDate) || '—' }}</dd>
-          </dl>
-        </div>
       }
     }
   </section>

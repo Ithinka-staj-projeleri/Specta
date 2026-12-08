@@ -1,7 +1,7 @@
 """Request agent: fills the new request form from the e-mail a request came with.
 
 Task:
-    draft_from_email   name, description (with who sent it) and due date
+    draft_from_email   title, description (with who sent it), type, priority and due date
 
 The agent never saves anything. The form fills only the fields the person has not filled; the person saves.
 """
@@ -19,10 +19,16 @@ from isdlc_ai.masking import PLACEHOLDER
 MAX_NAME = 200
 MAX_TEXT = 4000
 
+# The form's choices (RequestType, ProjectPriority); anything else is left empty.
+TYPES = ("Bug", "Discussion", "Feature")
+PRIORITIES = ("Low", "Medium", "High", "Urgent")
+
 
 class RequestLlmOutput(BaseModel):
     name: str | None = None
     description: str | None = None
+    type: str | None = Field(default=None, description="Bug, Discussion or Feature")
+    priority: str | None = Field(default=None, description="Low, Medium, High or Urgent")
     due_date: str | None = Field(default=None, description="YYYY-MM-DD")
     warnings: list[str] = Field(default_factory=list)
 
@@ -34,6 +40,8 @@ FROM_EMAIL = Task("request.from_email", "request/from_email.v2", RequestLlmOutpu
 class RequestDraft:
     name: str | None = None
     description: str | None = None
+    type: str | None = None
+    priority: str | None = None
     due_date: date | None = None
     warnings: list[str] = field(default_factory=list)
 
@@ -87,9 +95,15 @@ def _checked(output: RequestLlmOutput) -> RequestDraft:
         except ValueError:
             warnings.append("Bitiş tarihi anlaşılamadı; elle girin.")
 
+    def choice(value: str | None, allowed: tuple[str, ...]) -> str | None:
+        value = (value or "").strip()
+        return value if value in allowed else None
+
     return RequestDraft(
-        name=text(output.name, MAX_NAME, "Proje adı"),
+        name=text(output.name, MAX_NAME, "Başlık"),
         description=description,
+        type=choice(output.type, TYPES),
+        priority=choice(output.priority, PRIORITIES),
         due_date=due_date,
         warnings=warnings,
     )
