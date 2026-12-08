@@ -1,17 +1,5 @@
 namespace Isdlc.Domain.Projects;
 
-public enum RequestSource
-{
-    Internal,
-    External,
-
-    /// <summary>
-    /// Group companies / related parties (İlişkili şirket). The question bank's third subcategory;
-    /// not an option on the company's request form, so the request form does not offer it.
-    /// </summary>
-    Affiliated,
-}
-
 /// <summary>Öncelik: Düşük, Normal, Yüksek, Acil. Asked on the request form; Normal unless chosen.</summary>
 public enum ProjectPriority
 {

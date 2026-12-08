@@ -43,7 +43,7 @@ ileten, iletişim, talep kanalı, eski talep türü, talep tarihi, notlar ve tal
 - **Tür** (`type`): Emin değilim (`Unsure`), Hata (`Bug`), Tartışma (`Discussion`), Özellik (`Feature`).
 - **Atananlar** (`assignees`): şirketin sıfır ya da daha fazla aktif kullanıcısı (`ProjectAssignee`); yetki aranmaz. Tek
   "Sorumlu" (`ownerId`) bunun yerine geldi; mevcut sorumlu projenin tek atananı oldu.
-- Talep kaynağı (`source`) formda yok; yeni talep iç taleptir. Alan yalnızca soru bankası için duruyor (formların alt kategorisi).
+- Talep kaynağı (`source`) soru bankasıyla birlikte kalktı (migration `RemoveQuestionBank`).
 
 Faz 4'teki "Talep Kayıt Formu'na uyum" (D1) kararları bununla geçersiz oldu; Proje No kararı (düz sayı) geçerli.
 
@@ -125,7 +125,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 // ProjectDto = ProjectListItemDto alanları +
 {
   "description": "Saha teknisyenlerinin iş emirlerini mobilde alması...",
-  "source": "Internal",                                // iç / dış talep; formda yok, soru bankası okur
   "kind": "Request",                                   // Request ya da Improvement (karar 16)
   "customValues": { "bolge": "Ege" },                  // şirkete özel alanlar (Faz 7 · A6)
   "createdBy": { "id": 1, "fullName": "Elif Yılmaz" },      // Talebi kayda alan
@@ -259,7 +258,6 @@ Ekran: `features/projects/project-summary`.
 | Genel Bilgiler | `Projects` | Dide |
 | Görevler | `features/work-items/work-item-list` | Erva (Faz 8 · B4) |
 | Zaman Çizelgesi | `features/audit/project-timeline` | Dide |
-| Talep Analizi | `features/request-analysis` | Dide (Faz 4 · E3) |
 | Ek Geliştirmeler (yalnızca yeni yazılım projesinde) | `features/projects/add-on-list` | Dide (D3) |
 | Gereksinimler, Riskler | Faz 2–3 | Modül sahibi |
 | Açık Konular, Toplantı Tutanakları | `features/open-issues`, `features/meetings` | Erva |

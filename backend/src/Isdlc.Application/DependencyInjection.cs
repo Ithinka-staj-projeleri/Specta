@@ -7,7 +7,6 @@ using Isdlc.Application.Meetings;
 using Isdlc.Application.Notifications;
 using Isdlc.Application.OpenIssues;
 using Isdlc.Application.Projects;
-using Isdlc.Application.QuestionBank;
 using Isdlc.Application.ProcessImprovements;
 using Isdlc.Application.Requirements;
 using Isdlc.Application.Risks;
@@ -43,10 +42,6 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IUserProfileService, UserProfileService>();
         services.AddScoped<IRiskService, RiskService>();
-        services.AddScoped<IQuestionBankService, QuestionBankService>();
-        services.AddScoped<IQuestionSetEditService, QuestionSetEditService>();
-        services.AddScoped<IQuestionnaireService, QuestionnaireService>();
-        services.AddScoped<IRequestAnalysisService, RequestAnalysisService>();
         services.AddScoped<IProcessImprovementService, ProcessImprovementService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();

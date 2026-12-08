@@ -1,6 +1,6 @@
 # Veri Modeli
 
-Veritabanındaki entity'ler: kullanıcılar ve yetkiler, projeler, görevler (Faz 8), proje kayıtları, soru bankası,
+Veritabanındaki entity'ler: kullanıcılar ve yetkiler, projeler, görevler (Faz 8), proje kayıtları,
 bildirimler ve şirketler. Kurallar ve uç noktalar her modülün kendi belgesindedir; burada yalnızca veri modeli.
 
 Faz 8 ile akış tabloları (`ProcessFlow`, `ProcessStage`, `ProcessStep`, `ProcessStepJump`, `StepRecord`) ve doküman takibi
@@ -37,11 +37,9 @@ Project      1 ──── * Notification        (bildirimin ilgili olduğu pro
 Tenant       1 ──── * ProjectTemplate     (Faz 8: aşama ve görev listesi, tek JSON kolonu)
 ```
 
-- **Ana veri:** soru setleri (`QuestionSet`, `Question`, `QuestionOption`). Ithinka'nınkiler `Seed/question-sets`
-  dosyalarındandır; yeni şirket boş başlar (Faz 8 · B8).
 - **Şirket ayarı:** `Label`, `ProjectTemplate`, `CustomField`, `UserPermission`. Şirket yöneticisi girer; denetim kaydına yazılmaz.
 - **İşlem verisi:** `User`, `Project`, `RequestDecision`, `Milestone`, `WorkItem` ve ilişkileri, `Attachment`, `OpenIssue`,
-  `Meeting`, `Requirement`, `Risk`, `Questionnaire`, `Notification`. Uygulama kullanıldıkça oluşur.
+  `Meeting`, `Requirement`, `Risk`, `Notification`. Uygulama kullanıldıkça oluşur.
 
 ## Ortak temel sınıf: `AuditableEntity`
 
@@ -100,7 +98,6 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | `Name` | string | Başlık |
 | `Description` | string | En fazla 4000; formda isteğe bağlı (boşsa boş metin) |
 | `Type` | `RequestType` | Tür: `Unsure` (Emin değilim), `Bug` (Hata), `Discussion` (Tartışma), `Feature` (Özellik) |
-| `Source` | `RequestSource` | İç / dış talep; formda yok (yeni talep `Internal`), yalnızca soru bankası kullanır (formların alt kategorisi) |
 | `Priority` | `ProjectPriority`? | Öncelik: `Low` (Düşük), `Medium` (Normal), `High` (Yüksek), `Urgent` (Acil). Talep formunda sorulur; yalnızca süreç iyileştirme önerisinde boş |
 | `Status` | `ProjectStatus` | Faz 8: yeni kayıt `UnderReview`; elle değiştirilir, kuralları `ProjectStatusRules` ([work-items.md](work-items.md) → 3.4) |
 | `Kind` | `ProjectKind` | Faz 8 (karar 16). `Request` (talep / proje, ek geliştirme dahil) ya da `Improvement` (süreç iyileştirme önerisi); açılırken verilir, sonra değişmez |
@@ -154,8 +151,8 @@ yetkisiyle); form sonradan değişmez. Kurallar: [work-items.md](work-items.md) 
 | `CreatedAt` | DateTime (UTC) | Kaydın `CreatedAt` / `UpdatedAt` alanından |
 
 - Loglanan: `Project` ve proje kayıtları (`WorkItem`, `Milestone`, görevin ilişki satırları, `Attachment`, `Risk`,
-  `Requirement`, `OpenIssue`, `Meeting`, `Questionnaire`…).
-- Loglanmayan: ana veri ve şirket ayarları (soru setleri, `Label`, `ProjectTemplate`, `CustomField`), `User`, `Notification`.
+  `Requirement`, `OpenIssue`, `Meeting`…).
+- Loglanmayan: şirket ayarları (`Label`, `ProjectTemplate`, `CustomField`), `User`, `Notification`.
 - Silinen satır (yalnızca görevin sorumlu, etiket ve bağlantı satırları) `Deleted` olarak, kaldıran kişiyle yazılır.
 - `Changes` içinde yer almayan alanlar: `Id`, `PasswordHash`, `RowVersion` ve `AuditableEntity` alanları (bilgileri log satırında var).
 - Değeri gerçekten değişmeyen alan yazılmaz; hiçbir alan değişmediyse log satırı oluşmaz.
@@ -193,7 +190,6 @@ Talep Sahibi ile ortak kullanılan soru, aksiyon, karar, değişiklik talebi, ba
 | `Status` | `OpenIssueStatus` | |
 | `ClosedAt` | DateTime? (UTC) | `Closed` olunca otomatik dolar, yeniden açılınca boşalır |
 | `SourceMeetingId` | int? (FK → Meeting) | Kayıt bir tutanaktan aktarıldıysa |
-| `SourceQuestionAnswerId` | int? (FK → QuestionAnswer), benzersiz | Faz 4 · E3. Kayıt Talep Analizi'nde bir cevaptan aktarıldıysa; bir cevap bir kez aktarılır |
 | + `AuditableEntity` alanları | | |
 
 - `OwnerUserId` ve `OwnerName`'den **tam olarak biri** doludur. `OwnerUserId` aktif bir kullanıcı olmalıdır.
@@ -413,40 +409,13 @@ API sözleşmesi ve gönderim kuralları: [notifications-api.md](notifications-a
 - Yetkiye gönderilen bildirim (`NotifyPermissionAsync`) gönderildiği anda o yetkisi olan her aktif kullanıcı için ayrı bir satırdır.
 - Silinmez. `(UserId, ReadAt)` ve `(UserId, CreatedAt)` üzerinde indeks bulunur (okunmamış sayısı ve liste için).
 
-## Soru bankası (Faz 4 · B1)
+## Soru bankası (kaldırıldı)
 
-Üç şirket formunun (Talep Analizi, Risk Analizi, İç Onay) ortak yapısı. API sözleşmesi, formlardan çıkan yapı ve
-seed biçimi: [question-bank-api.md](question-bank-api.md).
-
-```
-QuestionSet  1 ──── * Question
-QuestionSet  1 ──── * QuestionOption                   (sete ait ortak seçenek)
-Project      1 ──── * Questionnaire * ──── 1 QuestionSet   (projede bir set bir kez doldurulur)
-Questionnaire 1 ──── * QuestionAnswer * ──── 1 Question
-QuestionAnswer * ──── 0..1 QuestionOption
-```
-
-**Ana veri** (seed: `Seed/question-sets/*.json`; kullanıcı değiştirmez, denetim kaydına yazılmaz):
-
-| Entity | Alanlar |
-| --- | --- |
-| `QuestionSet` | `Id`, `Code` (`request-analysis`, `risk-analysis`, `internal-approval`; benzersiz), `Name`, `SourceDocument`, `Version`, `Bands` (formlara özgü eşikler, JSON; bugün risk dereceleri) |
-| `Question` | `Id`, `QuestionSetId`, `Key` (kalıcı anahtar, benzersiz), `Subcategory` (`RequestSource?`; boş = bütün alt kategoriler), `No`, `Order`, `Section?`, `Group?`, `Topic?`, `Text` (2000), `Requirement` (`QuestionRequirement?`), `ExpectedInfo?`, `RiskDescription?`, `SuggestedAction?`, `Reference?` (1000), `IsActive` |
-| `QuestionOption` | `Id`, `QuestionSetId`, `Key` (kalıcı anahtar, benzersiz: `{set}/{kod}`), `Label` (500), `Meaning?` (`OptionMeaning`), `IsScored`, `RequiresNote` (form açıklama bekliyor), `Order`. Setin bütün sorularında ortaktır; soruya özgü, puanlı seçenek `RemoveAssessment` ile kalktı |
-
-**İşlem verisi** (`AuditableEntity`, `IAudited`, `IProjectRecord`):
-
-| Entity | Alanlar |
-| --- | --- |
-| `Questionnaire` | `Id`, `ProjectId`, `QuestionSetId` (`(ProjectId, QuestionSetId)` benzersiz), `Subcategory` (`RequestSource`), `Participants?` (1000), `AssessedOn?` (DateOnly), `Method?` (200; talep analizinde görüşme yöntemi, E3), `ApprovedById?` (FK → User), `ApprovedOn?` |
-| `QuestionAnswer` | `Id`, `QuestionnaireId`, `ProjectId` (denetim kaydı için formunkinin aynısı), `QuestionId` (`(QuestionnaireId, QuestionId)` benzersiz), `OptionId?`, `Text?` (4000), `Note?` (2000), `Probability?` (1–3), `Severity?` (1–3) |
-
-- Formun sonucu (uygunluk oranı, risk derecesi) ve özet **saklanmaz**, cevaplardan hesaplanır.
-- Dosyadan çıkan soru silinmez, `IsActive = false` olur; cevabı korunur.
-- Seed her açılışta dosyalarla eşitlenir (`QuestionSetSeeder`); dosyalar önce doğrulanır, bozuksa uygulama açılmaz.
-  Dosya değişmediyse veritabanına hiçbir şey yazılmaz.
-- `RequestSource`'a `Affiliated` (İlişkili şirket) eklendi; soruların üçüncü alt kategorisi. Talep formundaki karşılığı D1 ile gelir.
-- Veritabanında `Probability` ve `Severity` için 1–3 kontrolü (check constraint) bulunur.
+Talep Analizi, Risk Analizi ve İç Onay formları Ithinka'nın kendi formlarıydı (Faz 4 · B1). Genel proje yönetimi aracında
+yerleri olmadığı için migration `RemoveQuestionBank` ile kalktılar: `QuestionSets`, `Questions`, `QuestionOptions`,
+`Questionnaires` ve `QuestionAnswers` tabloları, `Project.Source` (formların alt kategorisi) ve
+`OpenIssue.SourceQuestionAnswerId` düştü. Doldurulmuş formlar ve cevaplar silindi (kayıt silmeme kuralına bilinçli istisna);
+cevaplardan aktarılmış açık konular kalır, yalnızca kaynağa bağlantıları kopar.
 
 ## Süreç iyileştirme (Faz 4 · E5, taslak)
 
@@ -547,16 +516,6 @@ Kurallar: [configurability.md](configurability.md) → Yapay zekâ modeli ve kul
   sayar: iki şirketin de 1 numaralı projesi olabilir.
 - Kodla aranan benzersizlikler şirkete göredir: `(TenantId, Code)`.
 
-### Şablondan gelen kayıtlar
-
-Faz 8 · B8'den beri şirketlere şablon kopyalanmaz; yeni şirket boş başlar. Yalnızca Ithinka'nın soru setleri
-`Seed/question-sets` dosyalarından gelir:
-
-| Alan | Tür | Not |
-| --- | --- | --- |
-| `QuestionSet.TemplateCode` | string? | Geldiği dosyanın kodu (ör. `risk-analysis`). Şirketin kendi eklediği sette boş |
-| `QuestionSet.IsCustomized` | bool | Şirket seti değiştirdi mi. `true` ise açılıştaki eşitleme bu sete dokunmaz |
-
 ### `CustomField` — şirketin talep formuna eklediği alan (Faz 7 · A6)
 
 Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutulur. Kurallar ve uç noktalar:
@@ -581,7 +540,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | Enum | Değerler |
 | --- | --- |
 | `Permission` | *(Faz 7 · A2; `UserRole`'ün yerini aldı)* *(Faz 8 · B9)* `Analysis` (Analiz), `ProjectManagement` (Proje Yönetimi), `Approval` (Onay). Faz 7'deki `Sales`, `Development`, `Testing` kalktı; satırları migration `RemoveSalesDevelopmentTestingPermissions` sildi, bu işler artık etiket. Türkçe adları yalnızca `PermissionNames`'te yazılır |
-| `RequestSource` | `Internal` (Kurum içi), `External` (Dış, müşteri), `Affiliated` (İlişkili şirket; soru bankası için, talep formunda yok) |
 | `RequestChannel` | `Email` (E-posta), `Phone` (Telefon), `Meeting` (Toplantı), `Other` (Diğer). Faz 4 öncesindeki `Written` / `Verbal` migration ile çevrildi |
 | `ProjectPriority` | `Low`, `Medium`, `High` |
 | `ProjectStatus` | *(Faz 8)* `UnderReview` (Değerlendirmede), `Planned` (Planlandı), `Postponed` (Ertelendi), `Active` (Devam Ediyor), `Closed` (Tamamlandı), `Rejected` (Reddedildi), `Lost` (Kaybedildi), `Redirected` (Yönlendirildi) |
@@ -598,8 +556,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `RiskCategory` | `Technical` (Teknik), `Scope` (Kapsam), `Stakeholder` (Paydaş), `Schedule` (Takvim), `Cost` (Maliyet), `Data` (Veri), `SecurityPrivacy` (Güvenlik / KVKK), `Supplier` (Tedarikçi) |
 | `RiskStatus` | `Open` (Açık), `Monitoring` (İzleniyor), `Closed` (Kapandı) |
 | `RiskSeverity` | `Low` (Düşük, skor 1–7), `Medium` (Orta, 8–14), `High` (Yüksek, 15–25). Saklanmaz, yalnızca DTO'da ve filtrede |
-| `QuestionRequirement` | `Required` (Zorunlu), `Conditional` (Duruma bağlı) |
-| `OptionMeaning` | `Complete`, `Partial`, `Open`, `Negative`, `NotApplicable`; formlardaki karşılıkları: [question-bank-api.md](question-bank-api.md) → Kavramlar |
 | `ImprovementSource` | *(Faz 4 · E5)* `Retrospective` (Proje kapanışı / retrospektif), `DefectOrComplaint` (Hata, sapma, müşteri şikâyeti), `EmployeeSuggestion` (Çalışan önerisi), `ManagementGoal` (Yönetim hedefi) |
 | `ImprovementPriority` | *(Faz 4 · E5, saklanmaz)* `High` (Yüksek), `Medium` (Orta), `Low` (Düşük) |
 | `PilotResult` | *(Faz 4 · E5)* `Met` (Karşılandı), `PartiallyMet` (Kısmen karşılandı), `NotMet` (Karşılanmadı) |
@@ -652,12 +608,8 @@ Akışın ilerleme kuralları Faz 8 ile kalktı. Görevin durum, bekleme ve onay
 ## Seed verisi
 
 Seed, EF Core'un `HasData` yöntemiyle değil JSON dosyalarıyla yapılır (`Isdlc.Infrastructure/Seed/`, derlemeye gömülü).
-Faz 8 · B8'den beri dosyalar yalnızca **Ithinka**'ya uygulanır; yeni şirket boş başlar (soru setlerini, etiketlerini ve proje
+Faz 8 · B8'den beri dosyalar yalnızca **Ithinka**'ya uygulanır; yeni şirket boş başlar (etiketlerini ve proje
 şablonlarını kendisi girer).
-
-**`Seed/question-sets/*.json`:** Ithinka'nın beş soru seti. Her açılışta Ithinka'nın değiştirmediği setler
-(`IsCustomized = false`) dosyayla eşitlenir; set dosyaya `TemplateCode` ile bağlanır. Biçim:
-[question-bank-api.md](question-bank-api.md).
 
 **`Seed/users.json`:** Prototipteki 7 kişi (`fullName`, `email`, `permissions`, isteğe bağlı `isTenantAdmin`). Kullanıcılar
 tablosu boşsa yüklenir. Dosyada parola yoktur; geliştirme ortamında test parolası yapılandırmadan (`dotnet user-secrets`,

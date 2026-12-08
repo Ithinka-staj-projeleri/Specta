@@ -63,7 +63,6 @@ public record ProjectDto(
     string Description,
     ParentProjectDto? ParentProject, // only for an add-on
     RequestType Type,
-    RequestSource Source, // no longer on the form; read by the question bank
     ProjectKind Kind,
     ProjectStatus Status,
     IReadOnlyList<UserSummaryDto> Assignees, // Atananlar, by name

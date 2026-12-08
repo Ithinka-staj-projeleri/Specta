@@ -1,7 +1,7 @@
 import { BadgeTone } from '../../shared/components/status-badge/status-badge.component';
 import { ProjectStatus } from '../../shared/models/project-status';
 import { UserSummary } from '../../shared/models/user-summary';
-import { ProjectPriority, RequestSource, RequestType } from './project.model';
+import { ProjectPriority, RequestType } from './project.model';
 
 // Turkish text for the backend's enum values (AGENTS.md: everything on screen is Turkish).
 
@@ -40,12 +40,6 @@ export const REQUEST_TYPE_LABELS: Record<RequestType, string> = {
   Bug: 'Hata',
   Discussion: 'Tartışma',
   Feature: 'Özellik',
-};
-
-export const REQUEST_SOURCE_LABELS: Record<RequestSource, string> = {
-  Internal: 'Kurum içi',
-  External: 'Dış (müşteri)',
-  Affiliated: 'İlişkili şirket',
 };
 
 

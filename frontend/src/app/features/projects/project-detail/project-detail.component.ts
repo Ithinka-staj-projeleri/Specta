@@ -20,7 +20,6 @@ import { AddOnListComponent } from '../add-on-list/add-on-list.component';
 import { ProjectSummaryComponent } from '../project-summary/project-summary.component';
 import { ProjectStatusPanelComponent } from '../project-status-panel/project-status-panel.component';
 import { takesRecords } from '../../../shared/models/project-status';
-import { RequestAnalysisTabComponent } from '../../request-analysis/request-analysis-tab/request-analysis-tab.component';
 import {
   PROJECT_PRIORITY_LABELS,
   PROJECT_STATUS_LABELS,
@@ -36,7 +35,6 @@ type DetailTab =
   | 'general'
   | 'work-items'
   | 'timeline'
-  | 'request-analysis'
   | 'add-ons'
   | 'requirements'
   | 'risks'
@@ -67,7 +65,6 @@ type DetailTab =
     ProjectTimelineComponent,
     AddOnListComponent,
     ProjectSummaryComponent,
-    RequestAnalysisTabComponent,
     WorkItemListComponent,
   ],
   templateUrl: './project-detail.component.html',
@@ -89,7 +86,6 @@ export class ProjectDetailComponent {
     { key: 'general', label: 'Genel Bilgiler' },
     { key: 'work-items', label: 'Görevler' },
     { key: 'timeline', label: 'Zaman Çizelgesi' },
-    { key: 'request-analysis', label: 'Talep Analizi' },
     { key: 'add-ons', label: 'Ek Geliştirmeler' },
     { key: 'requirements', label: 'Gereksinimler' },
     { key: 'risks', label: 'Riskler' },

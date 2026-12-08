@@ -7,7 +7,6 @@ import { CustomValue } from './custom-fields/custom-field';
 
 /** Shared with other modules (shared/models/project-status). */
 export type { ProjectStatus, ProjectStatusCategory } from '../../shared/models/project-status';
-export type RequestSource = 'Internal' | 'External' | 'Affiliated';
 export type ProjectPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 /** Tür: what the request is about. */
 export type RequestType = 'Unsure' | 'Bug' | 'Discussion' | 'Feature';
@@ -52,8 +51,6 @@ export interface ParentProject {
 export interface Project extends Omit<ProjectListItem, 'workItems'> {
   kind: ProjectKind;
   description: string;
-  /** İç / dış talep; no longer on the form, kept for the question bank (the subcategory of the project's forms). */
-  source: RequestSource;
   /** Talebi kayda alan. */
   createdBy: UserSummary;
   updatedAt: string | null;
