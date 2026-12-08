@@ -33,7 +33,8 @@ export const routes: Routes = [
             { path: 'open-issues', loadComponent: () => import('./features/open-issues/open-issues-page.component').then(m => m.OpenIssuesPageComponent) },
             { path: 'meetings', loadComponent: () => import('./features/meetings/meetings-page.component').then(m => m.MeetingsPageComponent) },
             { path: 'users/:userId', loadComponent: () => import('./features/identity/user-profile-page/user-profile-page.component').then(m => m.UserProfilePageComponent) },
-            { path: 'notifications', loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent) },
+            { path: 'knowledge-base', loadComponent: () => import('./features/knowledge-base/knowledge-base-page/knowledge-base-page.component').then(m => m.KnowledgeBasePageComponent) },
+      { path: 'notifications', loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent) },
             { path: 'process-improvements/:id', loadComponent: () => import('./features/process-improvements/improvement-detail/improvement-detail.component').then(m => m.ImprovementDetailComponent) },
             { path: 'process-improvements', loadComponent: () => import('./features/process-improvements/improvement-list/improvement-list.component').then(m => m.ImprovementListComponent) },
             // Faz 6 · T5 (docs/multi-tenancy.md → Ekranlar). layoutChildGuard keeps the Platform Administrator on /platform.

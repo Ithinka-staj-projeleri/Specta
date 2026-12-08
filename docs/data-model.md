@@ -492,6 +492,29 @@ Uygulama birden fazla şirketin kullanabileceği yapıdadır. Kurallar ve uç no
 
 `Tenant` şirkete ait bir kayıt değildir ve denetim kaydına yazılmaz.
 
+### `KnowledgeDocument` — Bilgi Bankası belgesi
+
+Şirketin soru sorulabilen belgesi. Şirkete aittir (`ITenantOwned`), denetim kaydına yazılmaz. Arama dizini (bölümler ve
+vektörleri) veritabanında değil, yapay zekâ servisinin Qdrant'ındadır. Sözleşme: [knowledge-base.md](knowledge-base.md).
+
+| Alan | Tür | Not |
+| --- | --- | --- |
+| `Id` | int | |
+| `TenantId` | int | |
+| `Title` | string | En fazla 200; verilmezse dosya adının uzantısız hali |
+| `FileName` | string | Kullanıcının verdiği ad; yalnızca gösterilir ve indirme adı olur, yola girmez |
+| `ContentType` | string | Uzantının türü (`KnowledgeDocumentRules`) |
+| `SizeBytes` | long | En fazla 10 MB |
+| `StorageKey` | string | `IFileStorage` anahtarı (`{şirket}/knowledge/{rastgele}.uzantı`); tarayıcıya gönderilmez |
+| `Status` | `KnowledgeDocumentStatus` | `Indexed` (aramada), `Failed` (kaydedildi, dizine eklenemedi) |
+| `ChunkCount` | int | Dizindeki bölüm sayısı |
+| `CharacterCount` | int | İşlenen metnin uzunluğu |
+| `Truncated` | bool | Metin 300.000 karakteri geçtiği için yalnızca başı işlendi |
+| `EmbeddingModel` | string? | Bölümlerin işlendiği model; model değişince belge yeniden işlenir |
+| `IndexedAt` | DateTime? | Son başarılı işleme (UTC) |
+| `RemovedAt`, `RemovedById` | DateTime?, int? | Kaldırılınca dolar; listelenmez, indirilemez, cevapta gösterilmez; kaydı ve dosyası saklanır |
+| + `AuditableEntity` alanları | | |
+
 ### `AiUsage` — yapay zekâ çağrısı (Faz 7 · A9)
 
 Her yardımcı çağrısı, başarısız olanlar da. Şirkete aittir (`ITenantOwned`), denetim kaydına yazılmaz, sonradan değişmez.

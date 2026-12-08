@@ -96,5 +96,50 @@ public sealed class FakeAgentClient : IAgentClient
         return await Answer(Transcript);
     }
 
+    // ---- Bilgi bankası ----
+
+    public bool IsKnowledgeAvailable { get; init; } = true;
+
+    public KnowledgeAgentIndexResult IndexResult { get; init; } = new(3, "test-embedding");
+
+    /// <summary>What the service answers a question; set per test (the sources name the test's own documents).</summary>
+    public KnowledgeAgentAnswer KnowledgeAnswer { get; set; } = new(false, null, [], [], "test-model");
+
+    /// <summary>Thrown by the knowledge calls only (index, remove, ask), like an index that is down.</summary>
+    public Exception? KnowledgeFailure { get; set; }
+
+    /// <summary>Every document sent to the index, in order.</summary>
+    public List<KnowledgeAgentDocument> IndexedDocuments { get; } = [];
+
+    /// <summary>Every (tenant, document) taken out of the index, in order.</summary>
+    public List<(int TenantId, int DocumentId)> RemovedDocuments { get; } = [];
+
+    public KnowledgeAgentQuestion? LastKnowledgeQuestion { get; private set; }
+
+    public Task<bool> IsKnowledgeAvailableAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(IsKnowledgeAvailable);
+
+    public Task<KnowledgeAgentIndexResult> IndexKnowledgeDocumentAsync(
+        KnowledgeAgentDocument document, CancellationToken cancellationToken)
+    {
+        IndexedDocuments.Add(document);
+        return AnswerKnowledge(IndexResult);
+    }
+
+    public Task RemoveKnowledgeDocumentAsync(int tenantId, int documentId, CancellationToken cancellationToken)
+    {
+        RemovedDocuments.Add((tenantId, documentId));
+        return AnswerKnowledge(true);
+    }
+
+    public Task<KnowledgeAgentAnswer> AskKnowledgeAsync(KnowledgeAgentQuestion question, CancellationToken cancellationToken)
+    {
+        LastKnowledgeQuestion = question;
+        return AnswerKnowledge(KnowledgeAnswer);
+    }
+
     private Task<T> Answer<T>(T result) => Failure is null ? Task.FromResult(result) : Task.FromException<T>(Failure);
+
+    private Task<T> AnswerKnowledge<T>(T result) =>
+        KnowledgeFailure is null ? Task.FromResult(result) : Task.FromException<T>(KnowledgeFailure);
 }

@@ -5,3 +5,5 @@ python-dotenv>=1.0
 # HTTP service (isdlc_ai/server.py), called by the ISDLC backend
 fastapi>=0.115
 uvicorn>=0.32
+# Knowledge base search index (isdlc_ai/knowledge.py); tests use its in-memory mode, no server needed
+qdrant-client>=1.20

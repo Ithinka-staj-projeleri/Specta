@@ -39,7 +39,42 @@ public interface IAgentClient
 
     /// <summary>The text models the service can use (GET /v1/models); empty when the service is off or fails. Never throws.</summary>
     Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken);
+
+    /// <summary>The service has the knowledge base's index and embedding model (GET /health). Cached; never throws.</summary>
+    Task<bool> IsKnowledgeAvailableAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Splits the document's text into passages and indexes them under the company, replacing what was indexed before.
+    /// 503 when the service or its index fails.
+    /// </summary>
+    Task<KnowledgeAgentIndexResult> IndexKnowledgeDocumentAsync(
+        KnowledgeAgentDocument document, CancellationToken cancellationToken);
+
+    /// <summary>Takes the document's passages out of the index. 503 when the service or its index fails.</summary>
+    Task RemoveKnowledgeDocumentAsync(int tenantId, int documentId, CancellationToken cancellationToken);
+
+    /// <summary>An answer from the company's indexed passages, with the passages it used. 503 when the service fails.</summary>
+    Task<KnowledgeAgentAnswer> AskKnowledgeAsync(KnowledgeAgentQuestion question, CancellationToken cancellationToken);
 }
+
+/// <summary>A document's text for the index; TenantId is always the signed-in user's company.</summary>
+public record KnowledgeAgentDocument(int TenantId, int DocumentId, string Title, string Text);
+
+public record KnowledgeAgentIndexResult(int ChunkCount, string EmbeddingModel);
+
+public record KnowledgeAgentQuestion(int TenantId, string Question, string? Model = null);
+
+/// <summary>Found is false when the documents do not answer the question; Answer is then null and Sources empty.</summary>
+public record KnowledgeAgentAnswer(
+    bool Found,
+    string? Answer,
+    IReadOnlyList<KnowledgeAgentSource> Sources,
+    IReadOnlyList<string> Warnings,
+    string ModelName,
+    AgentUsage? Usage = null);
+
+/// <summary>One passage an answer used: its document, its place in the document and its text.</summary>
+public record KnowledgeAgentSource(int DocumentId, int ChunkIndex, string Text, double Score);
 
 /// <summary>What the agent gets: only the project code, the date, the current step and the notes.</summary>
 public record MeetingAgentRequest(

@@ -9,3 +9,4 @@ evals/
 *.txt
 !requirements.txt
 !requirements-audio.txt
+!requirements-knowledge.txt

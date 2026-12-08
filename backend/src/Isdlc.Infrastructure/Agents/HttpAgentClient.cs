@@ -29,6 +29,8 @@ public class HttpAgentClient(
     // A model call with one retry can take a while; an hour of recording takes minutes on a CPU.
     private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan TranscriptionTimeout = TimeSpan.FromMinutes(30);
+    // A long document is a few hundred passages through a local model on a CPU.
+    private static readonly TimeSpan IndexTimeout = TimeSpan.FromMinutes(10);
 
     // The last /health answer; every page load asks for the status, the service is asked at most every 30 s.
     // A single reference, so parallel requests never see a half-written value.
@@ -42,12 +44,15 @@ public class HttpAgentClient(
     public async Task<bool> IsTranscriptionAvailableAsync(CancellationToken cancellationToken) =>
         (await CheckHealthAsync(cancellationToken)).TranscriptionAvailable;
 
+    public async Task<bool> IsKnowledgeAvailableAsync(CancellationToken cancellationToken) =>
+        (await CheckHealthAsync(cancellationToken)).KnowledgeAvailable;
+
     private async Task<HealthCheck> CheckHealthAsync(CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         if (!IsConfigured)
         {
-            return new HealthCheck(false, false, now);
+            return new HealthCheck(false, false, false, now);
         }
 
         if (_health is { } cached && now - cached.CheckedAt < HealthCacheTime)
@@ -67,7 +72,8 @@ public class HttpAgentClient(
             logger.LogInformation("AI service not available at {Url}: {Message}", options.ServiceUrl, error.Message);
         }
 
-        var check = new HealthCheck(health?.ModelConfigured == true, health?.TranscriptionAvailable == true, now);
+        var check = new HealthCheck(
+            health?.ModelConfigured == true, health?.TranscriptionAvailable == true, health?.KnowledgeAvailable == true, now);
         _health = check;
         return check;
     }
@@ -244,8 +250,50 @@ public class HttpAgentClient(
         }
     }
 
+    public async Task<KnowledgeAgentIndexResult> IndexKnowledgeDocumentAsync(
+        KnowledgeAgentDocument document, CancellationToken cancellationToken)
+    {
+        var body = await PostAsync<KnowledgeIndexServiceResponse>(
+            "v1/knowledge/documents",
+            new { tenantId = document.TenantId, documentId = document.DocumentId, title = document.Title, text = document.Text },
+            cancellationToken,
+            IndexTimeout);
+
+        return new KnowledgeAgentIndexResult(body.ChunkCount, body.EmbeddingModel ?? string.Empty);
+    }
+
+    public async Task RemoveKnowledgeDocumentAsync(int tenantId, int documentId, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Delete, $"v1/knowledge/tenants/{tenantId}/documents/{documentId}");
+        using var response = await SendAsync(message, CallTimeout, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            await ReadAsync<object>(response, cancellationToken);
+        }
+    }
+
+    public async Task<KnowledgeAgentAnswer> AskKnowledgeAsync(
+        KnowledgeAgentQuestion question, CancellationToken cancellationToken)
+    {
+        var body = await PostAsync<KnowledgeAskServiceResponse>(
+            "v1/knowledge/ask",
+            new { tenantId = question.TenantId, question = question.Question, model = question.Model },
+            cancellationToken);
+
+        return new KnowledgeAgentAnswer(
+            body.Found,
+            body.Answer,
+            (body.Sources ?? [])
+                .Select(s => new KnowledgeAgentSource(s.DocumentId, s.ChunkIndex, s.Text ?? string.Empty, s.Score))
+                .ToList(),
+            body.Warnings ?? [],
+            body.Run?.ModelName ?? string.Empty,
+            UsageOf(body.Usage));
+    }
+
     /// <summary>Sends JSON with the service key; any failure becomes a 503 with a Turkish message.</summary>
-    private async Task<TResponse> PostAsync<TResponse>(string path, object payload, CancellationToken cancellationToken)
+    private async Task<TResponse> PostAsync<TResponse>(
+        string path, object payload, CancellationToken cancellationToken, TimeSpan? timeLimit = null)
         where TResponse : class
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, path)
@@ -253,7 +301,7 @@ public class HttpAgentClient(
             Content = JsonContent.Create(payload, options: Json),
         };
 
-        using var response = await SendAsync(message, CallTimeout, cancellationToken);
+        using var response = await SendAsync(message, timeLimit ?? CallTimeout, cancellationToken);
         return await ReadAsync<TResponse>(response, cancellationToken);
     }
 
@@ -393,7 +441,20 @@ public class HttpAgentClient(
 
     private record ServiceError(JsonElement? Detail);
 
-    private record ServiceHealth(string? Status, bool ModelConfigured, bool TranscriptionAvailable);
+    private record KnowledgeIndexServiceResponse(int ChunkCount, string? EmbeddingModel);
 
-    private sealed record HealthCheck(bool Available, bool TranscriptionAvailable, DateTimeOffset CheckedAt);
+    private record KnowledgeAskServiceResponse(
+        bool Found,
+        string? Answer,
+        List<KnowledgeServiceSource>? Sources,
+        List<string>? Warnings,
+        ServiceRun? Run,
+        ServiceUsage? Usage);
+
+    private record KnowledgeServiceSource(int DocumentId, int ChunkIndex, string? Text, double Score);
+
+    private record ServiceHealth(string? Status, bool ModelConfigured, bool TranscriptionAvailable, bool KnowledgeAvailable);
+
+    private sealed record HealthCheck(
+        bool Available, bool TranscriptionAvailable, bool KnowledgeAvailable, DateTimeOffset CheckedAt);
 }

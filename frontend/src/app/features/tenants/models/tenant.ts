@@ -47,7 +47,7 @@ export interface TenantSettings {
 }
 
 export type AiAssistant = 'MeetingSuggestions' | 'RiskSuggestions' | 'RiskAssessment' | 'RequestDraft' | 'Transcription'
-    | 'TemplateDraft';
+    | 'TemplateDraft' | 'KnowledgeIndex' | 'KnowledgeAnswer';
 
 export const AI_ASSISTANT_LABELS: Record<AiAssistant, string> = {
     MeetingSuggestions: 'Tutanak önerileri',
@@ -56,6 +56,8 @@ export const AI_ASSISTANT_LABELS: Record<AiAssistant, string> = {
     RequestDraft: 'E-postadan talep taslağı',
     Transcription: 'Ses kaydından metin',
     TemplateDraft: 'Metinden şablon taslağı',
+    KnowledgeIndex: 'Bilgi bankasına belge işleme',
+    KnowledgeAnswer: 'Bilgi bankası cevabı',
 };
 
 /** GET /tenants/current/ai-usage?month=2026-11 (Faz 7 · A9). */

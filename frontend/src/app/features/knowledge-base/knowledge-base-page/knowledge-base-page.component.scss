@@ -1,0 +1,121 @@
+@use '../../../shared/styles/admin';
+@use '../../../shared/styles/ui' as ui;
+
+@include admin.page;
+
+section {
+    margin-bottom: 24px;
+}
+
+.ask {
+    @include ui.card;
+    padding: 14px 16px;
+}
+
+.field {
+    @include ui.field;
+    margin-bottom: 8px;
+}
+
+.ask-actions,
+.section-head,
+.upload {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.section-head {
+    margin-bottom: 10px;
+
+    h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+}
+
+.privacy,
+.small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.note {
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+.answer {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+
+    .asked {
+        margin: 0 0 6px;
+        font-weight: 600;
+    }
+
+    .text {
+        margin: 0 0 8px;
+        white-space: pre-wrap;
+    }
+
+    h4 {
+        margin: 12px 0 6px;
+        font-size: 13px;
+    }
+}
+
+.sources {
+    margin: 0 0 8px;
+    padding-left: 20px;
+
+    summary {
+        cursor: pointer;
+    }
+
+    blockquote {
+        margin: 6px 0;
+        padding: 6px 10px;
+        border-left: 3px solid var(--line);
+        background: var(--bg);
+        font-size: 13px;
+        white-space: pre-wrap;
+    }
+}
+
+.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--info);
+    font-size: 12px;
+    cursor: pointer;
+
+    &.title {
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+    }
+}
+
+.warning {
+    color: var(--warn);
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.button {
+    &.disabled {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+
+    &.danger {
+        border-color: var(--bad);
+        color: var(--bad);
+    }
+}

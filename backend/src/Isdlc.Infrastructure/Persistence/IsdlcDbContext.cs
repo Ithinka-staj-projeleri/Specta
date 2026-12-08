@@ -4,6 +4,7 @@ using Isdlc.Domain.Agents;
 using Isdlc.Domain.Audit;
 using Isdlc.Domain.Common;
 using Isdlc.Domain.Identity;
+using Isdlc.Domain.KnowledgeBase;
 using Isdlc.Domain.Meetings;
 using Isdlc.Domain.Notifications;
 using Isdlc.Domain.OpenIssues;
@@ -55,6 +56,7 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<Label> Labels => Set<Label>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<ProjectTemplate> ProjectTemplates => Set<ProjectTemplate>();
+    public DbSet<KnowledgeDocument> KnowledgeDocuments => Set<KnowledgeDocument>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

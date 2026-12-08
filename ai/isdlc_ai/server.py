@@ -10,9 +10,13 @@ Endpoints:
     POST /v1/request/draft          the request form filled from the e-mail the request came with
     POST /v1/template/draft         a project template (milestones, work items, links) from a company's process text
     POST /v1/meeting/transcribe     a meeting recording (raw bytes) as text, on this machine (needs requirements-audio.txt)
+    POST /v1/knowledge/documents    a company document split into passages and indexed for the knowledge base
+    DELETE /v1/knowledge/tenants/{tenantId}/documents/{documentId}   a document taken out of the knowledge base
+    POST /v1/knowledge/ask          an answer from the company's indexed documents, with the passages it used
 
 The backend checks the user and the project, then sends only what the agent needs. The agent never
 calls the ISDLC API or the database in this flow; the person reviews the suggestions in the form.
+The knowledge base keeps its own search index in Qdrant (isdlc_ai/knowledge.py); the backend owns the documents.
 When AGENT_SERVICE_KEY is set, every request must carry it in the X-Agent-Key header.
 """
 
@@ -30,12 +34,15 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
+from isdlc_ai import knowledge as knowledge_base
 from isdlc_ai.agents.base import AgentOutputError, RunInfo
+from isdlc_ai.agents.knowledge_agent import KnowledgeAgent
 from isdlc_ai.agents.meeting_agent import MeetingAgent, MeetingInput
 from isdlc_ai.agents.request_agent import RequestAgent
 from isdlc_ai.agents.risk_agent import RiskAgent, RiskInput
 from isdlc_ai.agents.template_agent import TemplateAgent
 from isdlc_ai.config import Settings, load_settings
+from isdlc_ai.knowledge import KnowledgeError, KnowledgeStore
 from isdlc_ai.llm import GeminiClient, LlmClient, LlmError
 from isdlc_ai.transcription import Transcriber, TranscriptionError, available as transcription_available
 
@@ -47,6 +54,9 @@ MAX_MEETING_NOTES = 100_000
 MAX_RECORDING_BYTES = 500 * 1024 * 1024
 # A process document read from a file can be long: about 25 pages.
 MAX_TEMPLATE_SOURCE = 50_000
+MAX_QUESTION = 2000
+# Passages sent to the model with a question: enough for an answer that spans a few places, few enough to stay cheap.
+KNOWLEDGE_PASSAGES = 6
 T = TypeVar("T")
 
 
@@ -231,17 +241,59 @@ class TranscriptResponse(CamelModel):
     usage: UsageDto | None = None
 
 
+class KnowledgeDocumentRequest(CamelModel):
+    tenant_id: int = Field(gt=0)  # the signed-in user's company, set by the backend
+    document_id: int = Field(gt=0)
+    title: str = Field(min_length=1, max_length=300)
+    text: str = Field(min_length=1, max_length=knowledge_base.MAX_TEXT)
+
+
+class KnowledgeDocumentResponse(CamelModel):
+    chunk_count: int
+    embedding_model: str
+
+
+class KnowledgeAskRequest(CamelModel):
+    model: str | None = Field(default=None, max_length=100)
+    tenant_id: int = Field(gt=0)
+    question: str = Field(min_length=1, max_length=MAX_QUESTION)
+
+
+class KnowledgeSourceDto(CamelModel):
+    document_id: int
+    chunk_index: int
+    text: str  # the passage itself, so the person can check the answer
+    score: float
+
+
+class KnowledgeAskResponse(CamelModel):
+    found: bool  # false: the documents do not answer it (then answer is null)
+    answer: str | None
+    sources: list[KnowledgeSourceDto]  # the passages the answer used, most important first
+    warnings: list[str]
+    run: RunDto | None  # null when no passage was close enough and the model was not called
+    usage: UsageDto | None = None
+
+
 def create_app(
     settings: Settings | None = None,
     llm_factory: Callable[[str | None], LlmClient] | None = None,
     transcriber: Transcriber | None = None,
     model_lister: Callable[[], list[str]] | None = None,
+    knowledge: KnowledgeStore | None = None,
 ) -> FastAPI:
-    """llm_factory (called with the requested model), transcriber and model_lister let tests use fakes."""
+    """llm_factory (called with the requested model), transcriber, model_lister and knowledge let tests use fakes."""
     settings = settings or load_settings()
     model_configured = bool(settings.gemini_api_key and settings.gemini_model)
     if transcriber is None and transcription_available():
         transcriber = Transcriber(settings.whisper_model, settings.whisper_device, settings.whisper_compute_type)
+    if knowledge is None and settings.qdrant_url and knowledge_base.available():
+        from qdrant_client import QdrantClient
+
+        knowledge = KnowledgeStore(
+            QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key),
+            knowledge_base.FastEmbedder(settings.knowledge_embedding_model, settings.knowledge_model_cache),
+        )
 
     def default_llm(model: str | None) -> LlmClient:
         """The company's model first, then the service default, then GEMINI_FALLBACK_MODELS."""
@@ -275,6 +327,7 @@ def create_app(
             "status": "ok",
             "modelConfigured": model_configured or llm_factory is not None,
             "transcriptionAvailable": transcriber is not None,
+            "knowledgeAvailable": knowledge is not None,
         }
 
     @app.get(
@@ -503,7 +556,71 @@ def create_app(
             usage=UsageDto(model=result.model_name, audio_seconds=round(result.duration_seconds)),
         )
 
+    def knowledge_store() -> KnowledgeStore:
+        if knowledge is None:
+            raise HTTPException(503, "Bilgi bankası bu ortamda açık değil.")
+        return knowledge
+
+    @app.post(
+        "/v1/knowledge/documents",
+        response_model=KnowledgeDocumentResponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(check_key)],
+    )
+    def knowledge_index(request: KnowledgeDocumentRequest) -> KnowledgeDocumentResponse:
+        """Indexing a document again replaces its passages. CPU work on a local model; FastAPI runs it off the loop."""
+        store = knowledge_store()
+        count = _index_call(lambda: store.index(request.tenant_id, request.document_id, request.title, request.text))
+        return KnowledgeDocumentResponse(chunk_count=count, embedding_model=store.model_name)
+
+    @app.delete(
+        "/v1/knowledge/tenants/{tenant_id}/documents/{document_id}",
+        status_code=204,
+        dependencies=[Depends(check_key)],
+    )
+    def knowledge_remove(tenant_id: int, document_id: int) -> None:
+        store = knowledge_store()
+        _index_call(lambda: store.remove(tenant_id, document_id))
+
+    @app.post(
+        "/v1/knowledge/ask",
+        response_model=KnowledgeAskResponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(check_key)],
+    )
+    def knowledge_ask(request: KnowledgeAskRequest) -> KnowledgeAskResponse:
+        store = knowledge_store()
+        passages = _index_call(
+            lambda: store.search(request.tenant_id, request.question, KNOWLEDGE_PASSAGES, settings.knowledge_min_score))
+        if not passages:
+            # Nothing in the documents is close to the question: the model is not called, so no tokens are spent.
+            return KnowledgeAskResponse(found=False, answer=None, sources=[], warnings=[], run=None)
+
+        agent = KnowledgeAgent(make_llm(request.model))
+        result = _run(lambda: agent.answer(request.question, passages))
+        return KnowledgeAskResponse(
+            found=result.found,
+            answer=result.answer,
+            sources=[
+                KnowledgeSourceDto(
+                    document_id=p.document_id, chunk_index=p.chunk_index, text=p.text, score=round(p.score, 3))
+                for p in result.sources
+            ],
+            warnings=result.warnings,
+            run=_run_dto(result.run),
+            usage=_usage([result.run]),
+        )
+
     return app
+
+
+def _index_call(call: Callable[[], T]) -> T:
+    """The vector database failing becomes a 503 the backend shows as is."""
+    try:
+        return call()
+    except KnowledgeError as error:
+        logger.warning("Knowledge index failed: %s", error)
+        raise HTTPException(503, "Bilgi bankasının arama dizinine şu an ulaşılamıyor. Biraz sonra tekrar deneyin.") from error
 
 
 def _run(call: Callable[[], T]) -> T:
