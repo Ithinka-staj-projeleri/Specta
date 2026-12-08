@@ -745,11 +745,6 @@
       "decision": {
         "decision": "Reject",
         "decisionDate": "2026-08-06",
-        "decidedBy": "Satış Temsilcisi (müşteri görüşmesi)",
-        "reasons": [
-          "BudgetConstraint"
-        ],
-        "reasonOther": null,
         "explanation": "Müşteri teklifi bütçe dışında buldu ve kabul etmedi.",
         "reevaluationDate": null
       }
@@ -767,12 +762,6 @@
       "decision": {
         "decision": "Reject",
         "decisionDate": "2026-09-10",
-        "decidedBy": "Mert Kaya",
-        "reasons": [
-          "StrategicMisfit",
-          "InsufficientValue"
-        ],
-        "reasonOther": null,
         "explanation": "Talep şirketin ürün yol haritasıyla örtüşmüyor.",
         "reevaluationDate": null
       }
@@ -790,12 +779,6 @@
       "decision": {
         "decision": "Postpone",
         "decisionDate": "2026-10-23",
-        "decidedBy": "Mert Kaya",
-        "reasons": [
-          "CapacityShortage",
-          "Prioritization"
-        ],
-        "reasonOther": null,
         "explanation": "Ekip yıl sonuna kadar müşteri projelerinde; talep ocak ayında yeniden değerlendirilecek.",
         "reevaluationDate": "2027-01-15"
       },

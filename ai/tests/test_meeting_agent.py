@@ -147,7 +147,7 @@ def test_suggestOpenIssues_FailsWhenJsonIsBrokenTwice():
 
 def minutes_answer(**overrides):
     base = {
-        "meeting_type": "AnalysisSession",
+        "meeting_type": "General",
         "type_reason": "Gereksinimler ayrıntılı konuşulmuş.",
         "participants": [{"name": "Can Öztürk", "role": None}, {"name": "Müşteri BT", "role": None}],
         "agenda": ["ERP test ortamı", "İş emri durumları"],
@@ -175,7 +175,7 @@ def test_draftMinutes_ReturnsMinutesWithMeetingDate():
 
     result = MeetingAgent(llm).draft_minutes(MEETING)
 
-    assert result.minutes.type == MeetingType.ANALYSIS_SESSION
+    assert result.minutes.type == MeetingType.GENERAL
     assert result.minutes.date == date(2026, 11, 4)
     assert [(p.name, p.role) for p in result.minutes.participants] == [("Can Öztürk", None), ("Müşteri BT", None)]
     assert result.minutes.agenda == "- ERP test ortamı\n- İş emri durumları"
@@ -250,7 +250,7 @@ def test_toCreateDto_CombinesMinutesWithDecisionsAndActions():
         open_issues.of_type(OpenIssueType.DECISION), open_issues.of_type(OpenIssueType.ACTION)
     )
 
-    assert dto["type"] == "AnalysisSession"
+    assert dto["type"] == "General"
     assert dto["date"] == "2026-11-04"
     assert dto["participants"] == [{"name": "Can Öztürk", "role": None}, {"name": "Müşteri BT", "role": None}]
     assert dto["recordedByUserId"] is None

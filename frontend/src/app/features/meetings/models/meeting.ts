@@ -1,25 +1,13 @@
 import { UserSummary } from '../../../shared/models/user-summary';
 import { OpenIssueListItem } from '../../open-issues/models/open-issue';
 
-export type MeetingType =
-    | 'RequestInterview'
-    | 'AnalysisSession'
-    | 'KickOff'
-    | 'Review'
-    | 'Internal'
-    | 'CustomerVisit'
-    | 'Handover'
-    | 'ProjectEvaluation';
+export type MeetingType = 'General' | 'Customer' | 'Internal' | 'Status';
 
 export const MEETING_TYPE_LABELS: Record<MeetingType, string> = {
-    RequestInterview: 'Talep Görüşmesi',
-    AnalysisSession: 'Analiz Oturumu',
-    KickOff: 'Proje Başlangıç (Kick-off)',
-    Review: 'Gözden Geçirme',
-    Internal: 'Departman İçi',
-    CustomerVisit: 'Müşteri Ziyareti',
-    Handover: 'Devir Görüşmesi',
-    ProjectEvaluation: 'Proje Değerlendirme',
+    General: 'Genel Toplantı',
+    Customer: 'Müşteri Toplantısı',
+    Internal: 'İç Toplantı',
+    Status: 'Durum Toplantısı',
 };
 
 /** Someone at the meeting; role is free text (role, unit or company). */
@@ -33,10 +21,7 @@ export interface MeetingListItem {
     id: number;
     code: string;
     type: MeetingType;
-    /** The departure date of a visit. */
     date: string;
-    /** Visits only. */
-    returnDate: string | null;
     /** "Elif Yılmaz, Can Öztürk" */
     participantNames: string;
     decisionCount: number;
@@ -51,16 +36,11 @@ export interface Meeting {
     code: string;
     type: MeetingType;
     date: string;
-    returnDate: string | null;
     recordedBy: UserSummary;
     participants: MeetingParticipant[];
     agenda: string;
     summary: string | null;
-    completedStages: string | null;
-    ongoingStages: string | null;
     nextSteps: string | null;
-    plannedActivities: string | null;
-    completedActivities: string | null;
     decisions: OpenIssueListItem[];
     actions: OpenIssueListItem[];
     createdBy: UserSummary;
@@ -68,27 +48,16 @@ export interface Meeting {
     updatedAt: string | null;
 }
 
-/**
- * PUT body: the minutes only. Decisions and actions are managed on the Open Issues screen.
- * returnDate and the activities only for a customer visit (null otherwise).
- */
+/** PUT body: the minutes only. Decisions and actions are managed on the Open Issues screen. */
 export interface UpdateMeeting {
     type: MeetingType;
     date: string;
-    returnDate: string | null;
     recordedByUserId: number;
     participants: MeetingParticipant[];
     agenda: string;
     summary: string | null;
-    completedStages: string | null;
-    ongoingStages: string | null;
     nextSteps: string | null;
-    plannedActivities: string | null;
-    completedActivities: string | null;
 }
-
-/** A customer visit has its own fields (return date, activities); other minutes do not. */
-export const VISIT_TYPE: MeetingType = 'CustomerVisit';
 
 /** An action of new minutes. Send exactly one of ownerUserId and ownerName. */
 export interface MeetingAction {

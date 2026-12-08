@@ -116,7 +116,7 @@ Proje → **Toplantı Tutanakları** → "+ Tutanak oluştur".
 
 | # | Yapılacak | Görülmesi gereken |
 | --- | --- | --- |
-| 6.1 | Tür: Analiz Oturumu, tarih: bugün, tutanağı yazan: Elif Yılmaz | — |
+| 6.1 | Tür: Genel Toplantı, tarih: bugün, tutanağı yazan: Elif Yılmaz | — |
 | 6.2 | *(İsteğe bağlı)* **Ses kaydından metne çevir** → sahte kayıt | Kayıt metne çevrilip "Ham toplantı notları"na eklenir. Kayıt bilgisayarda işlenir, dışarı gönderilmez. İlk çağrıda model indirilecekse daha uzun sürer. Metni okuyup düzelt, sonra 6.3'teki notu yapıştır |
 | 6.3 | Ham notlara sahte toplantı notunu yapıştır → **Yapay zekâ ile karar ve aksiyonları çıkar** | Yarım dakika kadar sürer. Sonra "1 karar ve 1 aksiyon forma eklendi". Aksiyon (mobil ekran taslakları) **Can Öztürk**'e, termin "cuma"nın tarihi. Katılımcılar, gündem, özet ve sonraki adımlar boş alanlara önerilir; formda yeri olmayan bağımlılık, soru ve varsayım ayrı listelenir |
 | 6.4 | Katılımcıları ve gündemi kontrol et, **Tutanağı kaydet** | `TT-001` · "1 karar · 1 aksiyon · 1 aksiyon açık". Açık Konular'da `AK-001` (aksiyon, Can Öztürk) ve `AK-002` (karar, kapandı), ikisinde de "Tutanak: TT-001" |

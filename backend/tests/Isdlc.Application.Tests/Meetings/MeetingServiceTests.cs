@@ -50,7 +50,7 @@ public class MeetingServiceTests(DatabaseFixture database)
         IReadOnlyList<string?>? decisions = null, IReadOnlyList<MeetingActionDto>? actions = null,
         DateOnly? date = null) => new()
     {
-        Type = MeetingType.AnalysisSession,
+        Type = MeetingType.General,
         Date = date ?? MeetingDate,
         RecordedByUserId = _analystId,
         Participants =
@@ -95,7 +95,7 @@ public class MeetingServiceTests(DatabaseFixture database)
         var meeting = await CreateAsync(projectId, NewMeeting());
 
         Assert.Equal("TT-001", meeting.Code);
-        Assert.Equal(MeetingType.AnalysisSession, meeting.Type);
+        Assert.Equal(MeetingType.General, meeting.Type);
         Assert.Equal(MeetingDate, meeting.Date);
         Assert.Equal(
             [("Elif Yılmaz", "İş Analisti"), ("Can Öztürk", null), ("Müşteri BT", null)],
@@ -343,7 +343,7 @@ public class MeetingServiceTests(DatabaseFixture database)
         var (updated, _) = await AsAsync(TestProjects.ProjectManager, s => s.UpdateAsync(projectId, meeting.Id,
             new UpdateMeetingDto
             {
-                Type = MeetingType.Review,
+                Type = MeetingType.Status,
                 Date = MeetingDate.AddDays(1),
                 RecordedByUserId = _analystId,
                 Participants = [new MeetingParticipantDto { Name = "Ayşe Demir" }],
@@ -351,7 +351,7 @@ public class MeetingServiceTests(DatabaseFixture database)
             }, CancellationToken.None));
 
         Assert.Equal(meeting.Code, updated.Code);
-        Assert.Equal(MeetingType.Review, updated.Type);
+        Assert.Equal(MeetingType.Status, updated.Type);
         Assert.Equal(MeetingDate.AddDays(1), updated.Date);
         Assert.Equal("Ayşe Demir", Assert.Single(updated.Participants).Name);
         Assert.Single(updated.Decisions);
@@ -359,48 +359,36 @@ public class MeetingServiceTests(DatabaseFixture database)
         Assert.NotNull(updated.UpdatedAt);
     }
 
-    // ---- Faz 4 · E4: meeting and visit fields ----
+    // ---- Faz 4 · E4: the minutes' fields ----
 
-    private CreateMeetingDto NewVisit() => NewMeeting() with
+    private CreateMeetingDto NewCustomerMeeting() => NewMeeting() with
     {
-        Type = MeetingType.CustomerVisit,
+        Type = MeetingType.Customer,
         Date = MeetingDate,
-        ReturnDate = MeetingDate.AddDays(1),
         Agenda = "Depoda sayım sürecinin incelenmesi",
         Summary = "  Sayım kâğıtla yapılıyor.  ",
-        CompletedStages = " Talep ve ön analiz ",
-        OngoingStages = "Teklif ve anlaşma",
-        NextSteps = "Ekran taslakları gözden geçirilecek.",
-        PlannedActivities = "- Sayımı izleme",
-        CompletedActivities = "- Sayım izlendi ",
+        NextSteps = "Ekran taslakları gözden geçirilecek. ",
     };
 
     private UpdateMeetingDto AsUpdate(CreateMeetingDto create) => new()
     {
-        Type = create.Type, Date = create.Date, ReturnDate = create.ReturnDate, RecordedByUserId = create.RecordedByUserId,
-        Participants = create.Participants, Agenda = create.Agenda, Summary = create.Summary,
-        CompletedStages = create.CompletedStages, OngoingStages = create.OngoingStages, NextSteps = create.NextSteps,
-        PlannedActivities = create.PlannedActivities, CompletedActivities = create.CompletedActivities,
+        Type = create.Type, Date = create.Date, RecordedByUserId = create.RecordedByUserId,
+        Participants = create.Participants, Agenda = create.Agenda, Summary = create.Summary, NextSteps = create.NextSteps,
     };
 
     private async Task<MeetingDto> UpdateAsync(int projectId, int meetingId, UpdateMeetingDto request) =>
         (await AsAsync(TestProjects.Analyst, s => s.UpdateAsync(projectId, meetingId, request, CancellationToken.None))).Result;
 
     [Fact]
-    public async Task Create_Visit_KeepsTheVisitAndMinutesFields_Trimmed()
+    public async Task Create_CustomerMeeting_KeepsTheMinutesFields_Trimmed()
     {
         var projectId = await TestProjects.CreateAsync(database);
 
-        var visit = await CreateAsync(projectId, NewVisit());
+        var meeting = await CreateAsync(projectId, NewCustomerMeeting());
 
-        Assert.Equal(MeetingType.CustomerVisit, visit.Type);
-        Assert.Equal(MeetingDate.AddDays(1), visit.ReturnDate);
-        Assert.Equal("Sayım kâğıtla yapılıyor.", visit.Summary);
-        Assert.Equal("Talep ve ön analiz", visit.CompletedStages);
-        Assert.Equal("Teklif ve anlaşma", visit.OngoingStages);
-        Assert.Equal("Ekran taslakları gözden geçirilecek.", visit.NextSteps);
-        Assert.Equal("- Sayımı izleme", visit.PlannedActivities);
-        Assert.Equal("- Sayım izlendi", visit.CompletedActivities);
+        Assert.Equal(MeetingType.Customer, meeting.Type);
+        Assert.Equal("Sayım kâğıtla yapılıyor.", meeting.Summary);
+        Assert.Equal("Ekran taslakları gözden geçirilecek.", meeting.NextSteps);
     }
 
     [Fact]
@@ -408,49 +396,23 @@ public class MeetingServiceTests(DatabaseFixture database)
     {
         var projectId = await TestProjects.CreateAsync(database);
 
-        var meeting = await CreateAsync(projectId, NewMeeting() with { Summary = "  ", NextSteps = "", CompletedStages = null });
+        var meeting = await CreateAsync(projectId, NewMeeting() with { Summary = "  ", NextSteps = "" });
 
         Assert.Null(meeting.Summary);
         Assert.Null(meeting.NextSteps);
-        Assert.Null(meeting.CompletedStages);
-        Assert.Null(meeting.ReturnDate);
     }
 
     [Fact]
-    public async Task List_ShowsParticipantNamesAndTheVisitsReturnDate()
+    public async Task List_ShowsParticipantNames()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        await CreateAsync(projectId, NewVisit());
+        await CreateAsync(projectId, NewCustomerMeeting());
 
         var (page, _) = await AsAsync(TestProjects.Analyst, s => s.ListAsync(projectId, new PageRequest(), CancellationToken.None));
 
         var row = Assert.Single(page.Items);
         Assert.Equal("Elif Yılmaz, Can Öztürk, Müşteri BT", row.ParticipantNames);
-        Assert.Equal(MeetingDate.AddDays(1), row.ReturnDate);
-    }
-
-    [Fact]
-    public async Task Create_VisitFieldsOnAnotherType_Throws400_AndSavesNothing()
-    {
-        var projectId = await TestProjects.CreateAsync(database);
-
-        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            CreateAsync(projectId, NewVisit() with { Type = MeetingType.Review, Actions = [Action("Aksiyon")] }));
-
-        Assert.Equal(MeetingRules.VisitFieldsOnlyOnVisit, ex.Message);
-        Assert.Equal(0, await MeetingCountAsync(projectId));
-        Assert.Empty(await IssuesAsync(projectId));
-    }
-
-    [Fact]
-    public async Task Create_VisitReturningBeforeDeparture_Throws400()
-    {
-        var projectId = await TestProjects.CreateAsync(database);
-
-        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            CreateAsync(projectId, NewVisit() with { ReturnDate = MeetingDate.AddDays(-1) }));
-
-        Assert.Equal(MeetingRules.ReturnBeforeDeparture, ex.Message);
+        Assert.Equal(MeetingType.Customer, row.Type);
     }
 
     [Fact]
@@ -480,21 +442,15 @@ public class MeetingServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Update_VisitChangedToReview_ClearsTheVisitFields_KeepsTheMinutesFields()
+    public async Task Update_TypeChanged_KeepsTheMinutesFields()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        var visit = await CreateAsync(projectId, NewVisit());
+        var meeting = await CreateAsync(projectId, NewCustomerMeeting());
 
-        var review = await UpdateAsync(projectId, visit.Id, AsUpdate(NewVisit()) with
-        {
-            Type = MeetingType.Review, ReturnDate = null, PlannedActivities = null, CompletedActivities = null,
-        });
+        var status = await UpdateAsync(projectId, meeting.Id, AsUpdate(NewCustomerMeeting()) with { Type = MeetingType.Status });
 
-        Assert.Equal(MeetingType.Review, review.Type);
-        Assert.Null(review.ReturnDate);
-        Assert.Null(review.PlannedActivities);
-        Assert.Null(review.CompletedActivities);
-        Assert.Equal("Sayım kâğıtla yapılıyor.", review.Summary);
+        Assert.Equal(MeetingType.Status, status.Type);
+        Assert.Equal("Sayım kâğıtla yapılıyor.", status.Summary);
     }
 
     [Fact]

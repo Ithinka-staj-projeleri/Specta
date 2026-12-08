@@ -67,7 +67,6 @@ public class RiskService(
                 x.Probability * x.Impact,
                 x.Mitigation,
                 new UserSummaryDto(x.OwnerUser.Id, x.OwnerUser.FullName),
-                x.IsSharedWithRequester,
                 x.Status))
             .ToListAsync(cancellationToken);
 
@@ -183,7 +182,6 @@ public class RiskService(
         risk.Impact = request.Impact!.Value;
         risk.Mitigation = OpenIssueRules.Clean(request.Mitigation);
         risk.OwnerUserId = request.OwnerUserId!.Value;
-        risk.IsSharedWithRequester = request.IsSharedWithRequester;
     }
 
     /// <summary>
@@ -259,7 +257,6 @@ public class RiskService(
             x.Probability * x.Impact,
             x.Mitigation,
             new UserSummaryDto(x.OwnerUser.Id, x.OwnerUser.FullName),
-            x.IsSharedWithRequester,
             x.Status,
             dbContext.Users
                 .Where(u => u.Id == x.CreatedById)

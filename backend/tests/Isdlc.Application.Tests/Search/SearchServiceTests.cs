@@ -170,7 +170,7 @@ public class SearchServiceTests(DatabaseFixture database)
             });
             db.Meetings.Add(new Meeting
             {
-                ProjectId = projectId, Code = "TT-001", Type = MeetingType.AnalysisSession,
+                ProjectId = projectId, Code = "TT-001", Type = MeetingType.General,
                 Date = new DateOnly(2026, 11, 20), RecordedById = analystId, Agenda = $"Kapsam görüşmesi {word}",
             });
             await db.SaveChangesAsync();

@@ -11,7 +11,7 @@ import { RISK_CATEGORY_LABELS, RISK_STATUS_LABELS } from '../risks/models/risk';
 import {
     IMPROVEMENT_SOURCE_LABELS, PILOT_RESULT_LABELS,
 } from '../process-improvements/models/process-improvement';
-import { DECISION_REASON_LABELS, REQUEST_DECISION_LABELS } from '../projects/request-decisions/request-decision';
+import { REQUEST_DECISION_LABELS } from '../projects/request-decisions/request-decision';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../work-items/models/work-item';
 import { AuditAction, AuditEntityType } from './models/audit-log';
 
@@ -246,7 +246,15 @@ const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string
         Status: PROJECT_STATUS_LABELS,
     },
     OpenIssue: { Type: OPEN_ISSUE_TYPE_LABELS, Status: OPEN_ISSUE_STATUS_LABELS },
-    Meeting: { Type: MEETING_TYPE_LABELS },
+    Meeting: {
+        Type: {
+            ...MEETING_TYPE_LABELS,
+            // Types before RemoveFormSpecificFields; their old changes stay in the history.
+            RequestInterview: 'Talep Görüşmesi', AnalysisSession: 'Analiz Oturumu', KickOff: 'Proje Başlangıç (Kick-off)',
+            Review: 'Gözden Geçirme', CustomerVisit: 'Müşteri Ziyareti', Handover: 'Devir Görüşmesi',
+            ProjectEvaluation: 'Proje Değerlendirme',
+        },
+    },
     Requirement: { Type: REQUIREMENT_TYPE_LABELS, Priority: REQUIREMENT_PRIORITY_LABELS, Status: REQUIREMENT_STATUS_LABELS },
     ProjectDocument: { Status: DOCUMENT_STATUS_LABELS },
     Risk: { Category: RISK_CATEGORY_LABELS, Status: RISK_STATUS_LABELS },
@@ -306,7 +314,15 @@ export function displayValue(entityType: string, field: string, value: string | 
  * Minutes' participants are stored as a JSON list: [{"Name":"Elif Yılmaz","Role":"İş Analisti"}].
  * Shown as "Elif Yılmaz (İş Analisti), Can Öztürk"; older minutes kept plain text, which is shown as it is.
  */
-/** A decision's reasons are stored as a list of names: ["BudgetConstraint","Prioritization"]. */
+/** Reason categories of decisions before RemoveFormSpecificFields; their old changes stay in the history. */
+const DECISION_REASON_LABELS: Record<string, string> = {
+    StrategicMisfit: 'Stratejik uyumsuzluk', InsufficientValue: 'Yetersiz iş değeri / fayda', BudgetConstraint: 'Bütçe kısıtı',
+    CapacityShortage: 'Kaynak / kapasite yetersizliği', TechnicalInfeasibility: 'Teknik uygulanabilirlik',
+    LegalNonCompliance: 'Yasal / mevzuat uyumu', UnacceptableRisk: 'Kabul edilemez risk', Prioritization: 'Önceliklendirme',
+    InsufficientInformation: 'Yetersiz / belirsiz talep bilgisi', Other: 'Diğer',
+};
+
+/** A decision's reasons were stored as a list of names: ["BudgetConstraint","Prioritization"]. */
 function reasonsOf(entityType: string, field: string, value: string): string | null {
     if (entityType !== 'RequestDecision' || field !== 'Reasons' || !value.startsWith('[')) {
         return null;
@@ -314,7 +330,7 @@ function reasonsOf(entityType: string, field: string, value: string): string | n
 
     try {
         const list = JSON.parse(value) as string[];
-        return list.map(reason => DECISION_REASON_LABELS[reason as keyof typeof DECISION_REASON_LABELS] ?? reason).join(', ');
+        return list.map(reason => DECISION_REASON_LABELS[reason] ?? reason).join(', ');
     } catch {
         return null;
     }

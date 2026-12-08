@@ -38,14 +38,10 @@ TYPE_LABELS_TR = {
 }
 
 MEETING_TYPE_LABELS_TR = {
-    MeetingType.REQUEST_INTERVIEW: "Talep Görüşmesi",
-    MeetingType.ANALYSIS_SESSION: "Analiz Oturumu",
-    MeetingType.KICK_OFF: "Proje Başlangıç",
-    MeetingType.REVIEW: "Gözden Geçirme",
-    MeetingType.INTERNAL: "Departman İçi",
-    MeetingType.CUSTOMER_VISIT: "Müşteri Ziyareti",
-    MeetingType.HANDOVER: "Devir Görüşmesi",
-    MeetingType.PROJECT_EVALUATION: "Proje Değerlendirme",
+    MeetingType.GENERAL: "Genel Toplantı",
+    MeetingType.CUSTOMER: "Müşteri Toplantısı",
+    MeetingType.INTERNAL: "İç Toplantı",
+    MeetingType.STATUS: "Durum Toplantısı",
 }
 
 

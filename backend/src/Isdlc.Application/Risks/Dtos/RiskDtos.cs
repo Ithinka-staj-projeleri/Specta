@@ -14,7 +14,6 @@ public record RiskListItemDto(
     int Score,
     string? Mitigation,
     UserSummaryDto Owner,
-    bool IsSharedWithRequester,
     RiskStatus Status)
 {
     /// <summary>Derived from the score; never stored.</summary>
@@ -33,7 +32,6 @@ public record RiskDto(
     int Score,
     string? Mitigation,
     UserSummaryDto Owner,
-    bool IsSharedWithRequester,
     RiskStatus Status,
     UserSummaryDto CreatedBy,
     DateTime CreatedAt,
@@ -95,8 +93,6 @@ public record CreateRiskDto
 
     [Required(ErrorMessage = "Sorumlu seçilmelidir.")]
     public int? OwnerUserId { get; init; }
-
-    public bool IsSharedWithRequester { get; init; }
 }
 
 /// <summary>PUT .../risks/{id} — the create fields plus the status (the status is part of the form).</summary>
