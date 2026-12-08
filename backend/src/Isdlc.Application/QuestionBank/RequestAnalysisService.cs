@@ -39,9 +39,9 @@ public class RequestAnalysisService(
         }
 
         await dbContext.GetWritableProjectAsync(projectId, cancellationToken);
-        var requester = await dbContext.Projects
+        var projectOwnerId = await dbContext.Projects
             .Where(p => p.Id == projectId)
-            .Select(p => p.RequesterName)
+            .Select(p => p.OwnerId)
             .SingleAsync(cancellationToken);
 
         var form = await questionnaires.GetAsync(projectId, RequestAnalysisRules.SetCode, cancellationToken);
@@ -63,7 +63,7 @@ public class RequestAnalysisService(
 
         await EnsureNotTransferredAsync(answerId, cancellationToken);
 
-        // The customer's reply is awaited, so the record is the requester's until someone else takes it over.
+        // The project's owner follows the answer up; a project without an owner gives it to whoever transfers it.
         var issue = new OpenIssue
         {
             ProjectId = projectId,
@@ -71,7 +71,7 @@ public class RequestAnalysisService(
             Title = RequestAnalysisRules.Title(item.Question.Text),
             Description = RequestAnalysisRules.Description(
                 item.Question.No, item.Question.Group, option.Label, item.Answer!.Note, item.Answer.Text),
-            OwnerName = requester,
+            OwnerUserId = projectOwnerId ?? currentUser.UserId,
             Status = OpenIssueStatus.Open,
             SourceQuestionAnswerId = answerId,
         };

@@ -13,7 +13,7 @@ biçiminde, hatalar `ProblemDetails`, JSON alanları camelCase.
 
 | # | Konu | Karar |
 | --- | --- | --- |
-| S1 | Ne aranır? | **Projeler** (talepler ve ek geliştirmeler dahil; `ProcessFlowKind.Request`): Proje No, ad, talep sahibi (`CustomerName`). **Süreç iyileştirme önerileri** (`ProcessFlowKind.Improvement`): kod (`SI-001`), başlık (`Name`). **Açık konular, riskler, gereksinimler:** kod ve başlık (`Title`). **Tutanaklar:** kod ve gündem (`Agenda`; tutanağın başlığı yoktur). Açıklama, not gibi uzun metinler aranmaz |
+| S1 | Ne aranır? | **Projeler** (talepler ve ek geliştirmeler dahil; `ProcessFlowKind.Request`): Proje No ve ad. **Süreç iyileştirme önerileri** (`ProcessFlowKind.Improvement`): kod (`SI-001`), başlık (`Name`). **Açık konular, riskler, gereksinimler:** kod ve başlık (`Title`). **Tutanaklar:** kod ve gündem (`Agenda`; tutanağın başlığı yoktur). Açıklama, not gibi uzun metinler aranmaz |
 | S2 | Eşleşme | Arama metni kırpılır; alanın **içinde geçmesi** yeterlidir (`Contains`). Büyük / küçük harf fark etmez (veritabanı collation'ı). **Proje No** bir istisnadır: proje listesindeki aramayla aynı kural uygulanır; tam eşleşme gerekir ("14", 114'ü bulmaz) ve projenin ek geliştirmeleri de bulunur ("14" → "14 / EG-01") |
 | S3 | En az / en çok | `q` en az **2**, en fazla **100** karakterdir (kırpıldıktan sonra). Kısa ya da uzun metin `400` döner. Ekran 2 karakterden önce istek göndermez |
 | S4 | Sonuç sayısı | Her türden en fazla **5** sonuç döner; her grubun yanında toplam eşleşme sayısı (`totalCount`) gelir. Ekran "5 / 12" gibi gösterir; "tümünü gör" sayfası MVP'de yoktur |
@@ -42,8 +42,8 @@ Boş grup da gönderilir (`items: []`, `totalCount: 0`); ekran boş grupları g�
   "projects": {
     "totalCount": 2,
     "items": [
-      { "id": 14, "code": "14", "name": "Bayi Portalı", "customerName": "Demo Lojistik A.Ş.", "status": "Active" },
-      { "id": 21, "code": "14 / EG-01", "name": "Bayi Portalı — raporlama modülü", "customerName": "Demo Lojistik A.Ş.", "status": "Active" }
+      { "id": 14, "code": "14", "name": "Bayi Portalı", "status": "Active" },
+      { "id": 21, "code": "14 / EG-01", "name": "Bayi Portalı — raporlama modülü", "status": "Active" }
     ]
   },
   "improvements": {
@@ -67,7 +67,7 @@ Boş grup da gönderilir (`items: []`, `totalCount: 0`); ekran boş grupları g�
 
 | Tür | Satır DTO'su | Alanlar |
 | --- | --- | --- |
-| Proje | `SearchProjectDto` | `id`, `code`, `name`, `customerName`, `status` (`ProjectStatus`) |
+| Proje | `SearchProjectDto` | `id`, `code`, `name`, `status` (`ProjectStatus`) |
 | Öneri | `SearchImprovementDto` | `id` (projenin id'si; detay sayfası bununla açılır), `code`, `name`, `status` (`ProjectStatus`) |
 | Açık konu | `SearchRecordDto` | `id`, `code`, `title`, `status` (`OpenIssueStatus` metni), `projectId`, `projectCode`, `projectName` |
 | Risk | `SearchRecordDto` | aynı; `status` `RiskStatus` metni |

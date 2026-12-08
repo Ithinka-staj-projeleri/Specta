@@ -6,7 +6,7 @@ namespace Isdlc.Application.Tests.Projects;
 
 /// <summary>
 /// The request form's rules (shown under the form fields as Turkish 400 errors); no database needed.
-/// Expectations: docs/projects-api.md → "Yazma". Cross test (PLANNING.md): Baran → Dide's modules.
+/// Expectations: docs/projects-api.md → "Yazma".
 /// </summary>
 public class CreateProjectDtoTests
 {
@@ -15,11 +15,6 @@ public class CreateProjectDtoTests
         Name = "Bayi Sipariş Portalı",
         Description = "Bayilerin sipariş vermesi ve durumunu takip etmesi.",
         Source = RequestSource.External,
-        RequestChannel = RequestChannel.Email,
-        RequestType = RequestType.NewProject,
-        CustomerName = "Ege Gıda Dağıtım Ltd.",
-        RequesterName = "Satış Direktörü",
-        RequestDate = new DateOnly(2026, 11, 5),
         DueDate = new DateOnly(2027, 3, 1),
     };
 
@@ -46,11 +41,8 @@ public class CreateProjectDtoTests
     [Fact]
     public void Validate_OnlyRequiredFields_IsValid()
     {
-        // Due date, contact, notes and the people are optional.
-        Assert.Empty(Validate(Valid() with
-        {
-            DueDate = null, OwnerId = null, RequesterContact = null, Notes = null,
-        }));
+        // Owner, due date, template and the company's own fields are optional.
+        Assert.Empty(Validate(Valid() with { DueDate = null, OwnerId = null, TemplateId = null, CustomValues = null }));
     }
 
     [Theory]
@@ -75,10 +67,16 @@ public class CreateProjectDtoTests
     }
 
     [Fact]
-    public void Validate_DescriptionOver2000_ReturnsTurkishError()
+    public void Validate_Description4000_IsValid()
     {
-        var error = SingleError(Valid() with { Description = new string('a', 2001) }, nameof(CreateProjectDto.Description));
-        Assert.Equal("Açıklama en fazla 2000 karakter olabilir.", error.ErrorMessage);
+        Assert.Empty(Validate(Valid() with { Description = new string('a', 4000) }));
+    }
+
+    [Fact]
+    public void Validate_DescriptionOver4000_ReturnsTurkishError()
+    {
+        var error = SingleError(Valid() with { Description = new string('a', 4001) }, nameof(CreateProjectDto.Description));
+        Assert.Equal("Açıklama en fazla 4000 karakter olabilir.", error.ErrorMessage);
     }
 
     [Fact]
@@ -92,103 +90,13 @@ public class CreateProjectDtoTests
             [nameof(CreateProjectDto.Name)] = "Proje adı zorunludur.",
             [nameof(CreateProjectDto.Description)] = "Açıklama zorunludur.",
             [nameof(CreateProjectDto.Source)] = "Talep kaynağı zorunludur.",
-            [nameof(CreateProjectDto.RequestChannel)] = "Talep kanalı zorunludur.",
-            [nameof(CreateProjectDto.RequestType)] = "Talep türü zorunludur.",
-            [nameof(CreateProjectDto.CustomerName)] = "Talep sahibi zorunludur.",
-            [nameof(CreateProjectDto.RequesterName)] = "Talebi ileten kişi zorunludur.",
-            [nameof(CreateProjectDto.RequestDate)] = "Talep tarihi zorunludur.",
         }, messages);
     }
 
     [Fact]
-    public void Validate_DueDateBeforeRequestDate_ReturnsTurkishErrorOnDueDate()
+    public void Validate_AddOn_IsValid()
     {
-        var dto = Valid() with { RequestDate = new DateOnly(2026, 11, 5), DueDate = new DateOnly(2026, 11, 4) };
-
-        var error = SingleError(dto, nameof(CreateProjectDto.DueDate));
-        Assert.Equal("Bitiş tarihi talep tarihinden önce olamaz.", error.ErrorMessage);
-    }
-
-    [Fact]
-    public void Validate_DueDateOnRequestDate_IsValid()
-    {
-        var day = new DateOnly(2026, 11, 5);
-        Assert.Empty(Validate(Valid() with { RequestDate = day, DueDate = day }));
-    }
-
-    [Theory]
-    [InlineData(RequestChannel.Email)]
-    [InlineData(RequestChannel.Phone)]
-    [InlineData(RequestChannel.Meeting)]
-    public void Validate_ChannelOfTheForm_IsValidWithoutOtherText(RequestChannel channel)
-    {
-        Assert.Empty(Validate(Valid() with { RequestChannel = channel, RequestChannelOther = null }));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("   ")]
-    public void Validate_OtherChannelWithoutText_ReturnsTurkishError(string? other)
-    {
-        // The form's "Diğer: ____" has to be filled in.
-        var dto = Valid() with { RequestChannel = RequestChannel.Other, RequestChannelOther = other };
-
-        var error = SingleError(dto, nameof(CreateProjectDto.RequestChannelOther));
-        Assert.Equal("Diğer talep kanalı yazılmalıdır.", error.ErrorMessage);
-    }
-
-    [Fact]
-    public void Validate_OtherChannelWithText_IsValid()
-    {
-        Assert.Empty(Validate(Valid() with { RequestChannel = RequestChannel.Other, RequestChannelOther = "WhatsApp" }));
-    }
-
-    [Fact]
-    public void Validate_OtherChannelOver200_ReturnsTurkishError()
-    {
-        var dto = Valid() with { RequestChannel = RequestChannel.Other, RequestChannelOther = new string('a', 201) };
-
-        var error = SingleError(dto, nameof(CreateProjectDto.RequestChannelOther));
-        Assert.Equal("Diğer talep kanalı en fazla 200 karakter olabilir.", error.ErrorMessage);
-    }
-
-    [Fact]
-    public void Validate_AddOnWithoutProject_ReturnsTurkishErrorOnParentProjectId()
-    {
-        var dto = Valid() with { RequestType = RequestType.AdditionalModule, ParentProjectId = null };
-
-        var error = SingleError(dto, nameof(CreateProjectDto.ParentProjectId));
-        Assert.Equal("Ek geliştirmenin ait olduğu proje seçilmelidir.", error.ErrorMessage);
-    }
-
-    [Fact]
-    public void Validate_ProjectWithAnotherRequestType_ReturnsTurkishErrorOnRequestType()
-    {
-        // A request that belongs to a project is an add-on, whatever type was chosen.
-        var dto = Valid() with { RequestType = RequestType.NewProject, ParentProjectId = 14 };
-
-        var error = SingleError(dto, nameof(CreateProjectDto.RequestType));
-        Assert.Equal("Bir projeye bağlı talep ek geliştirmedir; talep türü \"Ek geliştirme\" olmalıdır.", error.ErrorMessage);
-    }
-
-    [Fact]
-    public void Validate_AddOnWithProject_IsValid()
-    {
-        Assert.Empty(Validate(Valid() with { RequestType = RequestType.AdditionalModule, ParentProjectId = 14 }));
-    }
-
-    [Fact]
-    public void Validate_ContactOver200_ReturnsTurkishError()
-    {
-        var error = SingleError(Valid() with { RequesterContact = new string('a', 201) }, nameof(CreateProjectDto.RequesterContact));
-        Assert.Equal("İletişim bilgisi en fazla 200 karakter olabilir.", error.ErrorMessage);
-    }
-
-    [Fact]
-    public void Validate_NotesOver2000_ReturnsTurkishError()
-    {
-        var error = SingleError(Valid() with { Notes = new string('a', 2001) }, nameof(CreateProjectDto.Notes));
-        Assert.Equal("Notlar en fazla 2000 karakter olabilir.", error.ErrorMessage);
+        Assert.Empty(Validate(Valid() with { ParentProjectId = 14 }));
     }
 
     [Fact]

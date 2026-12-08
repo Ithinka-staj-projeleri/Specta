@@ -8,7 +8,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { PROJECT_STATUSES } from '../../../shared/models/project-status';
-import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES, REQUEST_TYPE_LABELS } from '../project-labels';
+import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from '../project-labels';
 import { PagedResult } from '../../../shared/models/paged-result';
 import { ProjectFilter, ProjectListItem, ProjectStatus } from '../project.model';
 import { ProjectService } from '../project.service';
@@ -45,7 +45,6 @@ export class ProjectListComponent {
 
   readonly statusLabels = PROJECT_STATUS_LABELS;
   readonly statusTones = PROJECT_STATUS_TONES;
-  readonly requestTypeLabels = REQUEST_TYPE_LABELS;
   readonly pageSize = PAGE_SIZE;
 
   readonly tabs: { value: ProjectTab; label: string }[] = [

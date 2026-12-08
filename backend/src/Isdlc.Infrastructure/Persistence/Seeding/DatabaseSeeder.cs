@@ -101,7 +101,7 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
 
             var owner = FindUser(users, seed.OwnerEmail, seed.Code);
             var createdById = owner?.Id ?? FirstUserWith(users, Permission.Analysis).Id;
-            var createdAt = Min(ToUtc(seed.RequestDate), now);
+            var createdAt = Min(ToUtc(seed.OpenedOn), now);
 
             var project = new Project
             {
@@ -110,19 +110,11 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
                 Description = seed.Description,
                 Kind = ProjectKind.Request,
                 Source = seed.Source,
-                RequestChannel = seed.RequestChannel,
-                RequestChannelOther = seed.RequestChannelOther,
-                RequestType = seed.RequestType,
-                CustomerName = seed.CustomerName,
-                RequesterName = seed.RequesterName,
-                RequesterContact = seed.RequesterContact,
-                Notes = seed.Notes,
                 OwnerId = owner?.Id,
                 Level = seed.Level,
                 Priority = seed.Priority,
                 Status = seed.Status,
                 ParentProject = parent,
-                RequestDate = seed.RequestDate,
                 DueDate = seed.DueDate,
                 CreatedAt = createdAt,
                 CreatedById = createdById,

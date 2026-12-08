@@ -98,15 +98,8 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | `Id` | int | |
 | `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Süreç iyileştirmede `SI-001`, ek geliştirmede `14 / EG-01` |
 | `Name` | string | |
-| `Description` | string | |
-| `Source` | `RequestSource` | |
-| `RequestChannel` | `RequestChannel` | |
-| `RequestChannelOther` | string? | Faz 4. Kanal "Diğer" ise ne olduğu; en fazla 200, diğer kanallarda boş |
-| `RequestType` | `RequestType` | |
-| `CustomerName` | string | Talep sahibi: müşteri firma veya iç birim adı (MVP'de ayrı tablo yok) |
-| `RequesterName` | string | Talebi ileten kişi veya unvan; sisteme giriş yapan bir kullanıcı değildir |
-| `RequesterContact` | string? | Faz 4. Talebi iletenin e-postası ya da telefonu; serbest metin, en fazla 200 |
-| `Notes` | string? | Faz 4. Talep kaydındaki notlar, en fazla 2000 |
+| `Description` | string | En fazla 4000 |
+| `Source` | `RequestSource` | İç / dış talep; yalnızca Seviye & Uygunluk ve soru bankası kullanır |
 | `OwnerId` | int? (FK → User) | Sorumlu: projeden hesap veren tek kişi; şirketin herhangi bir aktif kullanıcısı. Eski `BusinessAnalystId` ve `ProjectManagerId` bu alanda birleşti (`ReplaceProjectPeopleWithOwner`) |
 | `Level` | int? | 1–3; seviye belirlenene kadar boş. Yalnızca `Assessment` değiştirir ("Seviyeyi uygula") |
 | `ResearchDays` | int? | Faz 4 · B2. Araştırma süresi, gün (1–30); seviye formunun 2. bölümünden, seviyeyle birlikte uygulanır. Yalnızca `Assessment` değiştirir |
@@ -114,13 +107,15 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | `Status` | `ProjectStatus` | Faz 8: yeni kayıt `UnderReview`; elle değiştirilir, kuralları `ProjectStatusRules` ([work-items.md](work-items.md) → 3.4) |
 | `Kind` | `ProjectKind` | Faz 8 (karar 16). `Request` (talep / proje, ek geliştirme dahil) ya da `Improvement` (süreç iyileştirme önerisi); açılırken verilir, sonra değişmez |
 | `ParentProjectId` | int? (FK → Project) | Faz 4 (D3). Ek geliştirmenin ait olduğu yeni yazılım projesi; diğer kayıtlarda boş. Doluysa `Code`'u `14 / EG-01` biçimindedir. Sonra değişmez |
-| `RequestDate` | DateOnly | Talep tarihi (Faz 4'ten önce `StartDate`). Talebi kayda alan kişi `CreatedById`'dir |
 | `DueDate` | DateOnly? | |
 | `CustomValues` | string? (JSON) | Faz 7 · A6. Şirkete özel alanların değerleri, alan anahtarına göre: `{"butce-onayli":true}`. Değer yoksa boş; pasif alanın değeri saklı kalır. Denetim kaydına tek alan olarak yazılır (bkz. `CustomField`) |
 | `RowVersion` | byte[] | EF Core eşzamanlılık belirteci (SQL Server `rowversion`): aynı anda kaydedilen değişikliğin ikincisi 409 alır |
 | + `AuditableEntity` alanları | | |
 
 Faz 8 · B8'de kalkan alanlar: `ProcessFlowId`, `CurrentStepId`, `RequiresOffer` (karar 14, 15d) ve `RequiresNda` (15e).
+`SimplifyRequestForm`'da kalkan alanlar (talep formu her şirkette aynı olsun diye): `RequestChannel`, `RequestChannelOther`,
+`RequestType`, `CustomerName`, `RequesterName`, `RequesterContact`, `Notes`, `RequestDate`. Talep sahibi, talebi ileten ve notlar
+migration'da açıklamanın sonuna eklendi; şirket bu bilgileri isterse Talep Alanları'ndan kendi alanını açar.
 
 ### `RequestDecision` — Talep Ret / Erteleme Formu (Faz 4 · D2)
 
@@ -561,7 +556,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `Permission` | *(Faz 7 · A2; `UserRole`'ün yerini aldı)* *(Faz 8 · B9)* `Analysis` (Analiz), `ProjectManagement` (Proje Yönetimi), `Approval` (Onay). Faz 7'deki `Sales`, `Development`, `Testing` kalktı; satırları migration `RemoveSalesDevelopmentTestingPermissions` sildi, bu işler artık etiket. Türkçe adları yalnızca `PermissionNames`'te yazılır |
 | `RequestSource` | `Internal` (Kurum içi), `External` (Dış, müşteri), `Affiliated` (İlişkili şirket; soru bankası için, talep formunda yok) |
 | `RequestChannel` | `Email` (E-posta), `Phone` (Telefon), `Meeting` (Toplantı), `Other` (Diğer). Faz 4 öncesindeki `Written` / `Verbal` migration ile çevrildi |
-| `RequestType` | `NewProject` (Yeni yazılım projesi), `AdditionalModule` (Ek geliştirme; `ParentProjectId` ile, D3), `CompanyProduct` (Şirket ürünü), `Support` (Destek / ticket) |
 | `ProjectPriority` | `Low`, `Medium`, `High` |
 | `ProjectStatus` | *(Faz 8)* `UnderReview` (Değerlendirmede), `Planned` (Planlandı), `Postponed` (Ertelendi), `Active` (Devam Ediyor), `Closed` (Tamamlandı), `Rejected` (Reddedildi), `Lost` (Kaybedildi), `Redirected` (Yönlendirildi) |
 | `ProjectStatusCategory` | *(Faz 8, saklanmaz)* `Waiting`, `Planned`, `Started`, `Completed`, `Canceled`; eşleşme [work-items.md](work-items.md) → 3.4 |
@@ -599,9 +593,9 @@ Akışın ilerleme kuralları Faz 8 ile kalktı. Görevin durum, bekleme ve onay
 ## Alınan kararlar
 
 1. ~~Kullanıcı başına tek rol (enum).~~ Faz 7 · A2: rol yerine yetkiler; kullanıcı başına sıfır ya da daha fazla (`UserPermission`).
-2. Talebi ileten kişi bir `User` değildir; `Project.RequesterName` metin alanında tutulur.
+2. ~~Talebi ileten kişi bir `User` değildir; `Project.RequesterName` metin alanında tutulur.~~ Alan kalktı (`SimplifyRequestForm`).
 3. ~~Mevcut adım `Project.CurrentStepId` alanında tutulur; sorgular kolaylaşır.~~ Faz 8: akış kalktı, mevcut adım yok.
-4. Talep sahibi (müşteri firma / birim) ayrı bir tablo değildir; `Project.CustomerName` metin alanında tutulur.
+4. ~~Talep sahibi (müşteri firma / birim) ayrı bir tablo değildir; `Project.CustomerName` metin alanında tutulur.~~ Alan kalktı (`SimplifyRequestForm`).
 5. ~~Bir karar adımının birden fazla dönüş seçeneği olabilir; seçenekler `ProcessStepJump` tablosunda tutulur.~~ Faz 8: akış kalktı.
 6. ~~2.3 bir adım değildir; yöneticinin her adımda kullanabileceği "Talebi reddet" işlemiyle karşılanır.~~ Faz 8: talebi reddetmek Talep Ret / Erteleme Formu ile, Onay yetkisiyle yapılır.
 7. ~~`ApproverPermission` dolu olan adımı yalnızca o yetkisi olan kapatabilir (5.1: Teklif ve anlaşma hazırlar, Onay ve karar onaylar).~~ Faz 8: onay adımı yerine görevde "Onay gerekir" işareti (karar 21).

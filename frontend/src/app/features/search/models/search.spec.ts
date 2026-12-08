@@ -32,7 +32,7 @@ describe('toRowGroups', () => {
   it('leaves out empty groups and keeps the panel order', () => {
     const groups = toRowGroups(result({
       requirements: { items: [record(1, 'Draft')], totalCount: 1 },
-      projects: { items: [{ id: 14, code: '14', name: 'Bayi Portalı', customerName: 'Demo A.Ş.', status: 'Active' }], totalCount: 1 },
+      projects: { items: [{ id: 14, code: '14', name: 'Bayi Portalı', status: 'Active' }], totalCount: 1 },
     }));
 
     expect(groups.map(g => g.label)).toEqual(['Projeler', 'Gereksinimler']);
@@ -40,12 +40,11 @@ describe('toRowGroups', () => {
 
   it('links a project to its page and an improvement to the improvement page', () => {
     const groups = toRowGroups(result({
-      projects: { items: [{ id: 14, code: '14', name: 'Bayi Portalı', customerName: 'Demo A.Ş.', status: 'Active' }], totalCount: 1 },
+      projects: { items: [{ id: 14, code: '14', name: 'Bayi Portalı', status: 'Active' }], totalCount: 1 },
       improvements: { items: [{ id: 30, code: 'SI-001', name: 'Notlar', status: 'Active' }], totalCount: 1 },
     }));
 
     expect(groups[0].rows[0].link).toEqual({ commands: ['/projects', 14] });
-    expect(groups[0].rows[0].subtitle).toBe('Demo A.Ş.');
     expect(groups[1].rows[0].link).toEqual({ commands: ['/process-improvements', 30] });
   });
 
@@ -71,10 +70,10 @@ describe('toRowGroups', () => {
     const groups = toRowGroups(result({
       projects: {
         items: [
-          { id: 1, code: '1', name: 'Açık', customerName: '', status: 'Active' },
-          { id: 4, code: '4', name: 'Değerlendirmede', customerName: '', status: 'UnderReview' },
-          { id: 2, code: '2', name: 'Ertelenen', customerName: '', status: 'Postponed' },
-          { id: 3, code: '3', name: 'Kapanan', customerName: '', status: 'Closed' },
+          { id: 1, code: '1', name: 'Açık', status: 'Active' },
+          { id: 4, code: '4', name: 'Değerlendirmede', status: 'UnderReview' },
+          { id: 2, code: '2', name: 'Ertelenen', status: 'Postponed' },
+          { id: 3, code: '3', name: 'Kapanan', status: 'Closed' },
         ],
         totalCount: 4,
       },
