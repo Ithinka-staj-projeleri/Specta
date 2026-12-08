@@ -58,8 +58,8 @@ public record WorkItemDto(
     public WorkItemStatusCategory StatusCategory => WorkItemRules.CategoryOf(Status);
 }
 
-/// <summary>The project of a row in "Görevlerim"; Kind says where the screen opens it (project or improvement proposal).</summary>
-public record MyWorkItemProjectDto(int Id, string Code, string Name, ProjectKind Kind, ProjectStatus Status);
+/// <summary>The project of a row in "Görevlerim".</summary>
+public record MyWorkItemProjectDto(int Id, string Code, string Name, ProjectStatus Status);
 
 /// <summary>A row of "Görevlerim" (GET /api/v1/my-work-items): a work item the signed-in user is assigned to, in any project.</summary>
 public record MyWorkItemDto(

@@ -48,7 +48,6 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Gösterge paneli | `Dashboard` | Özet göstergeler |
 | Bildirimler | `Notifications` | Uygulama içi bildirimler |
 | Denetim kaydı | `Audit` | Yapılan değişikliklerin kaydı |
-| Süreç iyileştirme (Faz 4 · E5) | `ProcessImprovements` | İyileştirme önerisi, önceliklendirme, çalışma dokümanı, pilot değerlendirme |
 | Genel arama (Faz 5 · F7) | `Search` | Üst bardaki arama: projeler, öneriler ve proje içi kayıtlar (yalnızca okur, tablo yok) |
 | Yapay zekâ yardımcıları | `Agents` | Toplantı notlarından karar ve aksiyon önerisi (ekip onayıyla MVP'ye alındı); metinden risk, risk için puan ve önleyici aksiyon önerisi; e-postadan talep taslağı (Faz 5 · F6); ses kaydından tutanak notları (Faz 5 · F5) |
 | Bilgi Bankası | `KnowledgeBase` | Şirketin belgeleri (.txt, .md, .docx) ve bu belgelerden cevaplanan sorular (bkz. [docs/knowledge-base.md](docs/knowledge-base.md); ekip onayı bekliyor) |
@@ -192,9 +191,6 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Tutanaktan aktarılan kayıt | `OpenIssue.SourceMeetingId` |
 | Bildirim | `Notification` (alıcı başına bir satır; `ReadAt` okunma zamanı). Modüller yalnızca `INotificationService` ile gönderir |
 | Denetim kaydı | `AuditLog` |
-| Süreç iyileştirme önerisi | `Kind = ProjectKind.Improvement` olan `Project` kaydı (kod `SI-001`) + 1'e 1 `ProcessImprovement` (modül `ProcessImprovements`) |
-| Önerinin kaynağı / önceliği | `ImprovementSource` (`Retrospective`, `DefectOrComplaint`, `EmployeeSuggestion`, `ManagementGoal`), `ImprovementPriority` (`High`, `Medium`, `Low`; saklanmaz, etki + sıklık + kolaylıktan hesaplanır) |
-| Etkilediği süreç / öneriyi getiren | `ProcessImprovement.AffectedProcess`, `SuggestedBy` |
 | Çalışma dokümanı (mevcut durum, kök neden, çözüm, pilot planı, fayda / maliyet) | `CurrentState`, `RootCause`, `Solution`, `PilotPlan`, `CostBenefit` |
 | Pilot hedefi / gerçekleşen / sonuç | `PilotTarget`, `PilotActual`, `PilotResult` (`Met`, `PartiallyMet`, `NotMet`) |
 | Genel arama / sonuç grubu | `ISearchService` (`GET /search?q=`), `SearchResultDto` / `SearchGroupDto<T>` (her türden en fazla 5 satır ve toplam; bkz. [docs/search-api.md](docs/search-api.md)) |
@@ -208,7 +204,6 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Onay gerekir | `WorkItem.RequiresApproval` |
 | Görev eki (belge) / dosya depolama | `Attachment` / `IFileStorage`, `LocalFileStorage` |
 | Proje şablonu | `ProjectTemplate` (`Content`: aşamalar, görevler, bağlantılar; JSON) |
-| Projenin türü (Faz 8) | `ProjectKind` (`Request`, `Improvement`; ek geliştirme `Request` + `ParentProjectId`) |
 | Bilgi Bankası belgesi / durumu / cevabı | `KnowledgeDocument` (`KnowledgeDocumentStatus`: `Indexed`, `Failed`; kurallar `KnowledgeDocumentRules`) / `KnowledgeAnswerDto` (kaydedilmez); servis `IKnowledgeBaseService` (`/knowledge-base`, bkz. [docs/knowledge-base.md](docs/knowledge-base.md)) |
 | Yapay zekâ çağrılarının ortak kontrolü (şirket anahtarları, token sınırı, kullanım kaydı) | `AgentGate` (`AgentService` ve `KnowledgeBaseService` kullanır) |
 | Yapay zekâ yardımcısı / önerisi | `Agents` modülü; tutanak önerileri `MeetingSuggestionsDto`, risk önerileri `RiskSuggestionsDto` ve `RiskAssessmentSuggestionDto`, e-postadan talep taslağı `RequestDraftDto`, ses kaydının metni `MeetingTranscriptDto`, metinden şablon taslağı `TemplateDraftDto` (dosyanın metni `DocumentText`) (kaydedilmez, formu doldurur) |
@@ -339,7 +334,7 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
   değiştirmez; kendi kaydını oluşturup onunla çalışır.
 - Ortak yardımcılar (`tests/Isdlc.Application.Tests/Common/`):
   - `TestProjects.CreateAsync(database)`: yeni, `Devam Ediyor` durumunda bir proje; seed kullanıcılarının e-postaları da burada.
-    İsteğe bağlı olarak durum, kaynak, tür (`ProjectKind`) ve şirket verilir:
+    İsteğe bağlı olarak durum ve şirket verilir:
     `TestProjects.CreateAsync(database, ProjectStatus.UnderReview, tenantId: database.DenemeId)`. Durumu sonradan değiştirmek
     için `TestProjects.SetStatusAsync`.
   - `TestWorkItems`: görev (`CreateAsync`, kodu `GRV-001`'den sırayla), bekleme bağlantısı (`LinkAsync`), aşama

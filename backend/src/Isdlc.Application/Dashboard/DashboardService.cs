@@ -49,8 +49,7 @@ public class DashboardService(
         var today = DateOnly.FromDateTime(now);
         var endOfWeek = TeamWorkloadRules.EndOfWeek(today);
 
-        // The general sections count requests and projects only (not improvement proposals).
-        var projects = dbContext.Projects.AsNoTracking().Where(p => p.Kind == ProjectKind.Request);
+        var projects = dbContext.Projects.AsNoTracking();
         if (scope == DashboardScope.Mine)
         {
             // The projects the user works on (docs/dashboard-api.md, decision 4): as owner, or with a work item or an open

@@ -25,7 +25,6 @@ public static class TestProjects
     /// </summary>
     public static async Task<int> CreateAsync(
         DatabaseFixture database, ProjectStatus status = ProjectStatus.Active,
-        ProjectKind kind = ProjectKind.Request,
         int? tenantId = null)
     {
         await using var scope = Scope(database, tenantId);
@@ -37,7 +36,6 @@ public static class TestProjects
             Code = $"T-{Guid.NewGuid():N}"[..14],
             Name = $"Test projesi ({status})",
             Description = "Test için oluşturuldu.",
-            Kind = kind,
             Assignees =
             [
                 new ProjectAssignee

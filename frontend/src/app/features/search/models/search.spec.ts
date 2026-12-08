@@ -6,7 +6,7 @@ function empty<T>(): SearchGroup<T> {
 
 function result(change: Partial<SearchResult>): SearchResult {
   return {
-    projects: empty(), improvements: empty(), openIssues: empty(), meetings: empty(), risks: empty(), requirements: empty(),
+    projects: empty(), openIssues: empty(), meetings: empty(), risks: empty(), requirements: empty(),
     workItems: empty(),
     ...change,
   };
@@ -38,14 +38,12 @@ describe('toRowGroups', () => {
     expect(groups.map(g => g.label)).toEqual(['Projeler', 'Gereksinimler']);
   });
 
-  it('links a project to its page and an improvement to the improvement page', () => {
+  it('links a project to its page', () => {
     const groups = toRowGroups(result({
       projects: { items: [{ id: 14, code: '14', name: 'Bayi Portalı', status: 'Active' }], totalCount: 1 },
-      improvements: { items: [{ id: 30, code: 'SI-001', name: 'Notlar', status: 'Active' }], totalCount: 1 },
     }));
 
     expect(groups[0].rows[0].link).toEqual({ commands: ['/projects', 14] });
-    expect(groups[1].rows[0].link).toEqual({ commands: ['/process-improvements', 30] });
   });
 
   it('links a record inside a project to the record on its project tab and names the project', () => {

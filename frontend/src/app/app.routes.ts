@@ -35,8 +35,9 @@ export const routes: Routes = [
             { path: 'users/:userId', loadComponent: () => import('./features/identity/user-profile-page/user-profile-page.component').then(m => m.UserProfilePageComponent) },
             { path: 'knowledge-base', loadComponent: () => import('./features/knowledge-base/knowledge-base-page/knowledge-base-page.component').then(m => m.KnowledgeBasePageComponent) },
       { path: 'notifications', loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent) },
-            { path: 'process-improvements/:id', loadComponent: () => import('./features/process-improvements/improvement-detail/improvement-detail.component').then(m => m.ImprovementDetailComponent) },
-            { path: 'process-improvements', loadComponent: () => import('./features/process-improvements/improvement-list/improvement-list.component').then(m => m.ImprovementListComponent) },
+            // Süreç İyileştirme was removed (RemoveProcessImprovements); its proposals are projects with the same id.
+            { path: 'process-improvements/:id', redirectTo: 'projects/:id' },
+            { path: 'process-improvements', redirectTo: 'projects' },
             // Faz 6 · T5 (docs/multi-tenancy.md → Ekranlar). layoutChildGuard keeps the Platform Administrator on /platform.
             { path: 'platform/tenants', loadComponent: () => import('./features/tenants/tenant-list-page/tenant-list-page.component').then(m => m.TenantListPageComponent) },
             { path: 'admin/users', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/identity/user-admin-page/user-admin-page.component').then(m => m.UserAdminPageComponent) },

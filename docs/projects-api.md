@@ -117,7 +117,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "workItems": { "total": 14, "completed": 5 },     // görevler; İptal Edildi ve Mükerrer sayılmaz
   "type": "Feature",                                // Tür
   "assignees": [{ "id": 1, "fullName": "Elif Yılmaz" }],  // Atananlar, ada göre; kimse yoksa []
-  "priority": "High",   // Öncelik; yalnızca süreç iyileştirme önerisinde null
+  "priority": "High",   // Öncelik
   "createdAt": "2026-09-01T09:00:00Z",             // talebin kaydedildiği an
   "dueDate": "2027-02-07"
 }
@@ -125,7 +125,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 // ProjectDto = ProjectListItemDto alanları +
 {
   "description": "Saha teknisyenlerinin iş emirlerini mobilde alması...",
-  "kind": "Request",                                   // Request ya da Improvement (karar 16)
   "customValues": { "bolge": "Ege" },                  // şirkete özel alanlar (Faz 7 · A6)
   "createdBy": { "id": 1, "fullName": "Elif Yılmaz" },      // Talebi kayda alan
   "updatedAt": null
@@ -167,11 +166,11 @@ Metin alanlarının başındaki ve sonundaki boşluklar kırpılır; yalnızca b
 
 ### Proje No
 
-Düz bir sıra numarası: `1`, `2`, `3`… Yeni talep, **şirketin talep ve projelerinin (`Kind = Request`) en büyük numarası + 1**'i alır;
+Düz bir sıra numarası: `1`, `2`, `3`… Yeni talep, **şirketin projelerinin en büyük numarası + 1**'i alır;
 yıl değişince sıfırlanmaz. Numara bir kez verilir, değişmez. JSON'da ve veritabanında metin olarak tutulur (`"code": "14"`),
 çünkü ek geliştirmeler (D3) ana projenin numarasıyla gösterilir (`14 / EG-01`).
 
-Süreç iyileştirme önerileri bu sırayı kullanmaz; kendi kodlarını alır (`SI-001`, [process-improvement-api.md](process-improvement-api.md)).
+Kaldırılan süreç iyileştirme önerileri `SI-001` kodlarıyla proje olarak kalır; sıraya katılmazlar.
 
 İki talep aynı anda aynı numarayı alırsa (`Code` benzersiz) sunucu yeni numarayla **kendisi tekrar dener** (en fazla 3 kez);
 yine olmazsa 409 döner. Açık konulardan farkı: talep formu uzun olduğu için kullanıcıdan tekrar göndermesi istenmez.

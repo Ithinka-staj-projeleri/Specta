@@ -31,14 +31,14 @@ public class ProjectService(
     /// A request under review, a postponed, rejected, lost or redirected one, and an add-on itself cannot have add-ons.
     /// </summary>
     private static readonly Expression<Func<Project, bool>> AcceptsAddOns = p =>
-        p.ParentProjectId == null && p.Kind == ProjectKind.Request
+        p.ParentProjectId == null
         && (p.Status == ProjectStatus.Planned || p.Status == ProjectStatus.Active || p.Status == ProjectStatus.Closed);
 
     public async Task<PagedResult<ProjectListItemDto>> ListAsync(
         ProjectFilter filter, PageRequest pageRequest, CancellationToken cancellationToken)
     {
-        // One list for requests and projects (karar 17); improvement proposals have their own menu.
-        var query = dbContext.Projects.AsNoTracking().Where(p => p.Kind == ProjectKind.Request);
+        // One list for requests and projects (karar 17).
+        var query = dbContext.Projects.AsNoTracking().AsQueryable();
 
         if (filter.Status is { Length: > 0 } statuses)
         {
@@ -134,7 +134,7 @@ public class ProjectService(
         // A new request is under review (karar 17a); its work is the milestones and work items added to it.
         var project = new Project
         {
-            Kind = ProjectKind.Request, Status = ProjectStatusRules.InitialStatus, ParentProjectId = parent?.Id,
+            Status = ProjectStatusRules.InitialStatus, ParentProjectId = parent?.Id,
         };
         ApplyContent(project, request);
         var assigned = await ProjectPeople.SetAssigneesAsync(
@@ -277,11 +277,11 @@ public class ProjectService(
         var parent = await dbContext.Projects
             .AsNoTracking()
             .Where(p => p.Id == parentId)
-            .Select(p => new { p.Id, p.Code, p.ParentProjectId, p.Kind })
+            .Select(p => new { p.Id, p.Code, p.ParentProjectId })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new BusinessRuleException("Ek geliştirmenin ait olduğu proje bulunamadı.");
 
-        if (parent.ParentProjectId is not null || parent.Kind != ProjectKind.Request)
+        if (parent.ParentProjectId is not null)
         {
             throw new BusinessRuleException("Ek geliştirme yalnızca bir yeni yazılım projesine açılabilir.");
         }
@@ -328,15 +328,15 @@ public class ProjectService(
     }
 
     /// <summary>
-    /// Highest Proje No among the requests that are not add-ons; add-ons and improvement proposals number their records
-    /// their own way. Longer numbers first, so "1000" comes before "999".
+    /// Highest Proje No among the requests that are not add-ons; add-ons number their records their own way.
+    /// Longer numbers first, so "1000" comes before "999".
     /// </summary>
     private Task<string?> HighestCodeAsync(CancellationToken cancellationToken)
     {
         return dbContext.Projects
             .AsNoTracking()
             // Only plain numbers count; a record with any other code (e.g. written by hand) is ignored.
-            .Where(p => p.Kind == ProjectKind.Request && p.ParentProjectId == null
+            .Where(p => p.ParentProjectId == null
                 && !EF.Functions.Like(p.Code, "%[^0-9]%"))
             .OrderByDescending(p => p.Code.Length)
             .ThenByDescending(p => p.Code)
@@ -378,7 +378,6 @@ public class ProjectService(
                 ? new ParentProjectDto(p.ParentProject.Id, p.ParentProject.Code, p.ParentProject.Name)
                 : null,
             p.Type,
-            p.Kind,
             p.Status,
             p.Assignees
                 .OrderBy(a => a.User.FullName)

@@ -155,7 +155,7 @@ export class ProjectDetailComponent {
     if (!p || p.parentProject) {
       return false;
     }
-    return p.kind === 'Request' && ['Planned', 'Active', 'Closed'].includes(p.status);
+    return ['Planned', 'Active', 'Closed'].includes(p.status);
   });
 
   /** Records can only be changed while the project takes records (Değerlendirmede, Planlandı, Devam Ediyor). */

@@ -25,17 +25,11 @@ export class AuditLogComponent {
     private readonly auditService = inject(AuditService);
 
     readonly projectId = input.required<number>();
-    /** What the record itself is called in the history: a process improvement proposal is a project record on its own flow. */
-    readonly projectLabel = input('Proje');
 
-    protected readonly entityTypes = computed(() =>
-        (Object.entries(AUDIT_ENTITY_LABELS) as [AuditEntityType, string][]).map(
-            ([type, label]): [AuditEntityType, string] => [type, type === 'Project' ? this.projectLabel() : label],
-        ),
-    );
+    protected readonly entityTypes = computed(() => Object.entries(AUDIT_ENTITY_LABELS) as [AuditEntityType, string][]);
     protected readonly actionLabels = AUDIT_ACTION_LABELS;
     protected entityLabel(entityType: string): string {
-        return entityType === 'Project' ? this.projectLabel() : entityLabel(entityType);
+        return entityLabel(entityType);
     }
     protected readonly fieldLabel = fieldLabel;
 

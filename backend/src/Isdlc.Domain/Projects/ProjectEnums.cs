@@ -39,16 +39,6 @@ public enum ProjectStatus
     Planned,
 }
 
-/// <summary>What the record is (Faz 8, karar 16); replaces the flow's use. An add-on is a Request with a parent project.</summary>
-public enum ProjectKind
-{
-    /// <summary>Talep / proje (ek geliştirme dahil).</summary>
-    Request,
-
-    /// <summary>Süreç iyileştirme önerisi (SI-001), with its ProcessImprovement.</summary>
-    Improvement,
-}
-
 /// <summary>
 /// The category of a project status (Faz 8, karar 17a): lists, tabs and counts look at it. Derived, never stored.
 /// Rules: docs/work-items.md → Projenin durumu.
