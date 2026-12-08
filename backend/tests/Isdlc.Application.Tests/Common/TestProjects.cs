@@ -20,8 +20,8 @@ public static class TestProjects
 
     /// <summary>
     /// A new project (Faz 8: there is no flow, so no step). Active (Devam Ediyor) by default, so it takes records; another
-    /// status for the tests of read-only and finished projects. The owner is Elif Yılmaz; in another company
-    /// (tenantId) its first user with Analysis.
+    /// status for the tests of read-only and finished projects. It is assigned to Elif Yılmaz; in another company
+    /// (tenantId) to its first user with Analysis.
     /// </summary>
     public static async Task<int> CreateAsync(
         DatabaseFixture database, ProjectStatus status = ProjectStatus.Active,
@@ -39,9 +39,15 @@ public static class TestProjects
             Description = "Test için oluşturuldu.",
             Kind = kind,
             Source = source,
-            OwnerId = tenantId is null
-                ? await UserIdAsync(database, Analyst)
-                : await FirstUserIdAsync(db, Permission.Analysis),
+            Assignees =
+            [
+                new ProjectAssignee
+                {
+                    UserId = tenantId is null
+                        ? await UserIdAsync(database, Analyst)
+                        : await FirstUserIdAsync(db, Permission.Analysis),
+                },
+            ],
             Level = level,
             Status = status,
         };
@@ -56,6 +62,25 @@ public static class TestProjects
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         return await db.Projects.AsNoTracking().SingleAsync(p => p.Id == projectId);
+    }
+
+    /// <summary>Makes the project's assignees exactly these people (none: nobody assigned), directly in the database.</summary>
+    public static async Task SetAssigneesAsync(DatabaseFixture database, int projectId, params int[] userIds)
+    {
+        await using var scope = database.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        db.ProjectAssignees.RemoveRange(await db.ProjectAssignees.Where(a => a.ProjectId == projectId).ToListAsync());
+        db.ProjectAssignees.AddRange(userIds.Select(id => new ProjectAssignee { ProjectId = projectId, UserId = id }));
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>The project's assignees' ids, in id order.</summary>
+    public static async Task<List<int>> AssigneeIdsAsync(DatabaseFixture database, int projectId)
+    {
+        await using var scope = database.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        return await db.ProjectAssignees.Where(a => a.ProjectId == projectId).Select(a => a.UserId).OrderBy(id => id)
+            .ToListAsync();
     }
 
     /// <summary>Sets the project's status directly, for a test that needs a project in a given status.</summary>

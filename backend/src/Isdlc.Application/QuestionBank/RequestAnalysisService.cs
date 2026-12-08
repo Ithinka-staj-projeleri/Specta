@@ -39,10 +39,12 @@ public class RequestAnalysisService(
         }
 
         await dbContext.GetWritableProjectAsync(projectId, cancellationToken);
-        var projectOwnerId = await dbContext.Projects
-            .Where(p => p.Id == projectId)
-            .Select(p => p.OwnerId)
-            .SingleAsync(cancellationToken);
+        // The first assignee by name; a project nobody is assigned to gives it to whoever transfers it.
+        var projectAssigneeId = await dbContext.ProjectAssignees
+            .Where(a => a.ProjectId == projectId)
+            .OrderBy(a => a.User.FullName)
+            .Select(a => (int?)a.UserId)
+            .FirstOrDefaultAsync(cancellationToken);
 
         var form = await questionnaires.GetAsync(projectId, RequestAnalysisRules.SetCode, cancellationToken);
         var item = form.Questions.SingleOrDefault(i => i.Question.Id == questionId)
@@ -63,7 +65,7 @@ public class RequestAnalysisService(
 
         await EnsureNotTransferredAsync(answerId, cancellationToken);
 
-        // The project's owner follows the answer up; a project without an owner gives it to whoever transfers it.
+        // One of the project's assignees follows the answer up.
         var issue = new OpenIssue
         {
             ProjectId = projectId,
@@ -71,7 +73,7 @@ public class RequestAnalysisService(
             Title = RequestAnalysisRules.Title(item.Question.Text),
             Description = RequestAnalysisRules.Description(
                 item.Question.No, item.Question.Group, option.Label, item.Answer!.Note, item.Answer.Text),
-            OwnerUserId = projectOwnerId ?? currentUser.UserId,
+            OwnerUserId = projectAssigneeId ?? currentUser.UserId,
             Status = OpenIssueStatus.Open,
             SourceQuestionAnswerId = answerId,
         };

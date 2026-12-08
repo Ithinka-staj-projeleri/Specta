@@ -47,7 +47,7 @@ internal static class SeedFiles
         string Name,
         string Description,
         RequestSource Source,
-        string? OwnerEmail,
+        string? AssigneeEmail,
         int? Level,
         ProjectPriority? Priority,
         ProjectStatus Status,

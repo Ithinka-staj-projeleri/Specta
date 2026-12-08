@@ -92,7 +92,11 @@ public class ProjectService(
                 new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && !CanceledItems.Contains(w.Status)),
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && w.Status == WorkItemStatus.Done)),
-                p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
+                p.Type,
+                p.Assignees
+                    .OrderBy(a => a.User.FullName)
+                    .Select(a => new UserSummaryDto(a.User.Id, a.User.FullName))
+                    .ToList(),
                 p.Level,
                 p.Priority,
                 p.CreatedAt,
@@ -123,8 +127,6 @@ public class ProjectService(
                 PermissionMessages.ForNewRequest(await dbContext.TenantAdminNamesAsync(cancellationToken)));
         }
 
-        await ValidateOwnerAsync(request.OwnerId, cancellationToken);
-
         // An add-on (ek geliştirme) belongs to a project; every other request is a new project.
         var parent = request.ParentProjectId is { } parentId ? await FindAddOnParentAsync(parentId, cancellationToken) : null;
 
@@ -134,8 +136,11 @@ public class ProjectService(
         var project = new Project
         {
             Kind = ProjectKind.Request, Status = ProjectStatusRules.InitialStatus, ParentProjectId = parent?.Id,
+            Source = RequestSource.Internal,
         };
         ApplyContent(project, request);
+        var assigned = await ProjectPeople.SetAssigneesAsync(
+            dbContext, project, request.AssigneeIds, "assigneeIds", cancellationToken);
         await ApplyCustomValuesAsync(project, request, cancellationToken);
         dbContext.Projects.Add(project);
 
@@ -156,7 +161,7 @@ public class ProjectService(
             await transaction!.CommitAsync(cancellationToken);
         }
 
-        await NotifyOwnerAsync(project, previousOwnerId: null, userId, cancellationToken);
+        await NotifyAssignedAsync(project, assigned, userId, cancellationToken);
 
         return await GetAsync(project.Id, cancellationToken);
     }
@@ -203,7 +208,9 @@ public class ProjectService(
     {
         var userId = RequireSignedIn();
 
-        var project = await dbContext.Projects.SingleOrDefaultAsync(p => p.Id == projectId, cancellationToken)
+        var project = await dbContext.Projects
+            .Include(p => p.Assignees)
+            .SingleOrDefaultAsync(p => p.Id == projectId, cancellationToken)
             ?? throw new NotFoundException("Proje bulunamadı.");
 
         // A postponed, closed, rejected, lost or redirected project keeps its information as it was (docs/work-items.md → 3.5).
@@ -220,15 +227,14 @@ public class ProjectService(
                 : "Ek geliştirmenin ait olduğu proje değiştirilemez.");
         }
 
-        await ValidateOwnerAsync(request.OwnerId, cancellationToken);
-
-        var previousOwnerId = project.OwnerId;
         ApplyContent(project, request);
+        var assigned = await ProjectPeople.SetAssigneesAsync(
+            dbContext, project, request.AssigneeIds, "assigneeIds", cancellationToken);
         await ApplyCustomValuesAsync(project, request, cancellationToken);
 
         // A save at the same moment as another change to this project fails on RowVersion and returns 409.
         await dbContext.SaveChangesAsync(cancellationToken);
-        await NotifyOwnerAsync(project, previousOwnerId, userId, cancellationToken);
+        await NotifyAssignedAsync(project, assigned, userId, cancellationToken);
 
         return await GetAsync(project.Id, cancellationToken);
     }
@@ -242,9 +248,9 @@ public class ProjectService(
     private static void ApplyContent(Project project, CreateProjectDto request)
     {
         project.Name = request.Name!.Trim();
-        project.Description = request.Description!.Trim();
-        project.Source = request.Source!.Value;
-        project.OwnerId = request.OwnerId;
+        project.Description = request.Description?.Trim() ?? string.Empty;
+        project.Type = request.Type ?? RequestType.Unsure;
+        project.Priority = request.Priority ?? ProjectPriority.Medium;
         project.DueDate = request.DueDate;
     }
 
@@ -289,18 +295,6 @@ public class ProjectService(
         }
 
         return new AddOnParent(parent.Id, parent.Code);
-    }
-
-    /// <summary>
-    /// The owner must be an active user (400); no permission is needed. Another company's user is not found, so they fail
-    /// the same way.
-    /// </summary>
-    private async Task ValidateOwnerAsync(int? ownerId, CancellationToken cancellationToken)
-    {
-        if (ownerId is { } id && !await dbContext.Users.AnyAsync(u => u.Id == id && u.IsActive, cancellationToken))
-        {
-            throw new BusinessRuleException(ProjectPeople.InactiveOwnerMessage);
-        }
     }
 
     /// <summary>
@@ -365,15 +359,15 @@ public class ProjectService(
     private Task<bool> IsCodeTakenAsync(string code, CancellationToken cancellationToken) =>
         dbContext.Projects.AsNoTracking().AnyAsync(p => p.Code == code, cancellationToken);
 
-    /// <summary>Tells the new owner about the project (not when they made the change themselves).</summary>
-    private async Task NotifyOwnerAsync(
-        Project project, int? previousOwnerId, int actingUserId, CancellationToken cancellationToken)
+    /// <summary>Tells the people newly assigned (not the one who made the change; NotificationService skips them).</summary>
+    private Task NotifyAssignedAsync(
+        Project project, IReadOnlyList<int> assigned, int actingUserId, CancellationToken cancellationToken)
     {
-        if (project.OwnerId is { } ownerId && ownerId != previousOwnerId && ownerId != actingUserId)
-        {
-            await notifications.NotifyUsersAsync([ownerId], project.Id,
-                $"{project.Code} · {project.Name} projesinin sorumlusu oldunuz.", cancellationToken);
-        }
+        var recipients = assigned.Where(id => id != actingUserId).ToList();
+        return recipients.Count == 0
+            ? Task.CompletedTask
+            : notifications.NotifyUsersAsync(recipients, project.Id,
+                $"{project.Code} · {project.Name} talebi size atandı.", cancellationToken);
     }
 
     private Expression<Func<Project, ProjectDto>> ToDto() =>
@@ -385,10 +379,14 @@ public class ProjectService(
             p.ParentProject != null
                 ? new ParentProjectDto(p.ParentProject.Id, p.ParentProject.Code, p.ParentProject.Name)
                 : null,
+            p.Type,
             p.Source,
             p.Kind,
             p.Status,
-            p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
+            p.Assignees
+                .OrderBy(a => a.User.FullName)
+                .Select(a => new UserSummaryDto(a.User.Id, a.User.FullName))
+                .ToList(),
             p.Level,
             p.Priority,
             p.DueDate,

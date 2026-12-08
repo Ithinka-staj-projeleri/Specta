@@ -125,7 +125,9 @@ public record RequestAgentDraft(
     DateOnly? DueDate,
     IReadOnlyList<string> Warnings,
     string ModelName,
-    AgentUsage? Usage = null);
+    AgentUsage? Usage = null,
+    string? Type = null, // Tür as the service names it: Bug, Discussion, Feature
+    string? Priority = null); // Öncelik: Low, Medium, High, Urgent
 
 /// <summary>What the template agent gets: only the process text.</summary>
 public record TemplateAgentRequest(string SourceText, string? Model = null);

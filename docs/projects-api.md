@@ -1,7 +1,7 @@
 # Projects Modülü — API Sözleşmesi
 
 Talep kaydı, proje listesi ve proje detayı. Veri modeli: [data-model.md](data-model.md) → `Project`.
-Durum: **onaylandı** (5 Kasım 2026). Talep formu 7 Aralık 2026'da her şirkette aynı hale getirildi (aşağıda "Talep formu"). Sorumlu: Dide.
+Durum: **onaylandı** (5 Kasım 2026). Talep formu 7 Aralık 2026'da her şirkette aynı hale getirildi, 8 Aralık'ta tür, öncelik ve atananlar eklendi (aşağıda "Talep formu"). Sorumlu: Dide.
 **Faz 8 (B8, B9):** Akış kalktı. Yeni kayıt `UnderReview` (Değerlendirmede) açılır, durumu proje durumu uçlarıyla değişir
 ([work-items.md](work-items.md) → 3.4, 4.7); projedeki iş görevlerle yürür. `requiresOffer` (karar 15d) ve `requiresNda`
 (15e) kalktı; şirket isterse talep formuna kendi alanı olarak ekler. Talebi **Analiz** yetkisi olan açar. Aşağıdaki Faz 4
@@ -27,19 +27,23 @@ JSON alanları camelCase, doğrulama hataları `errors.<alanAdı>` altında Tür
   proje şablonunun aşama ve görevleri projeye eklenir ([work-items.md](work-items.md) → 3.8).
 - `Status` yalnızca proje durumu uçlarıyla değişir (aşağıda); `Level`'i **yalnızca `Assessment`** değiştirir.
   `PUT /projects/{id}` ikisini de almaz.
-- `Priority` hiçbir uçla değişmez: eskiden akış verirdi. Açık konular 4.
+- `Priority` talep formunda sorulur (Düşük, Normal, Yüksek, Acil; varsayılan Normal).
 
 ## Talep formu (her şirkette aynı)
 
-Talep formu bir şirketin Talep Kayıt Formu'na göre değil, her şirket için aynı kurulur (`SimplifyRequestForm`, 7 Aralık 2026):
-**ad, açıklama, talep kaynağı (iç / dış), sorumlu, bitiş tarihi**, yeni projede proje şablonu ve şirketin kendi alanları
-(Talep Alanları, `customValues`). Talep sahibi, talebi ileten, iletişim, talep kanalı, talep türü, talep tarihi ve notlar kalktı:
+Talep formu bir şirketin Talep Kayıt Formu'na göre değil, her şirket için aynı kurulur (`SimplifyRequestForm`, 7 Aralık 2026;
+`ReplaceProjectOwnerWithAssignees`, 8 Aralık 2026): **başlık, açıklama, tür, atananlar, öncelik, bitiş tarihi**, yeni projede
+proje şablonu ve şirketin kendi alanları (Talep Alanları, `customValues`). Yalnızca başlık zorunludur. Talep sahibi, talebi
+ileten, iletişim, talep kanalı, eski talep türü, talep tarihi, notlar ve talep kaynağı formdan kalktı:
 
 - Mevcut kayıtlarda talep sahibi, talebi ileten (iletişimiyle) ve notlar açıklamanın sonuna eklendi
   (`Talep sahibi: …`, `Talebi ileten: … (…)`, `Notlar: …`); kanal, tür ve talep tarihi bırakıldı (kayıt tarihi `createdAt`).
 - Bu bilgileri isteyen şirket Talep Alanları'ndan kendi alanını açar.
 - Ek geliştirme artık bir talep türü değildir: `parentProjectId` doluysa kayıt ek geliştirmedir.
-- Talep kaynağı (`source`) yalnızca Seviye & Uygunluk ve soru bankası için duruyor.
+- **Tür** (`type`): Emin değilim (`Unsure`), Hata (`Bug`), Tartışma (`Discussion`), Özellik (`Feature`).
+- **Atananlar** (`assignees`): şirketin sıfır ya da daha fazla aktif kullanıcısı (`ProjectAssignee`); yetki aranmaz. Tek
+  "Sorumlu" (`ownerId`) bunun yerine geldi; mevcut sorumlu projenin tek atananı oldu.
+- Talep kaynağı (`source`) formda yok; yeni talep iç taleptir. Alan yalnızca Seviye & Uygunluk ve soru bankası için duruyor.
 
 Faz 4'teki "Talep Kayıt Formu'na uyum" (D1) kararları bununla geçersiz oldu; Proje No kararı (düz sayı) geçerli.
 
@@ -90,7 +94,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 | --- | --- |
 | `status` | `ProjectStatus`, birden fazla verilebilir: `?status=Planned&status=Active` |
 | `search` | Proje No (birebir: `14`, 114'ü bulmaz; ek geliştirmeleri `14 / EG-01` de bulunur) ya da proje adında veya talep sahibinde (firma / birim) geçen metin (büyük/küçük harf duyarsız) |
-| `personId` | Kişinin çalıştığı projeler ("Tüm kişiler" filtresi): sorumlusu olduğu, görev atandığı ya da açık konunun sorumlusu olduğu projeler (`ProjectPeople.WorksOn`; görev bitmiş, konu kapanmış olsa da) |
+| `personId` | Kişinin çalıştığı projeler ("Tüm kişiler" filtresi): atandığı, görev atandığı ya da açık konunun sorumlusu olduğu projeler (`ProjectPeople.WorksOn`; görev bitmiş, konu kapanmış olsa da) |
 | `parentProjectId` | Yalnızca bu projenin ek geliştirmeleri ("Ek Geliştirmeler" sekmesi) |
 | `acceptsAddOns` | `true`: yalnızca ek geliştirme açılabilecek projeler (formdaki "İlgili proje" listesi; karar D3-4) |
 | `page`, `pageSize` | Sayfalama |
@@ -111,9 +115,10 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "status": "Active",
   "statusCategory": "Started",                      // saklanmaz, durumdan (karar 17a)
   "workItems": { "total": 14, "completed": 5 },     // görevler; İptal Edildi ve Mükerrer sayılmaz
-  "owner": { "id": 1, "fullName": "Elif Yılmaz" },  // Sorumlu; atanmadıysa null
+  "type": "Feature",                                // Tür
+  "assignees": [{ "id": 1, "fullName": "Elif Yılmaz" }],  // Atananlar, ada göre; kimse yoksa []
   "level": 3,           // seviye belirlenmediyse null
-  "priority": "High",   // verilmediyse null (Faz 8'de değiştiren uç yok; Açık konular 4)
+  "priority": "High",   // Öncelik; yalnızca süreç iyileştirme önerisinde null
   "createdAt": "2026-09-01T09:00:00Z",             // talebin kaydedildiği an
   "dueDate": "2027-02-07"
 }
@@ -121,7 +126,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 // ProjectDto = ProjectListItemDto alanları +
 {
   "description": "Saha teknisyenlerinin iş emirlerini mobilde alması...",
-  "source": "External",                                // iç / dış talep
+  "source": "Internal",                                // iç / dış talep; formda yok, Seviye & Uygunluk okur
   "kind": "Request",                                   // Request ya da Improvement (karar 16)
   "customValues": { "bolge": "Ege" },                  // şirkete özel alanlar (Faz 7 · A6)
   "createdBy": { "id": 1, "fullName": "Elif Yılmaz" },      // Talebi kayda alan
@@ -139,23 +144,25 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 {
   "name": "Bayi Sipariş Portalı",
   "description": "Bayilerin sipariş vermesi ve durumunu takip etmesi.",
-  "source": "External",
+  "type": "Feature",
+  "priority": "Medium",
   "parentProjectId": null,               // ek geliştirmede ait olduğu proje
   "customValues": {},                     // şirketin kendi alanları (Talep Alanları)
   "templateId": 3,                        // yalnızca POST, isteğe bağlı: proje şablonu (Faz 8 · B7)
-  "ownerId": 1,               // Sorumlu, isteğe bağlı
+  "assigneeIds": [1, 4],      // Atananlar, isteğe bağlı; PUT'ta listenin tamamı
   "dueDate": "2027-03-01"     // isteğe bağlı
 }
 ```
 
 | Alan | Kural |
 | --- | --- |
-| `name` | Zorunlu, en fazla 200 karakter |
-| `description` | Zorunlu, en fazla 4000 karakter |
-| `source` | Zorunlu |
+| `name` | Başlık. Zorunlu, en fazla 200 karakter |
+| `description` | İsteğe bağlı (boşsa boş metin kaydedilir), en fazla 4000 karakter |
+| `type` | Zorunlu ("Tür zorunludur."); formda varsayılan Emin değilim |
+| `priority` | Zorunlu ("Öncelik zorunludur."); formda varsayılan Normal |
 | `parentProjectId` | İsteğe bağlı; doluysa kayıt ek geliştirmedir ve proje karar D3-4'e uymalı. PUT'ta mevcut değerle aynı gönderilir (D3-5) |
 | `templateId` | İsteğe bağlı, yalnızca POST'ta okunur; şirketin aktif şablonu olmalı (`errors.templateId`) |
-| `ownerId` | Sorumlu; isteğe bağlı. Şirketin aktif bir kullanıcısı olmalı, yetki aranmaz (400 "Seçilen kişi aktif bir kullanıcı değil.") |
+| `assigneeIds` | Atananlar; isteğe bağlı. Yeni eklenen her kişi şirketin aktif kullanıcısı olmalı, yetki aranmaz (400 `errors.assigneeIds`: "Seçilen kişi şirketin aktif bir kullanıcısı değil."). Önceden atanmış kişi sonradan pasife alınmışsa listede kalabilir |
 | `dueDate` | İsteğe bağlı |
 
 Metin alanlarının başındaki ve sonundaki boşluklar kırpılır; yalnızca boşluktan oluşan metin "girilmemiş" sayılır.
@@ -177,11 +184,11 @@ yine olmazsa 409 döner. Açık konulardan farkı: talep formu uzun olduğu içi
 | --- | --- | --- |
 | Proje bulunamadı | `404` | "Proje bulunamadı." |
 | Analiz yetkisi olmayan biri talep açmaya çalıştı | `403` | "Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin: Mert Kaya." |
-| Alanlar geçersiz | `400` | `errors.name`: "Proje adı zorunludur." |
+| Alanlar geçersiz | `400` | `errors.name`: "Başlık zorunludur." |
 | Seçilen şablon yok ya da pasif | `400` | `errors.templateId`: "Seçilen proje şablonu bulunamadı ya da pasif." |
 | Ek geliştirme açılamayacak proje | `400` | "Ek geliştirme yalnızca kabul edilmiş (Planlandı, Devam Ediyor) ya da tamamlanmış bir projeye açılabilir." |
 | Ek geliştirmenin projesi değişti / türü çevrildi | `400` | "Ek geliştirmenin ait olduğu proje değiştirilemez." |
-| Seçilen kişi uygun değil | `400` | "Seçilen kişinin «Analiz» yetkisi yok." |
+| Atanan kişi aktif değil | `400` | `errors.assigneeIds`: "Seçilen kişi şirketin aktif bir kullanıcısı değil." |
 | Proje kayıt almıyor (güncelleme) | `409` | "Proje bu durumda kayıt almıyor; kayıt eklenemez veya değiştirilemez." |
 | Aynı anda kaydedildi / numara çakıştı | `409` | "Proje bu arada değiştirildi. Sayfayı yenileyin." |
 
@@ -191,7 +198,8 @@ yine olmazsa 409 döner. Açık konulardan farkı: talep formu uzun olduğu içi
 
 | Olay | Kime | Mesaj örneği |
 | --- | --- | --- |
-| Projenin sorumlusu oldu (yeni talep ya da değişiklik) | Sorumlu (işlemi yapan kendisi değilse) | "19 · Bayi Sipariş Portalı projesinin sorumlusu oldunuz." |
+| Talebe atandı (yeni talep ya da değişiklik) | Yeni atananlar (işlemi yapan kendisi değilse) | "19 · Bayi Sipariş Portalı talebi size atandı." |
+| Proje durumu değişti, risk yüksek oldu | Projenin atananları | (durum ve risk modüllerinin mesajları) |
 
 ## Proje özeti (Faz 5 · F1)
 
@@ -242,7 +250,7 @@ Ekran: `features/projects/project-summary`.
 | Ekran | Yer | Not |
 | --- | --- | --- |
 | Proje listesi | `features/projects/project-list` | Filtreler, arama, sayfalama |
-| Talep formu (yeni / düzenle) | `features/projects/project-form` | Ad, açıklama, kaynak, sorumlu, bitiş tarihi ve "Ek bilgiler" (şirketin alanları); doğrulama hataları alan altında. Yeni projede şirketin aktif şablonu varsa "Proje şablonu" seçimi |
+| Talep formu (yeni / düzenle) | `features/projects/project-form` | Başlık, açıklama, tür, öncelik, atananlar, bitiş tarihi ve "Ek bilgiler" (şirketin alanları); doğrulama hataları alan altında. Yeni projede şirketin aktif şablonu varsa "Proje şablonu" seçimi |
 | Proje detayı | `features/projects/project-detail` | Üstte özet, altta sekmeler. Ek geliştirmede ait olduğu proje üstte bağlantı olarak görünür |
 
 **Proje detayı sekmeleri:** her sekme `projectId` alan ayrı bir bileşendir; sahibi kendi modülünü yazar.
@@ -285,11 +293,13 @@ Konu: Depo stok takip ekranı
 
 // RequestDraftDto (alanların hepsi boş olabilir; boş alan "e-postada yok" demektir)
 {
-  "name": "Depo stok takip ekranı",               // en fazla 200
+  "name": "Depo stok takip ekranı",               // başlık, en fazla 200
   // en fazla 4000; ek bilgiler ayrı paragrafta, gönderen en sonda ("Talep eden: Ad Soyad (Firma)")
   "description": "Depodaki ürünlerin anlık stok durumunun izlenmesi isteniyor...
 
 Talep eden: Ayşe Kaya (Örnek Lojistik A.Ş.)",
+  "type": "Feature",                               // Bug, Discussion, Feature; emin değilse null
+  "priority": null,                                // yalnızca e-postada aciliyet yazıyorsa
   "dueDate": "2026-12-31",                         // istenen bitiş; yoksa null
   "warnings": ["Talep eden firma e-postada açıkça yazmıyor; imzadaki alan adından tahmin edildi."],
   "modelName": "gemini-2.5-flash"
@@ -300,7 +310,7 @@ Talep eden: Ayşe Kaya (Örnek Lojistik A.Ş.)",
 | --- | --- |
 | Uydurma yok | Model yalnızca e-postada geçen bilgiyi yazar; geçmeyen alan `null` |
 | Sınırı aşan alan | Formun sınırını aşan metin `null` gelir; gerisi kullanılır |
-| Formda kalan | Kaynak (iç / dış), ek geliştirme seçimi, şirketin alanları, sorumlu: kişi seçer |
+| Formda kalan | Atananlar, ek geliştirme seçimi, şirketin alanları: kişi seçer |
 
 **Ekran:** yeni talep formunun üstünde katlanır bir "E-postadan doldur" kutusu (yalnızca yeni talepte ve servis açıkken).
 "Yapay zekâ ile doldur" yalnızca kişinin henüz doldurmadığı alanları doldurur; uyarılar kutunun altında görünür.
@@ -312,5 +322,4 @@ Talep eden: Ayşe Kaya (Örnek Lojistik A.Ş.)",
    ayar olarak eklenir.
 2. ~~**Talep türü (`requestType`)**~~: 7 Aralık 2026'da kalktı; ek geliştirmenin işareti `parentProjectId`'dir.
 3. **Ek geliştirme numarası** (`14 / EG-01`): akış görselinde biçim yazmıyor; analistlere teyit ettirilecek (phase-4-plan.md → Açık konular 4).
-4. **Öncelik (`priority`)**: Eskiden akış veriyordu; Faz 8'den beri değiştiren bir uç yok. Talep formuna mı eklenecek,
-   kalkacak mı, ekip karar verecek.
+4. ~~**Öncelik (`priority`)**~~: 8 Aralık 2026'da talep formuna eklendi.

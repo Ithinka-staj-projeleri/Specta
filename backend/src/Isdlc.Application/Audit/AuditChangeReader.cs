@@ -10,8 +10,9 @@ namespace Isdlc.Application.Audit;
 public static class AuditChangeReader
 {
     /// <summary>
-    /// Fields that point to another record; their ids are turned into names or codes. BusinessAnalystId and
-    /// ProjectManagerId are the project's two people before OwnerId took their place; old log rows still have them.
+    /// Fields that point to another record; their ids are turned into names or codes. BusinessAnalystId,
+    /// ProjectManagerId and later OwnerId were the project's people before its assignees (ProjectAssignee.UserId);
+    /// old log rows still have them.
     /// </summary>
     public static readonly IReadOnlySet<string> UserFields = new HashSet<string>
     {

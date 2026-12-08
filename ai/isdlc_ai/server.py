@@ -179,6 +179,8 @@ class RequestDraftResponse(CamelModel):
     # Every field is null when the e-mail does not say it.
     name: str | None
     description: str | None  # ends with "Talep eden: …" when the e-mail says who sent it
+    type: str | None  # Bug, Discussion or Feature
+    priority: str | None  # Low, Medium, High or Urgent
     due_date: date | None
     warnings: list[str]
     run: RunDto
@@ -422,6 +424,8 @@ def create_app(
         return RequestDraftResponse(
             name=draft.name,
             description=draft.description,
+            type=draft.type,
+            priority=draft.priority,
             due_date=draft.due_date,
             warnings=draft.warnings,
             run=_run_dto(result.run),

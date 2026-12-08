@@ -179,7 +179,9 @@ public class HttpAgentClient(
             body.DueDate,
             body.Warnings ?? [],
             body.Run?.ModelName ?? string.Empty,
-            UsageOf(body.Usage));
+            UsageOf(body.Usage),
+            body.Type,
+            body.Priority);
     }
 
     public async Task<TemplateAgentDraft> DraftTemplateAsync(TemplateAgentRequest request, CancellationToken cancellationToken)
@@ -362,6 +364,8 @@ public class HttpAgentClient(
     private record RequestServiceResponse(
         string? Name,
         string? Description,
+        string? Type,
+        string? Priority,
         DateOnly? DueDate,
         List<string>? Warnings,
         ServiceRun? Run,

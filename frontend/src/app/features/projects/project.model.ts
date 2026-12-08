@@ -8,7 +8,9 @@ import { CustomValue } from './custom-fields/custom-field';
 /** Shared with other modules (shared/models/project-status). */
 export type { ProjectStatus, ProjectStatusCategory } from '../../shared/models/project-status';
 export type RequestSource = 'Internal' | 'External' | 'Affiliated';
-export type ProjectPriority = 'Low' | 'Medium' | 'High';
+export type ProjectPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
+/** Tür: what the request is about. */
+export type RequestType = 'Unsure' | 'Bug' | 'Discussion' | 'Feature';
 
 /** Talep / proje or süreç iyileştirme önerisi (Faz 8, karar 16). An add-on is a Request with a parent project. */
 export type ProjectKind = 'Request' | 'Improvement';
@@ -30,8 +32,9 @@ export interface ProjectListItem {
   status: ProjectStatus;
   statusCategory: ProjectStatusCategory;
   workItems: WorkItemProgress;
-  /** Sorumlu: the one person who answers for the project. */
-  owner: UserSummary | null;
+  type: RequestType;
+  /** Atananlar, by name; empty when nobody is assigned. */
+  assignees: UserSummary[];
   level: number | null;
   priority: ProjectPriority | null;
   /** When the request was recorded; UTC date and time, e.g. "2026-11-05T09:00:00Z". */
@@ -50,7 +53,7 @@ export interface ParentProject {
 export interface Project extends Omit<ProjectListItem, 'workItems'> {
   kind: ProjectKind;
   description: string;
-  /** İç / dış talep; kept for Seviye & Uygunluk (customer fit is for external requests). */
+  /** İç / dış talep; no longer on the form, kept for Seviye & Uygunluk (customer fit is for external requests). */
   source: RequestSource;
   /** Talebi kayda alan. */
   createdBy: UserSummary;
@@ -61,18 +64,21 @@ export interface Project extends Omit<ProjectListItem, 'workItems'> {
 
 /**
  * What the request form sends (POST /api/v1/projects, later also PUT). The same for every company; anything else is
- * the company's own fields. Status, priority and level are not here: the status endpoints and Assessment own them.
+ * the company's own fields. Status and level are not here: the status endpoints and Assessment own them.
  */
 export interface ProjectInput {
+  /** Başlık. */
   name: string;
+  /** Optional; empty text when not given. */
   description: string;
-  source: RequestSource;
+  type: RequestType;
+  priority: ProjectPriority;
   /** Ek geliştirme: the project it belongs to; null for a new project. Never changes. */
   parentProjectId: number | null;
   /** New project only: the project template it starts from (Faz 8 · B7); its milestones and work items are added. */
   templateId?: number | null;
-  /** Sorumlu; any active user of the company. */
-  ownerId: number | null;
+  /** Atananlar: any active users of the company; the whole list on an update. */
+  assigneeIds: number[];
   dueDate: string | null;
   /** The company's active fields by key; empty values are left out. Inactive fields keep their saved value. */
   customValues: Record<string, CustomValue>;
@@ -82,7 +88,7 @@ export interface ProjectInput {
 export interface ProjectFilter {
   status?: ProjectStatus[];
   search?: string;
-  /** Projects this person works on: owner, work item assignee or open issue owner. */
+  /** Projects this person works on: assigned to them, work item assignee or open issue owner. */
   personId?: number;
   /** Only the add-ons of this project. */
   parentProjectId?: number;

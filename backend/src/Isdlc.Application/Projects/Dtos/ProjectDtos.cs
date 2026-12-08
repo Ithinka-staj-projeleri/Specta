@@ -19,7 +19,8 @@ public record ProjectListItemDto(
     ParentProjectDto? ParentProject, // only for an add-on
     ProjectStatus Status,
     WorkItemProgressDto WorkItems,
-    UserSummaryDto? Owner, // Sorumlu
+    RequestType Type,
+    IReadOnlyList<UserSummaryDto> Assignees, // Atananlar, by name
     int? Level,
     ProjectPriority? Priority,
     DateTime CreatedAt,
@@ -41,7 +42,7 @@ public record ProjectFilter
     public string? Search { get; init; }
 
     /// <summary>
-    /// The projects the person works on: their owner, or with a work item or an open issue of theirs (ProjectPeople.WorksOn).
+    /// The projects the person works on: assigned to them, or with a work item or an open issue of theirs (ProjectPeople.WorksOn).
     /// </summary>
     public int? PersonId { get; init; }
 
@@ -62,10 +63,11 @@ public record ProjectDto(
     string Name,
     string Description,
     ParentProjectDto? ParentProject, // only for an add-on
-    RequestSource Source,
+    RequestType Type,
+    RequestSource Source, // no longer on the form; read by Seviye & Uygunluk
     ProjectKind Kind,
     ProjectStatus Status,
-    UserSummaryDto? Owner, // Sorumlu
+    IReadOnlyList<UserSummaryDto> Assignees, // Atananlar, by name
     int? Level,
     ProjectPriority? Priority,
     DateOnly? DueDate,
@@ -80,22 +82,26 @@ public record ProjectDto(
 
 /// <summary>
 /// POST /api/v1/projects — a new request always starts UnderReview (Değerlendirmede). The form is the same for every company:
-/// name, description, owner and due date; anything else is the company's own fields (CustomValues).
-/// Status, priority and level are not here: the status endpoints and Assessment own them.
+/// title, description, type, assignees, priority and due date; anything else is the company's own fields (CustomValues).
+/// Status and level are not here: the status endpoints and Assessment own them.
 /// </summary>
 public record CreateProjectDto
 {
-    [Required(ErrorMessage = "Proje adı zorunludur.")]
-    [MaxLength(200, ErrorMessage = "Proje adı en fazla 200 karakter olabilir.")]
+    /// <summary>Başlık: the only required text.</summary>
+    [Required(ErrorMessage = "Başlık zorunludur.")]
+    [MaxLength(200, ErrorMessage = "Başlık en fazla 200 karakter olabilir.")]
     public string? Name { get; init; }
 
-    [Required(ErrorMessage = "Açıklama zorunludur.")]
+    /// <summary>Optional; saved empty when not given.</summary>
     [MaxLength(4000, ErrorMessage = "Açıklama en fazla 4000 karakter olabilir.")]
     public string? Description { get; init; }
 
     // Enums are nullable so a missing value is an error instead of silently becoming the first value.
-    [Required(ErrorMessage = "Talep kaynağı zorunludur.")]
-    public RequestSource? Source { get; init; }
+    [Required(ErrorMessage = "Tür zorunludur.")]
+    public RequestType? Type { get; init; }
+
+    [Required(ErrorMessage = "Öncelik zorunludur.")]
+    public ProjectPriority? Priority { get; init; }
 
     /// <summary>
     /// Ek geliştirme: the project the request belongs to; empty for a new project.
@@ -109,8 +115,11 @@ public record CreateProjectDto
     /// </summary>
     public int? TemplateId { get; init; }
 
-    /// <summary>Sorumlu; optional, any active user of the company.</summary>
-    public int? OwnerId { get; init; }
+    /// <summary>
+    /// Atananlar: none or more active users of the company; an update sends the whole list. Someone already assigned may
+    /// stay after they are made inactive.
+    /// </summary>
+    public List<int>? AssigneeIds { get; init; }
 
     public DateOnly? DueDate { get; init; }
 
@@ -123,6 +132,6 @@ public record CreateProjectDto
 
 /// <summary>
 /// PUT /api/v1/projects/{projectId} — the same fields and rules as a new request.
-/// Proje No, status, priority and level never change here.
+/// Proje No, status and level never change here.
 /// </summary>
 public record UpdateProjectDto : CreateProjectDto;

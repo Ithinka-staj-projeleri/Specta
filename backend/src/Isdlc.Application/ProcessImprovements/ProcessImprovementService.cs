@@ -52,9 +52,11 @@ public class ProcessImprovementService(
                 WorkItems = new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && !CanceledItems.Contains(w.Status)),
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && w.Status == WorkItemStatus.Done)),
-                Owner = x.Project.Owner == null
-                    ? null
-                    : new UserSummaryDto(x.Project.Owner.Id, x.Project.Owner.FullName),
+                // Yürüten: the proposal's one assignee.
+                Owner = x.Project.Assignees
+                    .OrderBy(a => a.User.FullName)
+                    .Select(a => new UserSummaryDto(a.User.Id, a.User.FullName))
+                    .FirstOrDefault(),
                 x.Project.CreatedAt,
             })
             .ToListAsync(cancellationToken);
@@ -87,9 +89,11 @@ public class ProcessImprovementService(
                 WorkItems = new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && !CanceledItems.Contains(w.Status)),
                     dbContext.WorkItems.Count(w => w.ProjectId == x.ProjectId && w.Status == WorkItemStatus.Done)),
-                Owner = x.Project.Owner == null
-                    ? null
-                    : new UserSummaryDto(x.Project.Owner.Id, x.Project.Owner.FullName),
+                // Yürüten: the proposal's one assignee.
+                Owner = x.Project.Assignees
+                    .OrderBy(a => a.User.FullName)
+                    .Select(a => new UserSummaryDto(a.User.Id, a.User.FullName))
+                    .FirstOrDefault(),
                 CreatedBy = dbContext.Users
                     .Where(u => u.Id == x.Project.CreatedById)
                     .Select(u => new UserSummaryDto(u.Id, u.FullName))
@@ -138,12 +142,12 @@ public class ProcessImprovementService(
         };
 
         var proposal = new ProcessImprovement { Project = project };
-        ApplyProposal(proposal, request);
+        var assigned = await ApplyProposalAsync(proposal, request, cancellationToken);
         dbContext.Projects.Add(project);
         dbContext.ProcessImprovements.Add(proposal);
 
         await SaveWithNewCodeAsync(project, cancellationToken);
-        await NotifyOwnerAsync(project, previousOwnerId: null, cancellationToken);
+        await NotifyOwnerAsync(project, assigned, cancellationToken);
 
         return await GetAsync(project.Id, cancellationToken);
     }
@@ -154,12 +158,11 @@ public class ProcessImprovementService(
         var proposal = await LoadWritableAsync(id, cancellationToken);
         await CheckOwnerAsync(request.OwnerUserId!.Value, cancellationToken);
 
-        var previousOwnerId = proposal.Project.OwnerId;
-        ApplyProposal(proposal, request);
+        var assigned = await ApplyProposalAsync(proposal, request, cancellationToken);
 
         // A save at the same moment as another change to the record fails on RowVersion and returns 409.
         await dbContext.SaveChangesAsync(cancellationToken);
-        await NotifyOwnerAsync(proposal.Project, previousOwnerId, cancellationToken);
+        await NotifyOwnerAsync(proposal.Project, assigned, cancellationToken);
 
         return await GetAsync(id, cancellationToken);
     }
@@ -208,7 +211,7 @@ public class ProcessImprovementService(
     private async Task<ProcessImprovement> LoadWritableAsync(int id, CancellationToken cancellationToken)
     {
         var proposal = await Proposals()
-            .Include(x => x.Project)
+            .Include(x => x.Project).ThenInclude(p => p.Assignees)
             .SingleOrDefaultAsync(x => x.ProjectId == id, cancellationToken)
             ?? throw new NotFoundException(NotFoundMessage);
 
@@ -239,16 +242,22 @@ public class ProcessImprovementService(
         }
     }
 
-    /// <summary>Section 1; required values are guaranteed by the DTO's attributes.</summary>
-    private static void ApplyProposal(ProcessImprovement proposal, UpdateImprovementDto request)
+    /// <summary>
+    /// Section 1; required values are guaranteed by the DTO's attributes. Yürüten is kept as the project's one assignee;
+    /// returns them when they are new.
+    /// </summary>
+    private async Task<IReadOnlyList<int>> ApplyProposalAsync(
+        ProcessImprovement proposal, UpdateImprovementDto request, CancellationToken cancellationToken)
     {
         proposal.Project.Name = request.Title!.Trim();
         proposal.Project.Description = request.Problem!.Trim();
-        proposal.Project.OwnerId = request.OwnerUserId!.Value;
+        var assigned = await ProjectPeople.SetAssigneesAsync(
+            dbContext, proposal.Project, [request.OwnerUserId!.Value], "ownerUserId", cancellationToken);
         proposal.Source = request.Source!.Value;
         proposal.AffectedProcess = request.AffectedProcess!.Trim();
         proposal.ProposedSolution = OpenIssueRules.Clean(request.ProposedSolution);
         proposal.SuggestedBy = request.SuggestedBy!.Trim();
+        return assigned;
     }
 
     /// <summary>
@@ -286,14 +295,14 @@ public class ProcessImprovementService(
     }
 
     /// <summary>Tells the new owner (not when they made the change themselves; the service skips that).</summary>
-    private Task NotifyOwnerAsync(Project project, int? previousOwnerId, CancellationToken cancellationToken)
+    private Task NotifyOwnerAsync(Project project, IReadOnlyList<int> assigned, CancellationToken cancellationToken)
     {
-        if (project.OwnerId is not { } ownerId || ownerId == previousOwnerId)
+        if (assigned.Count == 0)
         {
             return Task.CompletedTask;
         }
 
         return notifications.NotifyUsersAsync(
-            [ownerId], project.Id, $"{project.Code} süreç iyileştirme önerisi size atandı: {project.Name}", cancellationToken);
+            assigned, project.Id, $"{project.Code} süreç iyileştirme önerisi size atandı: {project.Name}", cancellationToken);
     }
 }

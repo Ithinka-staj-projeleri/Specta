@@ -1,5 +1,4 @@
 using Isdlc.Domain.Common;
-using Isdlc.Domain.Identity;
 
 namespace Isdlc.Domain.Projects;
 
@@ -22,17 +21,20 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
 
+    /// <summary>Tür: what the request is about (Emin değilim, Hata, Tartışma, Özellik).</summary>
+    public RequestType Type { get; set; } = RequestType.Unsure;
+
     /// <summary>
-    /// İç / dış talep. Kept for now only for Seviye &amp; Uygunluk and the question bank (customer fit is for external requests).
+    /// İç / dış talep. No longer on the request form (new requests are Internal); kept for now only for Seviye &amp;
+    /// Uygunluk and the question bank (customer fit is for external requests).
     /// </summary>
     public RequestSource Source { get; set; }
 
     /// <summary>
-    /// Sorumlu: the one person who answers for the project (like Linear's lead), any active user of the company. People
-    /// have no titles; who works on a project follows from its work items and open issues (ProjectPeople.WorksOn).
+    /// Atananlar: the people the request is assigned to, none or more. People have no titles; who else works on a project
+    /// follows from its work items and open issues (ProjectPeople.WorksOn).
     /// </summary>
-    public int? OwnerId { get; set; }
-    public User? Owner { get; set; }
+    public List<ProjectAssignee> Assignees { get; set; } = [];
 
     /// <summary>1–3. Empty until the level is assessed.</summary>
     public int? Level { get; set; }
@@ -40,7 +42,7 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
     /// <summary>Research time in days (1–30), applied together with the level from the level form. Empty until applied.</summary>
     public int? ResearchDays { get; set; }
 
-    /// <summary>Set when the project is accepted.</summary>
+    /// <summary>Öncelik, asked on the request form. Empty only for improvement proposals (they compute their own).</summary>
     public ProjectPriority? Priority { get; set; }
 
     public ProjectStatus Status { get; set; } = ProjectStatus.UnderReview;

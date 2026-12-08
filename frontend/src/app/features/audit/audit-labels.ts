@@ -2,7 +2,7 @@ import { PROJECT_STATUS_LABELS } from '../../shared/models/project-status';
 import { MEETING_TYPE_LABELS } from '../meetings/models/meeting';
 import { OPEN_ISSUE_STATUS_LABELS, OPEN_ISSUE_TYPE_LABELS } from '../open-issues/models/open-issue';
 import {
-    PROJECT_PRIORITY_LABELS, REQUEST_SOURCE_LABELS,
+    PROJECT_PRIORITY_LABELS, REQUEST_SOURCE_LABELS, REQUEST_TYPE_LABELS,
 } from '../projects/project-labels';
 import {
     REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS, REQUIREMENT_TYPE_LABELS,
@@ -45,6 +45,8 @@ const OTHER_ENTITY_LABELS: Record<string, string> = {
     RequestDecision: 'Talep ret / erteleme formu',
     // A work item's link rows (Faz 8); the work item's panel words them itself.
     WorkItemAssignee: 'Görev sorumlusu',
+    // The project's people (Atananlar).
+    ProjectAssignee: 'Atanan kişi',
     WorkItemLabel: 'Görev etiketi',
     WorkItemDependency: 'Bekleme bağlantısı',
     Attachment: 'Görev belgesi',
@@ -52,6 +54,7 @@ const OTHER_ENTITY_LABELS: Record<string, string> = {
 
 const OTHER_FIELD_LABELS: Record<string, Record<string, string>> = {
     WorkItemAssignee: { WorkItemId: 'Görev', UserId: 'Sorumlu' },
+    ProjectAssignee: { UserId: 'Atanan' },
     WorkItemLabel: { WorkItemId: 'Görev', LabelId: 'Etiket' },
     WorkItemDependency: { WorkItemId: 'Bekleyen görev', WaitsForId: 'Beklenen görev' },
     Attachment: {
@@ -106,8 +109,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
 const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
     Project: {
         Code: 'Proje No',
-        Name: 'Proje adı',
+        Name: 'Başlık',
         Description: 'Açıklama',
+        Type: 'Tür',
         Source: 'Talep kaynağı',
         RequestChannel: 'Talep kanalı',
         RequestType: 'Talep türü',
@@ -120,8 +124,8 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
         // Removed in Faz 8 (karar 15e); kept so the history of older projects still reads in Turkish.
         RequiresNda: 'Gizlilik sözleşmesi (NDA)',
         CustomValues: 'Şirkete özel bilgiler',
+        // The project's people before Atananlar (ProjectAssignee) took their place; older history still has them.
         OwnerId: 'Sorumlu',
-        // The project's two people before Sorumlu took their place; older history still has them.
         BusinessAnalystId: 'Sorumlu',
         ProjectManagerId: 'Sorumlu',
         Level: 'Seviye',
@@ -227,6 +231,7 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
 const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string, string>>>> = {
     Project: {
         Source: REQUEST_SOURCE_LABELS,
+        Type: REQUEST_TYPE_LABELS,
         // Fields removed from the request form (SimplifyRequestForm); their old changes stay in the history.
         RequestChannel: {
             Email: 'E-posta', Phone: 'Telefon', Meeting: 'Toplantı', Other: 'Diğer', Written: 'Yazılı', Verbal: 'Sözlü',

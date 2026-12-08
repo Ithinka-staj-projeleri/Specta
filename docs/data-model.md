@@ -16,7 +16,7 @@ Faz 8 ile akış tabloları (`ProcessFlow`, `ProcessStage`, `ProcessStep`, `Proc
 Tenant       1 ──── * (her tablo)         (Faz 6: TenantId; Tenants tablosunun kendisi hariç)
 Tenant       1 ──── * User                (Platform Yöneticisinde TenantId boş)
 User         1 ──── * UserPermission      (Faz 7 · A2: kullanıcının yetkileri)
-User         1 ──── * Project             (OwnerId)
+Project      1 ──── * ProjectAssignee     (Atananlar; UserId → User)
 Project      1 ──── * Project             (ParentProjectId: ek geliştirme)
 Project      1 ──── * RequestDecision     (Talep Ret / Erteleme Formu)
 Project      1 ──── * Milestone           (Faz 8: aşama)
@@ -97,19 +97,24 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | --- | --- | --- |
 | `Id` | int | |
 | `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Süreç iyileştirmede `SI-001`, ek geliştirmede `14 / EG-01` |
-| `Name` | string | |
-| `Description` | string | En fazla 4000 |
-| `Source` | `RequestSource` | İç / dış talep; yalnızca Seviye & Uygunluk ve soru bankası kullanır |
-| `OwnerId` | int? (FK → User) | Sorumlu: projeden hesap veren tek kişi; şirketin herhangi bir aktif kullanıcısı. Eski `BusinessAnalystId` ve `ProjectManagerId` bu alanda birleşti (`ReplaceProjectPeopleWithOwner`) |
+| `Name` | string | Başlık |
+| `Description` | string | En fazla 4000; formda isteğe bağlı (boşsa boş metin) |
+| `Type` | `RequestType` | Tür: `Unsure` (Emin değilim), `Bug` (Hata), `Discussion` (Tartışma), `Feature` (Özellik) |
+| `Source` | `RequestSource` | İç / dış talep; formda yok (yeni talep `Internal`), yalnızca Seviye & Uygunluk ve soru bankası kullanır |
 | `Level` | int? | 1–3; seviye belirlenene kadar boş. Yalnızca `Assessment` değiştirir ("Seviyeyi uygula") |
 | `ResearchDays` | int? | Faz 4 · B2. Araştırma süresi, gün (1–30); seviye formunun 2. bölümünden, seviyeyle birlikte uygulanır. Yalnızca `Assessment` değiştirir |
-| `Priority` | `ProjectPriority`? | |
+| `Priority` | `ProjectPriority`? | Öncelik: `Low` (Düşük), `Medium` (Normal), `High` (Yüksek), `Urgent` (Acil). Talep formunda sorulur; yalnızca süreç iyileştirme önerisinde boş |
 | `Status` | `ProjectStatus` | Faz 8: yeni kayıt `UnderReview`; elle değiştirilir, kuralları `ProjectStatusRules` ([work-items.md](work-items.md) → 3.4) |
 | `Kind` | `ProjectKind` | Faz 8 (karar 16). `Request` (talep / proje, ek geliştirme dahil) ya da `Improvement` (süreç iyileştirme önerisi); açılırken verilir, sonra değişmez |
 | `ParentProjectId` | int? (FK → Project) | Faz 4 (D3). Ek geliştirmenin ait olduğu yeni yazılım projesi; diğer kayıtlarda boş. Doluysa `Code`'u `14 / EG-01` biçimindedir. Sonra değişmez |
 | `DueDate` | DateOnly? | |
 | `CustomValues` | string? (JSON) | Faz 7 · A6. Şirkete özel alanların değerleri, alan anahtarına göre: `{"butce-onayli":true}`. Değer yoksa boş; pasif alanın değeri saklı kalır. Denetim kaydına tek alan olarak yazılır (bkz. `CustomField`) |
 | `RowVersion` | byte[] | EF Core eşzamanlılık belirteci (SQL Server `rowversion`): aynı anda kaydedilen değişikliğin ikincisi 409 alır |
+
+**`ProjectAssignee`** (Atananlar, 8 Aralık 2026): `Id`, `ProjectId`, `UserId`; `(ProjectId, UserId)` benzersiz. Projenin sıfır ya
+da daha fazla atananı; şirketin aktif kullanıcısı, yetki aranmaz. Kişi çıkarılınca satır silinir, denetim kaydı ikisini de tutar.
+Eski tek sorumlu `OwnerId` (`ReplaceProjectPeopleWithOwner`'da iş analisti ve proje yöneticisinin yerine gelmişti)
+`ReplaceProjectOwnerWithAssignees` ile projenin tek atananı oldu.
 | + `AuditableEntity` alanları | | |
 
 Faz 8 · B8'de kalkan alanlar: `ProcessFlowId`, `CurrentStepId`, `RequiresOffer` (karar 14, 15d) ve `RequiresNda` (15e).
@@ -447,7 +452,7 @@ QuestionAnswer * ──── 0..1 QuestionOption
 ## Süreç iyileştirme (Faz 4 · E5, taslak)
 
 Öneri, türü `Improvement` olan bir `Project` kaydıdır (Faz 8, karar 15f): kod `SI-001`, başlık `Name`, sorunun tanımı
-`Description`, yürüten `OwnerId`. Öneriye özgü alanlar 1'e 1 bağlı `ProcessImprovement` tablosundadır.
+`Description`, yürüten projenin tek atananı (`ProjectAssignee`). Öneriye özgü alanlar 1'e 1 bağlı `ProcessImprovement` tablosundadır.
 Sözleşme: [process-improvement-api.md](process-improvement-api.md).
 
 ### `ProcessImprovement` — öneri bilgileri

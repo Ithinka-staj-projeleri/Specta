@@ -5,7 +5,7 @@ import { map } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES } from '../project-labels';
+import { PROJECT_STATUS_LABELS, PROJECT_STATUS_TONES, assigneeNames } from '../project-labels';
 import { ProjectService } from '../project.service';
 
 /**
@@ -30,6 +30,7 @@ export class AddOnListComponent {
 
   readonly statusLabels = PROJECT_STATUS_LABELS;
   readonly statusTones = PROJECT_STATUS_TONES;
+  readonly names = assigneeNames;
 
   readonly addOns = rxResource({
     params: () => this.projectId(),
