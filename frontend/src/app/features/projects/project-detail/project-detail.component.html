@@ -60,10 +60,6 @@
       @case ('add-ons') {
         <app-add-on-list [projectId]="p.id" [acceptsAddOns]="acceptsAddOns()" />
       }
-      @case ('assessment') {
-        <!-- After the level is applied, reload so "Genel Bilgiler" shows the new level. -->
-        <app-project-assessment [projectId]="p.id" [readOnly]="readOnly()" (levelChanged)="project.reload()" />
-      }
       @case ('requirements') {
         <app-requirement-list [projectId]="p.id" [readOnly]="readOnly()" [openId]="recordId()" (recordClosed)="clearRecordId()" />
       }
@@ -119,8 +115,6 @@
         <div class="card">
           <h3>Proje Bilgileri</h3>
           <dl>
-            <dt>Seviye</dt>
-            <dd>{{ p.level ?? 'Belirlenmedi' }}</dd>
             <dt>Öncelik</dt>
             <dd>{{ p.priority ? priorityLabels[p.priority] : 'Belirlenmedi' }}</dd>
             <dt>Sorumlu</dt>

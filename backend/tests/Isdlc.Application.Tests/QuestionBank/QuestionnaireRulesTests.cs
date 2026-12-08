@@ -10,10 +10,10 @@ namespace Isdlc.Application.Tests.QuestionBank;
 public class QuestionnaireRulesTests
 {
     // The risk analysis form's shared options: two scored, one asking for a note.
-    private static readonly QuestionOptionDto RiskPresent = new(1, "risk-present", "Risk Var", null, OptionMeaning.Negative, true, true);
-    private static readonly QuestionOptionDto Uncertain = new(2, "uncertain", "Belirsiz", null, OptionMeaning.Open, true, false);
-    private static readonly QuestionOptionDto NoRisk = new(3, "no-risk", "Risk Yok", null, OptionMeaning.Complete, false, false);
-    private static readonly QuestionOptionDto NotApplicable = new(4, "na", "Uygulanabilir Değil", null, OptionMeaning.NotApplicable, false, false);
+    private static readonly QuestionOptionDto RiskPresent = new(1, "risk-present", "Risk Var", OptionMeaning.Negative, true, true);
+    private static readonly QuestionOptionDto Uncertain = new(2, "uncertain", "Belirsiz", OptionMeaning.Open, true, false);
+    private static readonly QuestionOptionDto NoRisk = new(3, "no-risk", "Risk Yok", OptionMeaning.Complete, false, false);
+    private static readonly QuestionOptionDto NotApplicable = new(4, "na", "Uygulanabilir Değil", OptionMeaning.NotApplicable, false, false);
     private static readonly IReadOnlyList<QuestionOptionDto> RiskOptions = [RiskPresent, Uncertain, NoRisk, NotApplicable];
 
     private static QuestionDto QuestionWith(int id, QuestionRequirement? requirement = QuestionRequirement.Required) =>
@@ -154,18 +154,5 @@ public class QuestionnaireRulesTests
         Assert.Equal(1, summary.MissingNote);
         Assert.Equal(5, summary.Answered);
         Assert.True(summary.IsComplete);
-    }
-
-    [Fact]
-    public void Summarize_LevelOptionsWithoutMeaning_AreAnsweredButNotInMeanings()
-    {
-        var levelOption = new QuestionOptionDto(10, "x/1", "Tek iş senaryosu", 1, null, false, false);
-        var question = QuestionWith(1, requirement: null) with { Options = [levelOption] };
-
-        var summary = QuestionnaireRules.Summarize([Item(question, levelOption.Id)]);
-
-        Assert.Equal(1, summary.Answered);
-        Assert.True(summary.IsComplete);
-        Assert.Equal(new OptionMeaningCountsDto(0, 0, 0, 0, 0), summary.ByMeaning);
     }
 }

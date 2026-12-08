@@ -1,5 +1,4 @@
 using Isdlc.Application.Agents;
-using Isdlc.Application.Assessment;
 using Isdlc.Application.Dashboard;
 using Isdlc.Application.Audit;
 using Isdlc.Application.Identity;
@@ -43,7 +42,6 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IUserProfileService, UserProfileService>();
         services.AddScoped<IRiskService, RiskService>();
-        services.AddScoped<IAssessmentService, AssessmentService>();
         services.AddScoped<IQuestionBankService, QuestionBankService>();
         services.AddScoped<IQuestionSetEditService, QuestionSetEditService>();
         services.AddScoped<IQuestionnaireService, QuestionnaireService>();

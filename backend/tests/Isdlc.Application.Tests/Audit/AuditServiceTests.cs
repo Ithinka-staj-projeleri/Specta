@@ -168,7 +168,7 @@ public class AuditServiceTests(DatabaseFixture database)
             db.Questionnaires.Add(new Questionnaire
             {
                 ProjectId = projectId,
-                QuestionSetId = await db.QuestionSets.Where(s => s.Code == "level").Select(s => s.Id).SingleAsync(),
+                QuestionSetId = await db.QuestionSets.Where(s => s.Code == "request-analysis").Select(s => s.Id).SingleAsync(),
                 Subcategory = RequestSource.Internal,
                 Participants = "Elif Yılmaz",
             });

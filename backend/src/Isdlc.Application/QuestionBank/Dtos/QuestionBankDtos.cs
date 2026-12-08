@@ -8,14 +8,12 @@ namespace Isdlc.Application.QuestionBank.Dtos;
 // Contract: docs/question-bank-api.md → DTO'lar
 
 /// <summary>One of the company's forms.</summary>
-public record QuestionSetDto(string Code, string Name, string SourceDocument, string Version, AnswerMode AnswerMode);
+public record QuestionSetDto(string Code, string Name, string SourceDocument, string Version);
 
 /// <summary>
-/// A choice for a question: the set's shared options (request analysis, risk analysis, internal approval)
-/// or the question's own options with points (level). Code is the key without the set prefix ("risk-present").
+/// A choice for a question: one of the set's shared options. Code is the key without the set prefix ("risk-present").
 /// </summary>
-public record QuestionOptionDto(
-    int Id, string Code, string Label, int? Points, OptionMeaning? Meaning, bool IsScored, bool RequiresNote);
+public record QuestionOptionDto(int Id, string Code, string Label, OptionMeaning? Meaning, bool IsScored, bool RequiresNote);
 
 /// <summary>A question with its options, in the order the form lists it. Code is the permanent seed key.</summary>
 public record QuestionDto(
@@ -52,10 +50,10 @@ public record AnswerDto(
 
 public record QuestionnaireItemDto(QuestionDto Question, AnswerDto? Answer);
 
-/// <summary>How many answers have each meaning (level options have none, so level answers are not counted here).</summary>
+/// <summary>How many answers have each meaning.</summary>
 public record OptionMeaningCountsDto(int Complete, int Partial, int Open, int Negative, int NotApplicable);
 
-/// <summary>The shared summary of every form; the form's own result (level, ratio, risk degree) is in Result.</summary>
+/// <summary>The shared summary of every form.</summary>
 public record QuestionnaireSummaryDto(
     int Listed,
     int Answered,
@@ -74,8 +72,7 @@ public record QuestionnaireDto(
     UserSummaryDto? ApprovedBy,
     DateOnly? ApprovedOn,
     IReadOnlyList<QuestionnaireItemDto> Questions,
-    QuestionnaireSummaryDto Summary,
-    object? Result);
+    QuestionnaireSummaryDto Summary);
 
 /// <summary>The form's header (PUT .../questionnaires/{setCode}).</summary>
 public record SaveQuestionnaireDto

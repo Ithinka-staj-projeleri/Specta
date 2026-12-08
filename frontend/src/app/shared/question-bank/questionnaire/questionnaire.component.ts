@@ -15,7 +15,7 @@ import {
 /**
  * One of the company's forms filled in on a project (docs/question-bank-api.md): the header, a summary strip and the
  * questions split into sections and groups. Every change is saved at once, row by row, like the Excel form; the whole
- * form comes back with its new summary. Used by the level, request analysis, risk analysis and internal approval tabs;
+ * form comes back with its new summary. Used by the request analysis, risk analysis and internal approval tabs;
  * each tab shows its own result next to it (the `changed` output gives it the saved form).
  */
 @Component({
@@ -29,13 +29,13 @@ export class QuestionnaireComponent {
 
   readonly projectId = input.required<number>();
 
-  /** "level", "request-analysis", "risk-analysis", "internal-approval". */
+  /** "request-analysis", "risk-analysis", "internal-approval". */
   readonly setCode = input.required<string>();
 
   /** True when the project is not active: the form can be read but not changed. */
   readonly readOnly = input(false);
 
-  /** Names for the form's section codes, e.g. level: { '1': 'Doküman seviyesi' }; the code is shown otherwise. */
+  /** Names for the form's section codes, e.g. { '1-Temel': 'Temel bilgiler' }; the code is shown otherwise. */
   readonly sectionTitles = input<Record<string, string>>({});
 
   /** Name of the date field; request analysis calls it "Görüşme tarihi". */

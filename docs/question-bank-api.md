@@ -1,9 +1,15 @@
 # Soru Bankası (Faz 4 · B1) — API Sözleşmesi
 
-Şirketin dört formu aynı yapıdadır: bir **iş tipi** ve **alt kategori** seçilir, o seçime ait soru listesi çıkar, her soru
+Şirketin formları aynı yapıdadır: bir **iş tipi** ve **alt kategori** seçilir, o seçime ait soru listesi çıkar, her soru
 projede cevaplanır, formun sonucu cevaplardan hesaplanır. Bu doküman o ortak yapıyı (soru setleri, sorular, seçenekler,
 cevaplar) ve uç noktalarını anlatır. Durum: sözleşme **onaylandı** (#117); entity'ler, migration ve seed (2. adım), servisler ve API (3. adım) ile ortak ekran bileşeni (4. adım) uygulandı. Sorumlu: Baran. Faz 8 · B6 (soru seti düzenleme) aşağıda; uygulandı.
 Plan: [phase-4-plan.md](phase-4-plan.md) → B1. Veri modeli: [data-model.md](data-model.md) → "Soru bankası".
+
+> **Seviye ve uygunluk kaldırıldı.** Seviye Belirleme (`level`) ve Müşteri Uygunluk Anketi (`customer-fit`) Ithinka'nın kendi
+> formlarıydı; `Assessment` modülüyle birlikte kalktılar (migration `RemoveAssessment`). Yalnızca onların kullandığı **soruya özgü,
+> puanlı seçenekler** (`AnswerMode.QuestionOptions`, `QuestionOption.Points`, `QuestionOption.QuestionId`) ve formlara özgü sonuç alanı
+> (`QuestionnaireDto.result`) de kalktı. Bugün üç set vardır; hepsinin seçenekleri setin ortak seçenekleridir. Aşağıda eski hâli anlatan
+> yerler tarih olarak bırakılmadı, güncellendi.
 
 Bütün uç noktalar AGENTS.md'deki ortak kurallara uyar: `/api/v1/` öneki, enum'lar metin, tarihler UTC / ISO 8601,
 hatalar `ProblemDetails`, JSON alanları camelCase, doğrulama hataları `errors.<alanAdı>` altında Türkçe.
@@ -12,28 +18,27 @@ hatalar `ProblemDetails`, JSON alanları camelCase, doğrulama hataları `errors
 
 | Soru seti | Kaynak form | İşi kim yapar | Ekranı |
 | --- | --- | --- | --- |
-| `level` | Seviye Belirleme Şablonu (008) v3.0 | Baran (B2) | Seviye & Uygunluk sekmesi |
 | `request-analysis` | Talep Anlama Soru Listesi (002) v2 | Dide (E3) | Talep Analizi sekmesi |
 | `risk-analysis` | Risk Analiz Formu (014) v2.0 | Baran (B4) | Riskler sekmesi |
 | `internal-approval` | Gereksinimler İç Onay Kontrol Listesi (012) v2.0 | Dide (D7) | Gereksinimler → İç onay |
 
 Bu PR yalnızca **ortak yapıyı** kurar: tablolar, seed biçimi, soruları listeleme ve cevap kaydetme, ortak özet.
-Her formun kendine özgü sonucu (seviye, uygunluk oranı, risk derecesi) ve ekranı, yukarıdaki işlerin kendi PR'larında yapılır;
+Her formun kendine özgü sonucu (uygunluk oranı, risk derecesi) ve ekranı, yukarıdaki işlerin kendi PR'larında yapılır;
 sözleşmenin "Formlara özgü sonuçlar" bölümü onların tasarlayabilmesi için şimdiden yazıldı.
 
 ## Formlardan çıkan ortak yapı
 
-Dört formun "Sorular" ve "Parametreler" sayfaları incelendi (`Arşiv` klasörü kullanılmadı):
+Üç formun "Sorular" ve "Parametreler" sayfaları incelendi (`Arşiv` klasörü kullanılmadı):
 
-| | Talep Analizi | Seviye | Risk Analizi | İç Onay |
-| --- | --- | --- | --- | --- |
-| Soru sayısı (iç / dış / ilişkili) | 63 / 69 / 63 | 24 / 26 / 24 | 45 / 46 / 45 | 39 / 39 / 39 |
-| Zorunlu / duruma bağlı | var (ör. dış: 38 / 31) | yok | var (ör. dış: 31 / 15) | yok |
-| Bölüm | Soru seviyesi: 1-Temel, 2-Kapsam, 3-Değerlendirme | Soru tipi: 1 Doküman seviyesi, 2 Araştırma seviyesi | — | — |
-| Grup | Soru grubu ("İş İhtiyacı ve Problem") | — | Risk grubu + konu | Kontrol grubu |
-| Seçenekler | Formun **ortak** dört durumu | **Her soruya özgü** 5 seçenek, kendi puanıyla | Formun ortak dört değerlendirmesi | Formun ortak dört durumu |
-| Soruya eşlik eden metin | Beklenen bilgi / çıktı, kaynak | Kaynak | Olası risk tanımı, öngörülen aksiyon, kaynak | Kaynak |
-| Cevapta tutulan | Yanıt metni, açık konu / eksik bilgi, durum | Seçilen seçenek | Değerlendirme, risk nedeni, olasılık (1–3), şiddet (1–3) | Durum, açıklama |
+| | Talep Analizi | Risk Analizi | İç Onay |
+| --- | --- | --- | --- |
+| Soru sayısı (iç / dış / ilişkili) | 63 / 69 / 63 | 45 / 46 / 45 | 39 / 39 / 39 |
+| Zorunlu / duruma bağlı | var (ör. dış: 38 / 31) | var (ör. dış: 31 / 15) | yok |
+| Bölüm | Soru seviyesi: 1-Temel, 2-Kapsam, 3-Değerlendirme | — | — |
+| Grup | Soru grubu ("İş İhtiyacı ve Problem") | Risk grubu + konu | Kontrol grubu |
+| Seçenekler | Formun **ortak** dört durumu | Formun ortak dört değerlendirmesi | Formun ortak dört durumu |
+| Soruya eşlik eden metin | Beklenen bilgi / çıktı, kaynak | Olası risk tanımı, öngörülen aksiyon, kaynak | Kaynak |
+| Cevapta tutulan | Yanıt metni, açık konu / eksik bilgi, durum | Değerlendirme, risk nedeni, olasılık (1–3), şiddet (1–3) | Durum, açıklama |
 
 Ortak iskelet: **soru seti → alt kategori → bölüm → grup → soru → seçenek**; cevap ise **proje → doldurulan form → soru başına cevap.**
 
@@ -47,9 +52,9 @@ Ortak iskelet: **soru seti → alt kategori → bölüm → grup → soru → se
 
 | Kavram | Kodda | Ne tutar |
 | --- | --- | --- |
-| Soru seti | `QuestionSet` | Form: kod (`level`), ad, kaynak doküman kodu ve sürümü, cevap biçimi |
+| Soru seti | `QuestionSet` | Form: kod (`risk-analysis`), ad, kaynak doküman kodu ve sürümü, eşikler |
 | Soru | `Question` | Hangi iş tipi ve alt kategoride çıktığı, numara, sıra, bölüm, grup, konu, metin, zorunluluk, yardımcı metinler |
-| Seçenek | `QuestionOption` | Bir soruya (seviye) **ya da** bütün sete (diğer üçü) ait seçenek: kod, etiket, puan, anlamı |
+| Seçenek | `QuestionOption` | Bütün sete ait ortak seçenek: kod, etiket, anlamı |
 | Doldurulan form | `Questionnaire` | Bir projede bir soru setinin doldurulması: iş tipi, alt kategori, katılanlar, tarih, onaylayan |
 | Cevap | `QuestionAnswer` | Bir sorunun cevabı: seçenek, metin, not, olasılık, şiddet |
 
@@ -63,8 +68,7 @@ Ortak iskelet: **soru seti → alt kategori → bölüm → grup → soru → se
 | `Negative` | — | Risk Var | Uygun Değil |
 | `NotApplicable` | Uygulanabilir Değil | Uygulanabilir Değil | Uygulanamaz |
 
-Seviye setinde seçenekler soruya özgüdür ve anlamı yoktur, yalnızca puanı vardır. Risk Analizi'nde "Risk Var" ve
-"Belirsiz" **puanlanır** (`isScored`): bu cevaplarda olasılık ve şiddet girilir, satır risk kaydına aktarılabilir (B4).
+Risk Analizi'nde "Risk Var" ve "Belirsiz" **puanlanır** (`isScored`): bu cevaplarda olasılık ve şiddet girilir, satır risk kaydına aktarılabilir (B4).
 
 ## Ortak kurallar
 
@@ -76,7 +80,7 @@ Seviye setinde seçenekler soruya özgüdür ve anlamı yoktur, yalnızca puanı
   yeni alt kategoride olmayan soruların cevapları silinmez, listede görünmez ve özete katılmaz (kaynak geri alınırsa geri gelir).
 - **Zorunluluk:** `Required` (Zorunlu) ya da `Conditional` (Duruma Bağlı). Duruma bağlı soru, projeye uymuyorsa `NotApplicable` seçilerek kapatılır.
   Formun **tamamlanmış** sayılması için bütün zorunlu soruların bir seçeneği olmalıdır. Duruma bağlı sorular tamamlanmayı engellemez.
-  Zorunluluk sütunu olmayan formlarda (seviye, iç onay) her soru zorunlu sayılır. Seçenek seçilmeden yalnızca not yazılan soru cevaplanmış sayılmaz.
+  Zorunluluk sütunu olmayan formlarda (iç onay) her soru zorunlu sayılır. Seçenek seçilmeden yalnızca not yazılan soru cevaplanmış sayılmaz.
 - Cevaplar **tek tek** kaydedilir (satır satır doldurulan Excel gibi); bütün formu birden göndermek gerekmez.
 - **Eş zamanlı düzenleme:** aynı cevabı aynı anda iki kişi kaydederse son kaydeden kazanır.
 
@@ -84,28 +88,27 @@ Seviye setinde seçenekler soruya özgüdür ve anlamı yoktur, yalnızca puanı
 
 | İstek | Açıklama | Başarılı cevap |
 | --- | --- | --- |
-| `GET /question-sets` | Soru setleri (kod, ad, kaynak doküman, sürüm, cevap biçimi) | `200` `QuestionSetDto[]` |
+| `GET /question-sets` | Soru setleri (kod, ad, kaynak doküman, sürüm) | `200` `QuestionSetDto[]` |
 | `GET /question-sets/{setCode}/questions?subcategory=` | Bir alt kategorinin soruları, sırasıyla ve seçenekleriyle (form doldurulmadan önce görmek için) | `200` `QuestionDto[]` |
 | `GET /projects/{projectId}/questionnaires/{setCode}` | Projedeki form: başlık bilgileri, sorular, cevaplar ve özet. Hiç cevap yoksa boş cevaplarla döner | `200` `QuestionnaireDto` |
 | `PUT /projects/{projectId}/questionnaires/{setCode}` | Başlık bilgilerini kaydet (alt kategori, katılanlar, tarih, onaylayan) | `200` `QuestionnaireDto` |
 | `PUT /projects/{projectId}/questionnaires/{setCode}/answers/{questionId}` | Bir sorunun cevabını kaydet ya da boşalt | `200` `QuestionnaireDto` |
 
 Listeler **sayfalanmaz**: bir formda en fazla ~70 soru vardır ve ekran onları bölüm ve gruplara ayırarak tek sayfada gösterir.
-Cevap kaydedince bütün form döner, çünkü özet (sayılar, sonuç) her cevapla değişir.
+Cevap kaydedince bütün form döner, çünkü özet her cevapla değişir.
 
 ## DTO'lar
 
 ```jsonc
 // QuestionSetDto
-{ "code": "risk-analysis", "name": "Risk Analiz Formu", "sourceDocument": "ISDLC-Form-Analiz-014", "version": "2.0",
-  "answerMode": "SharedOptions" }        // SharedOptions: seçenekler setin; QuestionOptions: her sorunun kendi seçenekleri (level)
+{ "code": "risk-analysis", "name": "Risk Analiz Formu", "sourceDocument": "ISDLC-Form-Analiz-014", "version": "2.0" }
 
 // QuestionDto
 {
   "id": 412,
   "code": "risk-analysis/new-software-project/all/001",   // seed'deki kalıcı anahtar (aşağıda "Seed")
   "no": 1,
-  "section": null,                                         // talep analizinde "1-Temel", seviyede "1" / "2"
+  "section": null,                                         // talep analizinde "1-Temel"
   "group": "Kapsam ve Gereksinim",
   "topic": "Kapsam Netliği",                               // yalnızca risk analizinde
   "text": "Talep kapsamı, beklenen çıktılar ve teslimatlar Proje Kapsam Dokümanı'nda yazılı ve talep sahibince teyit edilmiş mi?",
@@ -114,7 +117,7 @@ Cevap kaydedince bütün form döner, çünkü özet (sayılar, sonuç) her ceva
   "riskDescription": "Kapsamın yazılı ve teyitli olmaması nedeniyle …",   // yalnızca risk analizinde
   "suggestedAction": "Kapsam ve teslimatlar Proje Kapsam Dokümanı'nda yazılmalı …", // yalnızca risk analizinde
   "reference": "SEI TBQ A.1.b Completeness …",
-  "options": [ { "id": 3, "code": "risk-present", "label": "Risk Var", "points": null, "meaning": "Negative", "isScored": true, "requiresNote": true } ]
+  "options": [ { "id": 3, "code": "risk-present", "label": "Risk Var", "meaning": "Negative", "isScored": true, "requiresNote": true } ]
 }
 
 // QuestionnaireDto
@@ -145,8 +148,7 @@ Cevap kaydedince bütün form döner, çünkü özet (sayılar, sonuç) her ceva
     "listed": 46, "answered": 12, "requiredUnanswered": 19, "isComplete": false,
     "byMeaning": { "complete": 6, "partial": 1, "open": 2, "negative": 3, "notApplicable": 0 },
     "missingNote": 1                                       // not ister seçenekte not yazılmamış cevap
-  },
-  "result": null                                           // formlara özgü sonuç (aşağıda); bu PR'da hep null
+  }
 }
 
 // SaveQuestionnaireDto (PUT .../questionnaires/{setCode})
@@ -159,7 +161,7 @@ Cevap kaydedince bütün form döner, çünkü özet (sayılar, sonuç) her ceva
 
 | Alan | Kural | Hata mesajı |
 | --- | --- | --- |
-| `optionId` | Soruya (ya da sorunun setine) ait bir seçenek olmalı | "Seçilen cevap bu soruya ait değil." |
+| `optionId` | Sorunun setine ait bir seçenek olmalı | "Seçilen cevap bu soruya ait değil." |
 | `text` | İsteğe bağlı, en fazla 4000 karakter | "Yanıt en fazla 4000 karakter olabilir." |
 | `note` | İsteğe bağlı, en fazla 2000 karakter. Seçeneği not isteyen cevaplarda zorunlu değildir ama özette `missingNote` olarak sayılır (formdaki gibi uyarı, engel değil) | "Not en fazla 2000 karakter olabilir." |
 | `probability`, `severity` | Yalnızca puanlanan seçenekte, 1–3; puanlanmayan seçenekte gönderilirse yok sayılmaz, 400 döner | "Olasılık 1 ile 3 arasında olmalıdır.", "Olasılık ve şiddet yalnızca puanlanan cevaplarda girilir." |
@@ -170,13 +172,13 @@ Cevap kaydedince bütün form döner, çünkü özet (sayılar, sonuç) her ceva
 
 ## Formlara özgü sonuçlar
 
-`QuestionnaireDto.result` alanını her formun sahibi kendi PR'ında doldurur. Hesaplar saf kural sınıflarında yazılır ve her
-kombinasyonda veritabanısız test edilir (AGENTS.md Bölüm 9). Eşikler seed'den okunur, koda yazılmaz.
+Her formun sonucunu formun sahibi kendi PR'ında hesaplar (`QuestionnaireDto.result` alanı seviye ve uygunlukla birlikte kalktı).
+Hesaplar saf kural sınıflarında yazılır ve her kombinasyonda veritabanısız test edilir (AGENTS.md Bölüm 9). Eşikler seed'den
+okunur, koda yazılmaz.
 
 | Set | Sonuç | Kural (formdan) | İş |
 | --- | --- | --- | --- |
-| `level` | Doküman seviyesi ve araştırma süresi | Bölüm 1 puanlarının toplamı: 1–20 Seviye 1, 21–40 Seviye 2, 41–60 Seviye 3. Bölüm 2: 1–10 → 1 gün, 11–20 → 2, 21–30 → 5, 31–40 → 10, 41–50 → 20, 51–60 → 30 gün. Seçilmemiş soru varsa sonuç yok | B2 |
-| `request-analysis` | Açık konular | `Open` ve `Partial` cevaplar; tek tıkla Açık Konular'a aktarılır. `result` doldurulmaz; ayrı uç noktadır (aşağıda "Talep Analizi (E3)") | E3 |
+| `request-analysis` | Açık konular | `Open` ve `Partial` cevaplar; tek tıkla Açık Konular'a aktarılır. Ayrı uç noktadır (aşağıda "Talep Analizi (E3)") | E3 |
 | `risk-analysis` | Risk özeti | Puanlanan her cevapta derece = olasılık × şiddet (1–9). Seviye: 1 Hafif (C), 2 Tolere Edilebilir (C), 3–4 Orta Dereceli (B), 6 Yüksek Risk (A), 9 Tolere Edilemez (A). Özet: seviyelere göre sayı, en yüksek derece, ortalama derece, puanı eksik satır. Ölçek Risks modülüyle ortaktır (B3) | B4 |
 | `internal-approval` | Uygunluk oranı | Uygun / (Listelenen − Uygulanamaz). `Partial`, `Negative`, `NotApplicable` cevaplarda açıklama beklenir | D7 |
 
@@ -224,22 +226,20 @@ gösterir: görüşme bilgileri (katılanlar, görüşme tarihi, **görüşme y�
   - metin, grup, zorunluluk, yardımcı metin ve seçenek etiketi değişikliği → yerinde güncellenir, cevaplar korunur;
   - yeni soru → eklenir;
   - dosyadan çıkan soru → silinmez, **pasif** olur (yeni formda listelenmez; eski cevabı Kayıt Geçmişi'nde kalır).
-- Dosyalar işleme alınmadan önce doğrulanır: tekrar eden anahtar, olmayan seçenek, puansız seviye seçeneği, eşiklerde boşluk ya da çakışma → uygulama açılmaz ve hata loga yazılır.
+- Dosyalar işleme alınmadan önce doğrulanır: tekrar eden anahtar, ortak seçeneği olmayan set, eşiklerde boşluk ya da çakışma → uygulama açılmaz ve hata loga yazılır.
 
 ```jsonc
-// question-sets/level.json (kısaltılmış)
+// question-sets/risk-analysis.json (kısaltılmış)
 {
-  "code": "level", "name": "Seviye Belirleme Şablonu", "sourceDocument": "ISDLC-Doküman-Analiz-008", "version": "3.0",
-  "answerMode": "QuestionOptions",
-  "bands": {                                    // formlara özgü eşikler; hesabı ilgili işin kural sınıfı yapar
-    "1": [ { "min": 1, "max": 20, "result": "1" }, { "min": 21, "max": 40, "result": "2" }, { "min": 41, "max": 60, "result": "3" } ],
-    "2": [ { "min": 1, "max": 10, "result": "1d" }, { "min": 11, "max": 20, "result": "2d" } /* … */ ]
-  },
+  "code": "risk-analysis", "name": "Risk Analiz Formu", "sourceDocument": "ISDLC-Form-Analiz-014", "version": "2.0",
+  "options": [ { "code": "risk-present", "label": "Risk Var", "meaning": "Negative", "isScored": true, "requiresNote": true } /* … */ ],
+  "bands": [                                    // formlara özgü eşikler; hesabı ilgili işin kural sınıfı yapar
+    { "section": null, "title": "Risk derecesi", "ranges": [ { "min": 1, "max": 1, "result": "Hafif", "priority": "C" } /* … */ ] }
+  ],
   "questions": [
-    { "workType": "new-software-project", "subcategory": "Internal", "no": 1, "section": "1",
-      "text": "Talep analizi sonucunda belirlenen temel iş senaryosu ve modül sayısı nedir?",
-      "options": [ { "label": "Tek iş senaryosu / tek fonksiyon", "points": 1 }, { "label": "2–5 iş senaryosu, tek modül", "points": 2 } /* … */ ],
-      "reference": "BABOK v3 §3.1 …" }
+    { "workType": "new-software-project", "subcategory": null, "no": 1, "order": 1, "group": "Kapsam ve Gereksinim",
+      "text": "Talep kapsamı, beklenen çıktılar ve teslimatlar Proje Kapsam Dokümanı'nda yazılı ve talep sahibince teyit edilmiş mi?",
+      "reference": "SEI TBQ A.1.b …" }
   ]
 }
 ```
@@ -250,7 +250,7 @@ gösterir: görüşme bilgileri (katılanlar, görüşme tarihi, **görüşme y�
 | --- | --- | --- |
 | Proje veya soru seti bulunamadı | `404` | "Soru seti bulunamadı." |
 | Soru bu formda yok | `404` | "Soru bu formda yer almıyor." |
-| Seçenek bu soruya ait değil, aralık dışı puan | `400` | "Seçilen cevap bu soruya ait değil." |
+| Seçenek bu soruya ait değil | `400` | "Seçilen cevap bu soruya ait değil." |
 | Proje aktif değil | `409` | "Proje aktif değil; kayıt eklenemez veya değiştirilemez." |
 | İki kişi formu aynı anda ilk kez kaydetti | `409` | "Form bu arada başka biri tarafından kaydedildi. Sayfayı yenileyin." |
 
@@ -261,26 +261,26 @@ gösterir: görüşme bilgileri (katılanlar, görüşme tarihi, **görüşme y�
 | `Isdlc.Domain/QuestionBank/` | `QuestionSet`, `Question`, `QuestionOption`, `Questionnaire`, `QuestionAnswer`, enum'lar |
 | `Isdlc.Application/QuestionBank/` | `IQuestionBankService` (sorular), `IQuestionnaireService` (proje formları), DTO'lar, `QuestionnaireRules` (listeleme, tamamlanma, özet; saf) |
 | `Isdlc.Infrastructure/QuestionBank/` | EF yapılandırmaları, `QuestionSetSeeder` (JSON doğrulama ve eşitleme) |
-| `Isdlc.Infrastructure/Seed/question-sets/` | `level.json`, `request-analysis.json`, `risk-analysis.json`, `internal-approval.json` |
+| `Isdlc.Infrastructure/Seed/question-sets/` | `request-analysis.json`, `risk-analysis.json`, `internal-approval.json` |
 | `Isdlc.Api/Controllers/` | `QuestionSetsController`, `QuestionnairesController`, `RequestAnalysisController` (E3) |
 | `Isdlc.Application/QuestionBank/` (E3) | `IRequestAnalysisService`, `RequestAnalysisService`, `RequestAnalysisRules` (saf) |
 | `frontend/src/app/features/request-analysis/` (E3) | Talep Analizi sekmesi ve açık konular paneli |
-| `frontend/src/app/shared/question-bank/` | Ortak bileşen: bölüm ve gruplara ayrılmış soru listesi, satır satır cevap, özet şeridi. Dört sekme bunu kullanır |
+| `frontend/src/app/shared/question-bank/` | Ortak bileşen: bölüm ve gruplara ayrılmış soru listesi, satır satır cevap, özet şeridi. Üç sekme bunu kullanır |
 
 ## Ortak ekran bileşeni
 
-Dört sekme aynı bileşeni kullanır; sekme yalnızca kendi sonucunu (seviye, oran, risk özeti) yanına ekler.
+Üç sekme aynı bileşeni kullanır; sekme yalnızca kendi sonucunu (oran, risk özeti) yanına ekler.
 
 ```html
-<app-questionnaire [projectId]="p.id" setCode="level" [readOnly]="readOnly()"
-    [sectionTitles]="{ '1': 'Doküman seviyesi', '2': 'Araştırma seviyesi' }" (changed)="form.set($event)" />
+<app-questionnaire [projectId]="p.id" setCode="request-analysis" [readOnly]="readOnly()"
+    [sectionTitles]="{ '1-Temel': 'Temel bilgiler' }" (changed)="form.set($event)" />
 ```
 
 | Girdi / çıktı | Ne işe yarar |
 | --- | --- |
 | `projectId`, `setCode` | Hangi projenin hangi formu |
 | `readOnly` | Proje aktif değilse `true`: form görüntülenir, değiştirilemez |
-| `sectionTitles` | Bölüm kodlarına ad (`'1'` → "Doküman seviyesi"); verilmezse kod gösterilir |
+| `sectionTitles` | Bölüm kodlarına ad (`'1-Temel'` → "Temel bilgiler"); verilmezse kod gösterilir |
 | `dateLabel` | Tarih alanının adı (varsayılan "Tarih"; talep analizinde "Görüşme tarihi") |
 | `methodLabel` | Verilirse başlıkta yöntem alanı çıkar (talep analizinde "Görüşme yöntemi"); verilmezse alan yok |
 | `changed` | Form yüklendiğinde ve her kayıttan sonra bütün form (`Questionnaire`); sekme sonucunu bundan hesaplar ya da gösterir |
@@ -295,7 +295,7 @@ alanı çıkar. Not ve yanıt alan terk edilince kaydedilir. Onaylayan seçimi (
 1. Bu doküman (ekip onayı)
 2. Entity'ler, migration, seeder ve dört setin JSON dosyaları (Excel'den çıkarma betiği repoya konmaz; dosyaların formlarla aynı olduğunu `QuestionSetFileTests` doğrular) ✅
 3. Servisler ve API; `QuestionnaireRules` testleri ✅
-4. Ortak ekran bileşeni (`shared/question-bank`); ilk kullanan B2 olur ✅
+4. Ortak ekran bileşeni (`shared/question-bank`) ✅
 
 ## Faz 8 · B6: Soru seti düzenleme
 
@@ -307,25 +307,25 @@ Faz 8 ile yeni şirkete şablon kopyalanmıyor (karar 15). Soru setleri de bu y�
 **Yönetim → Soru Setleri** ekranından girer. Bu bölüm yukarıdaki "Ortak kurallar"ın ilk maddesini değiştirir: soru bankası artık
 yalnızca seed'den yüklenmez, **şirket yöneticisi de düzenler**. Ithinka'nın soruları olduğu gibi kalır.
 
-### B6-1. Beş set türü sabittir, her şirkette hazır ve boş durur
+### B6-1. Üç set türü sabittir, her şirkette hazır ve boş durur
 
-| Kod | Ad | Cevap biçimi | Ortak seçenekler (anlamları sabit) | Eşik |
-| --- | --- | --- | --- | --- |
-| `level` | Seviye Belirleme | `QuestionOptions` | — | Bölüm 1: seviye 1–3; bölüm 2: gün |
-| `customer-fit` | Müşteri Uygunluk Anketi | `QuestionOptions` | — | Uygunluk sınıfı (`CustomerFitRating`) |
-| `request-analysis` | Talep Anlama Soru Listesi | `SharedOptions` | `Complete`, `Partial`, `Open`, `NotApplicable` | — |
-| `risk-analysis` | Risk Analiz Formu | `SharedOptions` | `Negative` (puanlanır), `Open` (puanlanır), `Complete`, `NotApplicable` | Risk derecesi |
-| `internal-approval` | Gereksinimler İç Onay Kontrol Listesi | `SharedOptions` | `Complete`, `Partial`, `Negative`, `NotApplicable` | — |
+`level` ve `customer-fit` başta beş setin ikisiydi; `RemoveAssessment` ile kalktılar.
 
-- Set türleri **eklenmez ve silinmez**: ekranlar (Seviye & Uygunluk, Talep Analizi, Riskler, Gereksinimler) bu kodlara bakar.
-- **Yeni şirket açılınca** beş set soru olmadan oluşturulur: ad, cevap biçimi, ortak seçenekler (anlamları ve bugünkü etiketleriyle)
+| Kod | Ad | Ortak seçenekler (anlamları sabit) | Eşik |
+| --- | --- | --- | --- |
+| `request-analysis` | Talep Anlama Soru Listesi | `Complete`, `Partial`, `Open`, `NotApplicable` | — |
+| `risk-analysis` | Risk Analiz Formu | `Negative` (puanlanır), `Open` (puanlanır), `Complete`, `NotApplicable` | Risk derecesi |
+| `internal-approval` | Gereksinimler İç Onay Kontrol Listesi | `Complete`, `Partial`, `Negative`, `NotApplicable` | — |
+
+- Set türleri **eklenmez ve silinmez**: ekranlar (Talep Analizi, Riskler, Gereksinimler) bu kodlara bakar.
+- **Yeni şirket açılınca** üç set soru olmadan oluşturulur: ad, ortak seçenekler (anlamları ve bugünkü etiketleriyle)
   ve eşikler (bugünkü aralıklarla). Soru yoktur; formlar boş listeyle açılır. `TenantService.CreateAsync` aynı transaction'da yapar.
 - **Bugün setleri olmayan şirketler** (B8'den sonra açılanlar) eksik setleri uygulama açılırken aynı biçimde alır
   (`DatabaseInitializer`, Ithinka dışındaki her şirket; setleri tam olan şirkete yazılmaz). Setleri oluşturan tek yer
-  `IQuestionSetDefaults` (`QuestionSetDefaults`): seed dosyalarından adı, cevap biçimini, ortak seçenekleri ve eşikleri alır, soruları
+  `IQuestionSetDefaults` (`QuestionSetDefaults`): seed dosyalarından adı, ortak seçenekleri ve eşikleri alır, soruları
   almaz. Bu kopyaların `TemplateCode`'u boştur; şablon eşitlemesi onlara dokunmaz.
-- Ortak seçeneklerin ve eşik sonuçlarının **anlamı sabittir**, çünkü özetler ve sonuçlar (`QuestionnaireRules`, `LevelRules`,
-  `CustomerFitRules`, risk özeti) anlama bakar. Yönetici yalnızca etiketleri ve aralıkları değiştirir (B6-3, B6-4).
+- Ortak seçeneklerin ve eşik sonuçlarının **anlamı sabittir**, çünkü özetler ve sonuçlar (`QuestionnaireRules`, risk özeti)
+  anlama bakar. Yönetici yalnızca etiketleri ve aralıkları değiştirir (B6-3, B6-4).
 
 ### B6-2. Sorular
 
@@ -334,26 +334,25 @@ yalnızca seed'den yüklenmez, **şirket yöneticisi de düzenler**. Ithinka'nı
 | Alan | Kural |
 | --- | --- |
 | `subcategory` | `Internal`, `External`, `Affiliated` ya da boş (bütün alt kategoriler) |
-| `section` | En fazla 50. Seviye setinde zorunlu: `"1"` (doküman seviyesi) ya da `"2"` (araştırma süresi) |
+| `section` | İsteğe bağlı, en fazla 50 |
 | `group`, `topic` | En fazla 200; `topic` yalnızca risk analizinde (diğer setlerde gönderilirse saklanmaz) |
 | `text` | Zorunlu, en fazla 1000 |
 | `requirement` | `Required` ya da `Conditional`; boşsa her soru zorunlu sayılır (bugünkü kural) |
 | `expectedInfo`, `riskDescription`, `suggestedAction` | İsteğe bağlı, en fazla 2000 |
 | `reference` | İsteğe bağlı, en fazla 1000 (kolonun sınırı) |
-| `options` | Yalnızca `QuestionOptions` setlerinde, en az 2 en çok 20 (müşteri uygunluk sorularında 11 seçenek var): `label` (zorunlu, en fazla 300) ve `points` (zorunlu, 0–100) |
 | `isActive` | Pasif soru yeni formlarda listelenmez; verilmiş cevabı ve geçmişi kalır |
 
 - **Soru silinmez**, pasife alınır (bugünkü seed kuralıyla aynı).
 - **Numara (`No`)** sette en büyük + 1 olarak verilir, değişmez; ekranda soru numarası olarak görünür. **Sıra (`Order`)** ayrı tutulur.
 - **Kalıcı anahtar (`Key`)**: ekrandan eklenen soru `"{set}/custom/{no:000}"` alır. Seed'den gelenlerin anahtarı değişmez.
-- **Cevaplanmış soru düzenlenebilir.** Metin, grup ve yardımcı metin değişikliği cevabı bozmaz. Soruya özgü seçeneğin puanı
-  değişirse sonuç yeniden hesaplanır (sonuç saklanmaz). Cevabı olan **seçenek kaldırılamaz** (409); soru pasife alınabilir.
+- **Cevaplanmış soru düzenlenebilir.** Metin, grup ve yardımcı metin değişikliği cevabı bozmaz. Seçenekler setin ortak
+  seçenekleridir; soruda seçenek düzenlenmez (B6-3).
 - Alt kategori değişirse soru yeni alt kategoride listelenir; eski alt kategorideki formların cevapları silinmez, listede
   görünmez (bugünkü alt kategori kuralıyla aynı).
 
 ### B6-3. Ortak seçenekler
 
-`SharedOptions` setlerinde yönetici yalnızca **etiketi** ve **açıklama beklenir** işaretini (`requiresNote`) değiştirir.
+Yönetici yalnızca **etiketi** ve **açıklama beklenir** işaretini (`requiresNote`) değiştirir.
 Seçenek eklenmez, kaldırılmaz; anlamı (`meaning`) ve puanlanması (`isScored`) değişmez.
 
 ### B6-4. Eşikler
@@ -385,7 +384,7 @@ bugünkü gibi herkese açıktır.
 | `GET /question-sets/{setCode}/edit` | Düzenleme görünümü: set, ortak seçenekler, eşikler, **pasifler dahil** bütün sorular ve her sorunun cevap sayısı | `200` `QuestionSetEditDto` |
 | `PUT /question-sets/{setCode}` | Ortak seçenek etiketleri ve `requiresNote`, eşik aralıkları | `200` `QuestionSetEditDto` |
 | `POST /question-sets/{setCode}/questions` | Soru ekler (sona) | `201` `QuestionSetEditDto` |
-| `PUT /question-sets/{setCode}/questions/{questionId}` | Soruyu düzenler; seçenekleri bütün liste olarak alır | `200` `QuestionSetEditDto` |
+| `PUT /question-sets/{setCode}/questions/{questionId}` | Soruyu düzenler | `200` `QuestionSetEditDto` |
 | `PUT /question-sets/{setCode}/order` | `{ "questionIds": [...] }`: setin bütün sorularının yeni sırası | `200` `QuestionSetEditDto` |
 
 Her yazma bütün düzenleme görünümünü döner (ekran tek istekle yenilenir). Eş zamanlı düzenleme: son kaydeden kazanır.
@@ -396,14 +395,9 @@ Her yazma bütün düzenleme görünümünü döner (ekran tek istekle yenilenir
 | --- | --- | --- |
 | Set bulunamadı | 404 | "Soru seti bulunamadı." |
 | Soru bu sette yok | 404 | "Soru bulunamadı." |
-| Seviye sorusunda bölüm yok ya da geçersiz | 400 | "Bölüm 1 ya da 2 olmalıdır." (`errors.section`) |
-| Soruya özgü seçenek sayısı | 400 | "En az 2, en çok 20 seçenek girilmelidir." (`errors.options`) |
-| Ortak seçenekli sete soruya özgü seçenek | 400 | "Bu sette seçenekler ortaktır; soruya seçenek eklenmez." (`errors.options`) |
-| Cevabı olan seçenek kaldırılıyor | 409 | "Bu seçenek cevaplarda kullanılıyor; kaldırılamaz. Soruyu pasife alabilirsiniz." |
 | Eşiklerde boşluk ya da çakışma | 400 | "Aralıklar boşluksuz ve çakışmasız olmalıdır." (`errors.bands`) |
 | Eşiklerin bölümü ya da aralık sayısı farklı | 400 | "Eşiklerin bölümleri ve aralık sayıları değiştirilemez; yalnızca aralıklar değişir." (`errors.bands`) |
 | Ortak seçenek bu sette yok | 400 | "Seçenek bu sette yok." (`errors.sharedOptions`) |
-| Soruya özgü seçeneğin `id`'si bu soruda yok | 400 | "Seçenek bu soruda yok." (`errors.options`) |
 | Sıra listesi setin sorularıyla aynı değil | 400 | "Sıra listesi setin bütün sorularını bir kez içermelidir." |
 
 ### B6-8a. DTO'lar
@@ -411,48 +405,43 @@ Her yazma bütün düzenleme görünümünü döner (ekran tek istekle yenilenir
 ```jsonc
 // QuestionSetEditDto — GET /question-sets/{setCode}/edit ve her yazmanın cevabı
 {
-  "set": { "code": "level", "name": "Seviye Belirleme", "sourceDocument": "…", "version": "…", "answerMode": "QuestionOptions" },
+  "set": { "code": "risk-analysis", "name": "Risk Analiz Formu", "sourceDocument": "…", "version": "…" },
   "isCustomized": true,                 // ekrandan düzenlendi; şablon eşitlemesi dokunmaz (B6-5)
-  "sharedOptions": [                    // yalnızca SharedOptions setlerinde
+  "sharedOptions": [
     { "id": 12, "code": "risk-present", "label": "Risk Var", "meaning": "Negative", "isScored": true, "requiresNote": true, "answerCount": 31 }
   ],
   "bands": [                            // eşiği olmayan sette boş liste
-    { "section": "1", "title": "Doküman Seviyesi", "ranges": [ { "min": 1, "max": 20, "result": "1", "priority": null } ] }
+    { "section": null, "title": "Risk derecesi", "ranges": [ { "min": 1, "max": 1, "result": "Hafif", "priority": "C" } ] }
   ],
   "questions": [                        // sıraya göre, pasifler dahil
-    { "id": 301, "code": "custom/001", "no": 1, "order": 1, "subcategory": null, "section": "1", "group": null, "topic": null,
-      "text": "Kapsam belli mi?", "requirement": null, "expectedInfo": null, "riskDescription": null, "suggestedAction": null,
-      "reference": null, "isActive": true, "answerCount": 4,
-      "options": [ { "id": 900, "label": "Belli", "points": 10, "answerCount": 3 } ] }
+    { "id": 301, "code": "custom/001", "no": 1, "order": 1, "subcategory": null, "section": null, "group": null, "topic": "Bütçe",
+      "text": "Bütçe belli mi?", "requirement": null, "expectedInfo": null, "riskDescription": null, "suggestedAction": null,
+      "reference": null, "isActive": true, "answerCount": 4 }
   ]
 }
 
 // UpdateQuestionSetDto — PUT /question-sets/{setCode}; gönderilmeyen liste değişmez
 {
   "sharedOptions": [ { "id": 12, "label": "Risk mevcut", "requiresNote": true } ],   // yalnızca listelenenler değişir
-  "bands": [ { "section": "1", "ranges": [ { "min": 1, "max": 25 }, { "min": 26, "max": 40 }, { "min": 41, "max": 60 } ] } ]
+  "bands": [ { "section": null, "ranges": [ { "min": 1, "max": 2 }, { "min": 3, "max": 3 }, { "min": 4, "max": 5 }, { "min": 6, "max": 8 }, { "min": 9, "max": 9 } ] } ]
 }                                                                                     // bütün bölümler, setteki sırayla
 
 // SaveQuestionDto — POST …/questions, PUT …/questions/{questionId}
 {
-  "subcategory": null, "section": "1", "group": null, "topic": null, "text": "Kapsam belli mi?", "requirement": null,
-  "expectedInfo": null, "riskDescription": null, "suggestedAction": null, "reference": null, "isActive": true,
-  "options": [ { "id": 900, "label": "Belli", "points": 10 }, { "label": "Yeni seçenek", "points": 0 } ]   // id'siz = yeni
+  "subcategory": null, "section": null, "group": null, "topic": "Bütçe", "text": "Bütçe belli mi?", "requirement": null,
+  "expectedInfo": null, "riskDescription": null, "suggestedAction": null, "reference": null, "isActive": true
 }
 
 // ReorderQuestionsDto — PUT …/order
 { "questionIds": [303, 301, 302] }
 ```
 
-- Soruya özgü seçenekler bütün liste olarak gelir: `id`'li olan güncellenir, `id`'siz olan eklenir, listede olmayan kaldırılır
-  (cevabı varsa 409). Sıra listedeki sıradır. Yeni seçeneğin anahtarı `"{soru anahtarı}/{n}"`, `n` o sorunun şimdiye kadarki en
-  büyük numarasından sonra gelir; kaldırılan seçeneğin anahtarı yeniden kullanılmaz.
 - Servis: `IQuestionSetEditService` (`QuestionSetEditService`), saf kurallar `QuestionSetEditRules`.
 
 ### B6-9. Testler
 
-- Saf kurallar (`QuestionSetEditRules`): seçenek sayısı ve puanı, seviye bölümü, eşik aralıkları, sıra listesi; veritabanısız.
-- Veritabanı: yeni şirkette beş boş set; soru ekle, düzenle, pasife al, sırala; cevabı olan seçenek; Ithinka setinin
+- Saf kurallar (`QuestionSetEditRules`): eşik aralıkları, sıra listesi, kalıcı anahtar; veritabanısız.
+- Veritabanı: yeni şirkette üç boş set; soru ekle, düzenle, pasife al, sırala; soru ve seçenek başına cevap sayısı; Ithinka setinin
   `IsCustomized` olması ve açılış eşitlemesinin ona dokunmaması; süreç iyileştirme kaydında formun boş kalması.
 - Ayrım (B10): A şirketinin soru seti B'de görünmez ve B düzenleyemez.
 
@@ -462,20 +451,20 @@ Her yazma bütün düzenleme görünümünü döner (ekran tek istekle yenilenir
 2. `WorkType`'ın kaldırılması (B6-6) ve şirketlerde beş boş setin oluşması (B6-1); migration
 3. Düzenleme API'si ve kuralları (B6-2 – B6-5, B6-7, B6-8)
 4. **Yönetim → Soru Setleri** ekranı (`/admin/question-sets`): set seçimi, soru listesi (pasifler soluk, cevap sayısıyla), soru
-   formu (`app-question-form`), yukarı / aşağı sıralama, ortak seçenekler ve eşikler. Cevabı olan seçeneğin yerinde "Kaldır"
-   yerine cevap sayısı görünür. Eşik sonuçları formlardaki gibi yazılır ("Seviye 2", "5 gün", "Uygun değil").
+   formu (`app-question-form`), yukarı / aşağı sıralama, ortak seçenekler ve eşikler. Eşik sonuçları formdaki gibi yazılır
+   ("Hafif", "Yüksek Risk").
 
 ### B6 ekip onayı bekleyen kararlar
 
 1. Set türleri ve ortak seçeneklerin anlamları sabit; yönetici etiket, aralık ve soruları değiştirir (B6-1, B6-3, B6-4).
 2. Yeni şirkette setler soru olmadan ama ortak seçenekleri ve bugünkü aralıklarıyla oluşur (B6-1). Alternatif: aralıklar da boş gelir
-   ve yönetici girene kadar seviye / uygunluk sonucu hesaplanmaz.
-3. Cevabı olan seçenek kaldırılamaz, yalnızca soru pasife alınır (B6-2).
+   ve yönetici girene kadar sonuç hesaplanmaz.
+3. ~~Cevabı olan seçenek kaldırılamaz, yalnızca soru pasife alınır (B6-2).~~ Soruya özgü seçenekler `RemoveAssessment` ile kalktı.
 4. Düzenlenen Ithinka seti şablon eşitlemesinden çıkar (B6-5).
 
 ## Ekip onayı bekleyen kararlar
 
-1. **Dört form tek yapıda** tutulur; formların farkları seçenek anlamı (`OptionMeaning`), cevap biçimi (`answerMode`) ve formlara özgü sonuç hesabıyla karşılanır.
+1. **Formlar tek yapıda** tutulur; formların farkları seçenek anlamı (`OptionMeaning`) ve formlara özgü sonuç hesabıyla karşılanır.
 2. **Alt kategori = talep kaynağı** (`RequestSource`). D1'de `Affiliated` (İlişkili şirket) eklenince üç alt kategori de çalışır. *(Dide)*
 3. ~~**İş tipi = akışın anahtarı** (`ProcessFlow.Code`).~~ Faz 8 · B6-6: iş tipi kalktı; formlar yalnızca talep projelerinde
    (`ProjectKind.Request`) listelenir, sorular alt kategoriye göre seçilir.
@@ -484,5 +473,5 @@ Her yazma bütün düzenleme görünümünü döner (ekran tek istekle yenilenir
 5. **Cevaplar tek tek kaydedilir** ve her kayıt bütün formu (özetiyle) döndürür.
 6. **Dosyadan çıkan soru silinmez, pasif olur;** cevabı ve geçmişi korunur.
 7. **Not ve açıklama uyarıdır, engel değildir** (formlarda da öyle): eksikleri özet sayar, kaydı durdurmaz.
-8. **Müşteri Uygunluk Anketi (006)** Word formu olduğu için bu dört sete dahil edilmedi; yapısı (10 soru, puanlı seçenekler) `level` ile aynı olduğu
-   için B2'de beşinci set olarak eklenecek.
+8. ~~**Müşteri Uygunluk Anketi (006)** B2'de beşinci set olarak eklenecek.~~ Eklendi, sonra Seviye Belirleme ile birlikte
+   kaldırıldı (`RemoveAssessment`).

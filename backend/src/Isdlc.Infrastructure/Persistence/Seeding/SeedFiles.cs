@@ -48,7 +48,6 @@ internal static class SeedFiles
         string Description,
         RequestSource Source,
         string? OwnerEmail,
-        int? Level,
         ProjectPriority? Priority,
         ProjectStatus Status,
         DateOnly OpenedOn, // the sample's CreatedAt (never later than now)

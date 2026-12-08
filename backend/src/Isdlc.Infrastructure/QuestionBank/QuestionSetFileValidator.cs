@@ -43,14 +43,9 @@ public static class QuestionSetFileValidator
             return;
         }
 
-        if (file.AnswerMode == AnswerMode.SharedOptions && file.Options.Count == 0)
+        if (file.Options.Count == 0)
         {
             errors.Add($"{set}: shared options are missing.");
-        }
-
-        if (file.AnswerMode == AnswerMode.QuestionOptions && file.Options.Count > 0)
-        {
-            errors.Add($"{set}: a set whose questions have their own options cannot also have shared options.");
         }
 
         foreach (var code in file.Options.GroupBy(o => o.Code).Where(g => g.Count() > 1).Select(g => g.Key))
@@ -98,29 +93,6 @@ public static class QuestionSetFileValidator
         TooLong(where, "group", q.Group, GroupMax, errors);
         TooLong(where, "topic", q.Topic, GroupMax, errors);
         TooLong(where, "section", q.Section, SectionMax, errors);
-
-        var options = q.Options ?? [];
-        if (file.AnswerMode == AnswerMode.QuestionOptions)
-        {
-            if (options.Count == 0)
-            {
-                errors.Add($"{where}: options are missing.");
-            }
-
-            foreach (var option in options.Where(o => string.IsNullOrWhiteSpace(o.Label) || o.Label.Length > LabelMax))
-            {
-                errors.Add($"{where}: an option has an empty or too long label.");
-            }
-
-            if (options.Any(o => o.Points < 0))
-            {
-                errors.Add($"{where}: an option has negative points.");
-            }
-        }
-        else if (options.Count > 0)
-        {
-            errors.Add($"{where}: the set uses shared options, so a question cannot have its own.");
-        }
     }
 
     /// <summary>Within a section the ranges must not overlap or leave gaps, and must go up.</summary>

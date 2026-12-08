@@ -68,7 +68,6 @@ public class QuestionSetSeeder(IsdlcDbContext db, ILogger<QuestionSetSeeder> log
         changes += Set(set.Name, file.Name, v => set.Name = v);
         changes += Set(set.SourceDocument, file.SourceDocument, v => set.SourceDocument = v);
         changes += Set(set.Version, file.Version, v => set.Version = v);
-        changes += Set(set.AnswerMode, file.AnswerMode, v => set.AnswerMode = v);
         changes += Set(set.Bands, file.BandsJson(), v => set.Bands = v);
 
         var optionsByKey = set.Options.ToDictionary(o => o.Key);
@@ -84,7 +83,7 @@ public class QuestionSetSeeder(IsdlcDbContext db, ILogger<QuestionSetSeeder> log
                 changes++;
             }
 
-            changes += SyncOption(option, seed.Label, points: null, seed.Meaning, seed.IsScored, seed.RequiresNote, order: i + 1);
+            changes += SyncOption(option, seed, order: i + 1);
         }
 
         var questionsByKey = set.Questions.ToDictionary(q => q.Key);
@@ -101,7 +100,6 @@ public class QuestionSetSeeder(IsdlcDbContext db, ILogger<QuestionSetSeeder> log
             }
 
             changes += SyncQuestion(question, seed);
-            changes += SyncQuestionOptions(set, question, seed, optionsByKey);
         }
 
         // Out of the file: kept for its answers and history, but no longer listed on new or open forms.
@@ -134,38 +132,13 @@ public class QuestionSetSeeder(IsdlcDbContext db, ILogger<QuestionSetSeeder> log
         return changes;
     }
 
-    /// <summary>A question's own options (level), matched by position: option 1 stays option 1 when its label is corrected.</summary>
-    private static int SyncQuestionOptions(
-        QuestionSet set, Question question, QuestionSeed seed, Dictionary<string, QuestionOption> optionsByKey)
+    private static int SyncOption(QuestionOption option, SharedOptionSeed seed, int order)
     {
         var changes = 0;
-        var seeds = seed.Options ?? [];
-        for (var i = 0; i < seeds.Count; i++)
-        {
-            var key = QuestionSetFile.QuestionOptionKey(question.Key, i + 1);
-            if (!optionsByKey.TryGetValue(key, out var option))
-            {
-                option = new QuestionOption { Key = key, Question = question };
-                set.Options.Add(option);
-                optionsByKey[key] = option;
-                changes++;
-            }
-
-            changes += SyncOption(option, seeds[i].Label, seeds[i].Points, meaning: null, isScored: false, requiresNote: false, order: i + 1);
-        }
-
-        return changes;
-    }
-
-    private static int SyncOption(
-        QuestionOption option, string label, int? points, OptionMeaning? meaning, bool isScored, bool requiresNote, int order)
-    {
-        var changes = 0;
-        changes += Set(option.Label, label, v => option.Label = v);
-        changes += Set(option.Points, points, v => option.Points = v);
-        changes += Set(option.Meaning, meaning, v => option.Meaning = v);
-        changes += Set(option.IsScored, isScored, v => option.IsScored = v);
-        changes += Set(option.RequiresNote, requiresNote, v => option.RequiresNote = v);
+        changes += Set(option.Label, seed.Label, v => option.Label = v);
+        changes += Set(option.Meaning, seed.Meaning, v => option.Meaning = v);
+        changes += Set(option.IsScored, seed.IsScored, v => option.IsScored = v);
+        changes += Set(option.RequiresNote, seed.RequiresNote, v => option.RequiresNote = v);
         changes += Set(option.Order, order, v => option.Order = v);
         return changes;
     }

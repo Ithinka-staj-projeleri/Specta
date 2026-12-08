@@ -45,7 +45,7 @@ public static class DatabaseInitializer
     }
 
     /// <summary>
-    /// Every other company has the five question set types (Faz 8 · B6-1): a company opened before B6 gets them empty, as a
+    /// Every other company has the three question set types (Faz 8 · B6-1): a company opened before B6 gets them empty, as a
     /// new company does. Ithinka's come from its seed files above. A company that has them all is not written to.
     /// </summary>
     private static async Task AddMissingQuestionSetsAsync(IServiceProvider services)

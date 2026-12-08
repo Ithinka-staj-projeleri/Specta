@@ -146,8 +146,8 @@ karakterdir. Sonra menüde **Yönetim** bölümünü görür:
 - **Talep Alanları** (`/admin/request-fields`): şirketin talep formuna kendi alanlarını ekler (metin, sayı, tarih, seçim,
   evet / hayır; zorunlu ya da değil). Alan silinmez, pasife alınır; pasif alan formda görünmez, projedeki değeri saklı kalır.
 - **Etiketler** (`/admin/labels`): görevlere verilen etiketler (ad, renk). Etiket silinmez, pasife alınır.
-- **Soru Setleri** (`/admin/question-sets`): formlarda listelenen sorular (seviye belirleme, müşteri uygunluk, talep analizi, risk
-  analizi, iç onay). Yeni şirkette beş set de sorusuz gelir; ortak seçenekleri ve eşikleri hazırdır. Soru eklenir, düzenlenir,
+- **Soru Setleri** (`/admin/question-sets`): formlarda listelenen sorular (talep analizi, risk analizi, iç onay). Yeni şirkette
+  üç set de sorusuz gelir; ortak seçenekleri ve eşikleri hazırdır. Soru eklenir, düzenlenir,
   sıralanır, pasife alınır; silinmez. Ortak seçeneklerin adları ve eşik aralıkları değiştirilir, anlamları değişmez.
 - **Proje Şablonları** (`/admin/project-templates`): yeni proje açılırken seçilebilen aşama ve görev listeleri. Bir projenin
   Görevler sekmesindeki "Şablon olarak kaydet" ile de oluşturulur.

@@ -124,7 +124,9 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
         // The project's two people before Sorumlu took their place; older history still has them.
         BusinessAnalystId: 'Sorumlu',
         ProjectManagerId: 'Sorumlu',
+        // Removed with the Assessment module; older history still has them.
         Level: 'Seviye',
+        ResearchDays: 'Araştırma süresi (gün)',
         Priority: 'Öncelik',
         Status: 'Durum',
         CurrentStepId: 'Mevcut adım',

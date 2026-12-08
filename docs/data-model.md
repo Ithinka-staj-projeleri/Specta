@@ -99,10 +99,8 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Süreç iyileştirmede `SI-001`, ek geliştirmede `14 / EG-01` |
 | `Name` | string | |
 | `Description` | string | En fazla 4000 |
-| `Source` | `RequestSource` | İç / dış talep; yalnızca Seviye & Uygunluk ve soru bankası kullanır |
+| `Source` | `RequestSource` | İç / dış talep; yalnızca soru bankası kullanır (formların alt kategorisi) |
 | `OwnerId` | int? (FK → User) | Sorumlu: projeden hesap veren tek kişi; şirketin herhangi bir aktif kullanıcısı. Eski `BusinessAnalystId` ve `ProjectManagerId` bu alanda birleşti (`ReplaceProjectPeopleWithOwner`) |
-| `Level` | int? | 1–3; seviye belirlenene kadar boş. Yalnızca `Assessment` değiştirir ("Seviyeyi uygula") |
-| `ResearchDays` | int? | Faz 4 · B2. Araştırma süresi, gün (1–30); seviye formunun 2. bölümünden, seviyeyle birlikte uygulanır. Yalnızca `Assessment` değiştirir |
 | `Priority` | `ProjectPriority`? | |
 | `Status` | `ProjectStatus` | Faz 8: yeni kayıt `UnderReview`; elle değiştirilir, kuralları `ProjectStatusRules` ([work-items.md](work-items.md) → 3.4) |
 | `Kind` | `ProjectKind` | Faz 8 (karar 16). `Request` (talep / proje, ek geliştirme dahil) ya da `Improvement` (süreç iyileştirme önerisi); açılırken verilir, sonra değişmez |
@@ -287,12 +285,13 @@ API sözleşmesi: [risks-api.md](risks-api.md).
 - Veritabanında `Probability` ve `Impact` için 1–5 kontrolü (check constraint) bulunur.
 - Kapatılan risk yeniden açılabilir (`Open`).
 
-### Seviye ve müşteri uygunluğu (Faz 4 · B2)
+### Seviye ve müşteri uygunluğu (kaldırıldı)
 
-Faz 1'deki `ProjectAssessment` tablosu (6 seviye sorusu ve 6 kabul ölçütü) **kaldırıldı** (migration `RemoveProjectAssessmentsTable`).
-Seviye Belirleme Şablonu (`level`) ve Müşteri Uygunluk Anketi (`customer-fit`) soru bankasında tutulur (`Questionnaire`, `QuestionAnswer`).
-Sonuçlar saklanmaz, cevaplardan ve formun eşiklerinden (`QuestionSet.Bands`) hesaplanır. Uygulanan seviye `Project.Level`,
-araştırma süresi `Project.ResearchDays`'te tutulur; cevaplar değişince kendiliğinden değişmez. Ayrıntılar: [assessment-api.md](assessment-api.md).
+Faz 1'deki `ProjectAssessment` tablosu `RemoveProjectAssessmentsTable` ile kalktı. Yerine gelen Seviye Belirleme Şablonu (`level`)
+ve Müşteri Uygunluk Anketi (`customer-fit`) Ithinka'nın kendi formlarıydı; `Assessment` modülüyle birlikte kaldırıldılar
+(migration `RemoveAssessment`). `Project.Level` ve `Project.ResearchDays` kolonları düştü. Bu iki setin soruları, seçenekleri,
+doldurulmuş formları ve cevapları silindi; gerçek veri yoktu, yalnızca örnek veri vardı (kayıt silmeme kuralına bilinçli
+istisna). Bu cevaplardan aktarılmış açık konu varsa metni kalır, `SourceQuestionAnswerId` boşalır.
 - `IAudited` ve `IProjectRecord` taşır; cevap değişiklikleri denetim kaydına projesiyle yazılır.
 
 ## Görevler (Faz 8)
@@ -411,12 +410,12 @@ API sözleşmesi ve gönderim kuralları: [notifications-api.md](notifications-a
 
 ## Soru bankası (Faz 4 · B1)
 
-Dört şirket formunun (Seviye, Talep Analizi, Risk Analizi, İç Onay) ortak yapısı. API sözleşmesi, formlardan çıkan yapı ve
+Üç şirket formunun (Talep Analizi, Risk Analizi, İç Onay) ortak yapısı. API sözleşmesi, formlardan çıkan yapı ve
 seed biçimi: [question-bank-api.md](question-bank-api.md).
 
 ```
-QuestionSet  1 ──── * Question ──── * QuestionOption   (soruya özgü seçenek: seviye)
-QuestionSet  1 ──── * QuestionOption                   (sete ait ortak seçenek: diğer üç form)
+QuestionSet  1 ──── * Question
+QuestionSet  1 ──── * QuestionOption                   (sete ait ortak seçenek)
 Project      1 ──── * Questionnaire * ──── 1 QuestionSet   (projede bir set bir kez doldurulur)
 Questionnaire 1 ──── * QuestionAnswer * ──── 1 Question
 QuestionAnswer * ──── 0..1 QuestionOption
@@ -426,9 +425,9 @@ QuestionAnswer * ──── 0..1 QuestionOption
 
 | Entity | Alanlar |
 | --- | --- |
-| `QuestionSet` | `Id`, `Code` (`level`, `request-analysis`, `risk-analysis`, `internal-approval`, `customer-fit`; benzersiz), `Name`, `SourceDocument`, `Version`, `AnswerMode` (`SharedOptions` / `QuestionOptions`), `Bands` (formlara özgü eşikler, JSON) |
+| `QuestionSet` | `Id`, `Code` (`request-analysis`, `risk-analysis`, `internal-approval`; benzersiz), `Name`, `SourceDocument`, `Version`, `Bands` (formlara özgü eşikler, JSON; bugün risk dereceleri) |
 | `Question` | `Id`, `QuestionSetId`, `Key` (kalıcı anahtar, benzersiz), `Subcategory` (`RequestSource?`; boş = bütün alt kategoriler), `No`, `Order`, `Section?`, `Group?`, `Topic?`, `Text` (2000), `Requirement` (`QuestionRequirement?`), `ExpectedInfo?`, `RiskDescription?`, `SuggestedAction?`, `Reference?` (1000), `IsActive` |
-| `QuestionOption` | `Id`, `QuestionSetId`, `QuestionId?` (doluysa soruya özgü), `Key` (kalıcı anahtar, benzersiz: ortak seçenekte `{set}/{kod}`, soruya özgüde `{soru anahtarı}/{sıra}`), `Label` (500), `Points?`, `Meaning?` (`OptionMeaning`), `IsScored`, `RequiresNote` (form açıklama bekliyor), `Order` |
+| `QuestionOption` | `Id`, `QuestionSetId`, `Key` (kalıcı anahtar, benzersiz: `{set}/{kod}`), `Label` (500), `Meaning?` (`OptionMeaning`), `IsScored`, `RequiresNote` (form açıklama bekliyor), `Order`. Setin bütün sorularında ortaktır; soruya özgü, puanlı seçenek `RemoveAssessment` ile kalktı |
 
 **İşlem verisi** (`AuditableEntity`, `IAudited`, `IProjectRecord`):
 
@@ -437,7 +436,7 @@ QuestionAnswer * ──── 0..1 QuestionOption
 | `Questionnaire` | `Id`, `ProjectId`, `QuestionSetId` (`(ProjectId, QuestionSetId)` benzersiz), `Subcategory` (`RequestSource`), `Participants?` (1000), `AssessedOn?` (DateOnly), `Method?` (200; talep analizinde görüşme yöntemi, E3), `ApprovedById?` (FK → User), `ApprovedOn?` |
 | `QuestionAnswer` | `Id`, `QuestionnaireId`, `ProjectId` (denetim kaydı için formunkinin aynısı), `QuestionId` (`(QuestionnaireId, QuestionId)` benzersiz), `OptionId?`, `Text?` (4000), `Note?` (2000), `Probability?` (1–3), `Severity?` (1–3) |
 
-- Formun sonucu (seviye, uygunluk oranı, risk derecesi) ve özet **saklanmaz**, cevaplardan hesaplanır.
+- Formun sonucu (uygunluk oranı, risk derecesi) ve özet **saklanmaz**, cevaplardan hesaplanır.
 - Dosyadan çıkan soru silinmez, `IsActive = false` olur; cevabı korunur.
 - Seed her açılışta dosyalarla eşitlenir (`QuestionSetSeeder`); dosyalar önce doğrulanır, bozuksa uygulama açılmaz.
   Dosya değişmediyse veritabanına hiçbir şey yazılmaz.
@@ -527,7 +526,7 @@ Faz 8 · B8'den beri şirketlere şablon kopyalanmaz; yeni şirket boş başlar.
 
 | Alan | Tür | Not |
 | --- | --- | --- |
-| `QuestionSet.TemplateCode` | string? | Geldiği dosyanın kodu (ör. `level`). Şirketin kendi eklediği sette boş |
+| `QuestionSet.TemplateCode` | string? | Geldiği dosyanın kodu (ör. `risk-analysis`). Şirketin kendi eklediği sette boş |
 | `QuestionSet.IsCustomized` | bool | Şirket seti değiştirdi mi. `true` ise açılıştaki eşitleme bu sete dokunmaz |
 
 ### `CustomField` — şirketin talep formuna eklediği alan (Faz 7 · A6)
@@ -573,8 +572,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `RiskSeverity` | `Low` (Düşük, skor 1–7), `Medium` (Orta, 8–14), `High` (Yüksek, 15–25). Saklanmaz, yalnızca DTO'da ve filtrede |
 | `QuestionRequirement` | `Required` (Zorunlu), `Conditional` (Duruma bağlı) |
 | `OptionMeaning` | `Complete`, `Partial`, `Open`, `Negative`, `NotApplicable`; formlardaki karşılıkları: [question-bank-api.md](question-bank-api.md) → Kavramlar |
-| `AnswerMode` | `SharedOptions` (seçenekler setin), `QuestionOptions` (her sorunun kendi seçenekleri) |
-| `CustomerFitRating` | `Fit` (Uygun, 85–100), `ConditionallyFit` (Şartlı uygun, 70–84), `Risky` (Riskli, 50–69), `NotFit` (Uygun değil, 0–49). Eşikler `customer-fit.json`'da. Saklanmaz, yalnızca DTO'da |
 | `ImprovementSource` | *(Faz 4 · E5)* `Retrospective` (Proje kapanışı / retrospektif), `DefectOrComplaint` (Hata, sapma, müşteri şikâyeti), `EmployeeSuggestion` (Çalışan önerisi), `ManagementGoal` (Yönetim hedefi) |
 | `ImprovementPriority` | *(Faz 4 · E5, saklanmaz)* `High` (Yüksek), `Medium` (Orta), `Low` (Düşük) |
 | `PilotResult` | *(Faz 4 · E5)* `Met` (Karşılandı), `PartiallyMet` (Kısmen karşılandı), `NotMet` (Karşılanmadı) |
@@ -608,14 +605,15 @@ Akışın ilerleme kuralları Faz 8 ile kalktı. Görevin durum, bekleme ve onay
 14. ~~Takip edilen dokümanlar seviyeye bağlı değildir; projede gerekmeyen doküman `NotRequired` işaretlenir.~~ Faz 8: doküman takibi kalktı; doküman bir görevdir, dosyası göreve eklenir.
 15. *(Taslak)* Risk skoru ve seviyesi saklanmaz, olasılık ve etkiden hesaplanır; riskin sorumlusu yalnızca ekip üyesidir.
     Ayrıntılar ve onay bekleyen diğer kararlar: [risks-api.md](risks-api.md) → "Ekip onayı bekleyen kararlar".
-16. *(Faz 4 · B2 ile değişti)* Seviye ve uygunluk formları soru bankasında tutulur (`ProjectAssessment` kaldırıldı);
-    seviye yalnızca "Seviyeyi uygula" ile `Project.Level`'e yazılır. Ayrıntılar: [assessment-api.md](assessment-api.md).
+16. ~~*(Faz 4 · B2 ile değişti)* Seviye ve uygunluk formları soru bankasında tutulur (`ProjectAssessment` kaldırıldı);
+    seviye yalnızca "Seviyeyi uygula" ile `Project.Level`'e yazılır.~~ Seviye ve uygunluk `Assessment` modülüyle kalktı
+    (`RemoveAssessment`; yukarıda "Seviye ve müşteri uygunluğu").
 17. *(Taslak)* Bildirimler kişi başına satırdır; gönderen modüller `INotificationService`'i değiştirmeden kullanır.
     Ayrıntılar: [notifications-api.md](notifications-api.md) → "Ekip onayı bekleyen kararlar".
 18. ~~*(Faz 4)* Akışlar veri olarak tutulur (`ProcessFlow`); her kayıt tek bir akışı izler. Akışlar şirketin beş akışıdır; eski 13 aşamalı akış geçersizdir ve kaldırılır (uygulama canlıda olmadığı için veritabanı yeni akışlarla baştan kurulur).~~ Faz 8: akışlar kalktı (karar 14).
 19. ~~*(Faz 4)* Adımın yapılıp yapılmayacağı üç koşulla belirlenir (dış talep, teklif, en düşük seviye); koşulu sağlanmayan adım atlanır ve kaydı tutulmaz.~~ Faz 8: atlama kuralları akışla birlikte kalktı.
 20. ~~*(Faz 4)* Süreç iyileştirme önerisi, kaynak planlama haftası ve faturalama ayı ayrı tablo değil, kendi akışını izleyen birer `Project` kaydıdır; akışın türü (`ProcessFlowKind`) kaydın hangi menüde listeleneceğini belirler.~~ Faz 8: süreç iyileştirme `Kind = Improvement` olan projedir; kaynak planlama ve faturalama kaydı yok.
-21. *(Faz 4, taslak)* Dört şirket formu tek bir soru bankası yapısında tutulur; alt kategori talep kaynağıdır, iş tipi akışın
+21. *(Faz 4, taslak)* Şirket formları tek bir soru bankası yapısında tutulur; alt kategori talep kaynağıdır, iş tipi akışın
     anahtarıdır (`ProcessFlow.Code`). Ayrıntılar: [question-bank-api.md](question-bank-api.md) → "Ekip onayı bekleyen kararlar".
     *(Faz 8 · B6'da setin iş tipine göre seçilmesi kalkar.)*
 22. *(Faz 8)* Projedeki iş aşama ve görevlerle izlenir; görev durumları sabittir (karar 3), bekleme bağlantıları döngüsüzdür (7a, 7b).

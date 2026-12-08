@@ -42,11 +42,7 @@ public record QuestionEditDto(
     string? SuggestedAction,
     string? Reference,
     bool IsActive,
-    int AnswerCount,
-    IReadOnlyList<QuestionOptionEditDto> Options);
-
-/// <summary>A question's own option (QuestionOptions sets); one with answers cannot be removed.</summary>
-public record QuestionOptionEditDto(int Id, string Label, int? Points, int AnswerCount);
+    int AnswerCount);
 
 /// <summary>PUT /question-sets/{setCode}: shared option labels and bands. A list left out is not changed.</summary>
 public record UpdateQuestionSetDto
@@ -121,23 +117,7 @@ public record SaveQuestionDto
     [MaxLength(1000)]
     public string? Reference { get; init; }
 
-    /// <summary>QuestionOptions sets only: the whole list, in order; an option without Id is new.</summary>
-    public List<QuestionOptionInputDto>? Options { get; init; }
-
     public bool IsActive { get; init; } = true;
-}
-
-public record QuestionOptionInputDto
-{
-    public int? Id { get; init; }
-
-    [Required(ErrorMessage = "Seçenek adı zorunludur.")]
-    [MaxLength(300)]
-    public string Label { get; init; } = string.Empty;
-
-    [Required(ErrorMessage = "Puan zorunludur.")]
-    [Range(0, 100, ErrorMessage = "Puan 0 ile 100 arasında olmalıdır.")]
-    public int? Points { get; init; }
 }
 
 /// <summary>PUT /question-sets/{setCode}/order: every question of the set, in the new order.</summary>

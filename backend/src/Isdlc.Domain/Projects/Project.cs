@@ -23,7 +23,7 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
     public string Description { get; set; } = string.Empty;
 
     /// <summary>
-    /// İç / dış talep. Kept for now only for Seviye &amp; Uygunluk and the question bank (customer fit is for external requests).
+    /// İç / dış talep. Kept for now only for the question bank: it is the subcategory of the project's forms.
     /// </summary>
     public RequestSource Source { get; set; }
 
@@ -33,12 +33,6 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
     /// </summary>
     public int? OwnerId { get; set; }
     public User? Owner { get; set; }
-
-    /// <summary>1–3. Empty until the level is assessed.</summary>
-    public int? Level { get; set; }
-
-    /// <summary>Research time in days (1–30), applied together with the level from the level form. Empty until applied.</summary>
-    public int? ResearchDays { get; set; }
 
     /// <summary>Set when the project is accepted.</summary>
     public ProjectPriority? Priority { get; set; }

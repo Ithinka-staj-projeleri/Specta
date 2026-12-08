@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Isdlc.Application.Assessment.Dtos;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.QuestionBank;
 using Isdlc.Application.QuestionBank.Dtos;
@@ -16,12 +15,11 @@ namespace Isdlc.Application.Tests.QuestionBank;
 /// <summary>
 /// Cross tests of Faz 8 · B6 (Baran's work, written by Erva): what an edit does to the forms people fill in. The rules
 /// and the editing service themselves are in QuestionSetEditRulesTests and QuestionSetEditServiceTests. Every test opens
-/// its own company with the five empty sets. Contract: docs/question-bank-api.md → B6-1 – B6-8a.
+/// its own company with the three empty sets. Contract: docs/question-bank-api.md → B6-1 – B6-8a.
 /// </summary>
 [Collection("Database")]
 public class QuestionSetEditCrossTests(DatabaseFixture database)
 {
-    private const string Level = "level";
     private const string Risk = "risk-analysis";
 
     private sealed record Company(int TenantId, int AdminId);
@@ -71,83 +69,12 @@ public class QuestionSetEditCrossTests(DatabaseFixture database)
     private Task<QuestionnaireDto> AnswerAsync(Company company, int projectId, string set, int questionId, int optionId) =>
         FormAsync(company, s => s.SaveAnswerAsync(projectId, set, questionId, new SaveAnswerDto { OptionId = optionId }, default));
 
-    private static SaveQuestionDto LevelQuestion(string text, params int[] points) => new()
-    {
-        Text = text,
-        Section = "1",
-        Options = points.Select(p => new QuestionOptionInputDto { Label = $"{p} puan", Points = p }).ToList(),
-    };
-
     private static SaveQuestionDto Same(QuestionEditDto q) => new()
     {
         Subcategory = q.Subcategory, Section = q.Section, Group = q.Group, Topic = q.Topic, Text = q.Text,
         Requirement = q.Requirement, ExpectedInfo = q.ExpectedInfo, RiskDescription = q.RiskDescription,
         SuggestedAction = q.SuggestedAction, Reference = q.Reference, IsActive = q.IsActive,
-        Options = q.Options.Select(o => new QuestionOptionInputDto { Id = o.Id, Label = o.Label, Points = o.Points }).ToList(),
     };
-
-    /// <summary>Two level questions (section 1), both answered with 15 points: 30, level 2 in the default ranges (21–40).</summary>
-    private async Task<(Company Company, int ProjectId, QuestionSetEditDto View)> AnsweredLevelFormAsync()
-    {
-        var company = await NewCompanyAsync();
-        await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion("Kapsam belli mi?", 5, 15), default));
-        var view = await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion("Ekranlar belli mi?", 5, 15), default));
-        var projectId = await TestProjects.CreateAsync(database, tenantId: company.TenantId);
-        foreach (var question in view.Questions)
-        {
-            await AnswerAsync(company, projectId, Level, question.Id, question.Options[1].Id);
-        }
-        return (company, projectId, view);
-    }
-
-    private static DocumentLevelResultDto DocumentLevel(QuestionnaireDto form) =>
-        Assert.IsType<LevelResultDto>(form.Result).DocumentLevel;
-
-    // ---- B6-2: a new point value changes the result of the answers already given ----
-
-    [Fact]
-    public async Task ChangedPoints_ChangeTheLevelOfAFormAlreadyFilledIn()
-    {
-        var (company, projectId, view) = await AnsweredLevelFormAsync();
-        Assert.Equal((30, 2), (DocumentLevel(await FormAsync(company, s => s.GetAsync(projectId, Level, default))).Score,
-            DocumentLevel(await FormAsync(company, s => s.GetAsync(projectId, Level, default))).Level));
-
-        var question = view.Questions[0];
-        var changed = Same(question) with
-        {
-            Options = [.. question.Options.Select(o => new QuestionOptionInputDto { Id = o.Id, Label = o.Label, Points = o.Points == 15 ? 5 : o.Points })],
-        };
-        await EditAsync(company, s => s.UpdateQuestionAsync(Level, question.Id, changed, default));
-
-        var result = DocumentLevel(await FormAsync(company, s => s.GetAsync(projectId, Level, default)));
-        Assert.Equal((20, 2, 1), (result.Score, result.Answered, result.Level));
-    }
-
-    // ---- B6-4: new ranges give the same answers another result ----
-
-    [Fact]
-    public async Task ChangedRanges_GiveTheSameAnswersAnotherLevel()
-    {
-        var (company, projectId, _) = await AnsweredLevelFormAsync();
-        var set = await EditAsync(company, s => s.GetAsync(Level, default));
-
-        await EditAsync(company, s => s.UpdateSetAsync(Level, new UpdateQuestionSetDto
-        {
-            Bands =
-            [
-                .. set.Bands.Select(b => new BandInputDto
-                {
-                    Section = b.Section,
-                    Ranges = b.Section == "1"
-                        ? [new() { Min = 1, Max = 30 }, new() { Min = 31, Max = 45 }, new() { Min = 46, Max = 60 }]
-                        : [.. b.Ranges.Select(r => new BandRangeInputDto { Min = r.Min, Max = r.Max })],
-                }),
-            ],
-        }, default));
-
-        var result = DocumentLevel(await FormAsync(company, s => s.GetAsync(projectId, Level, default)));
-        Assert.Equal((30, 1), (result.Score, result.Level));
-    }
 
     // ---- B6-2: a question moved to another subcategory leaves the old forms, its answer stays ----
 
@@ -236,10 +163,6 @@ public class QuestionSetEditCrossTests(DatabaseFixture database)
         { new SaveQuestionDto { Text = new string('a', 1001) }, nameof(SaveQuestionDto.Text) },
         { new SaveQuestionDto { Text = "Soru", Reference = new string('a', 1001) }, nameof(SaveQuestionDto.Reference) },
         { new SaveQuestionDto { Text = "Soru", ExpectedInfo = new string('a', 2001) }, nameof(SaveQuestionDto.ExpectedInfo) },
-        { new QuestionOptionInputDto { Label = "Çok", Points = 101 }, nameof(QuestionOptionInputDto.Points) },
-        { new QuestionOptionInputDto { Label = "Eksi", Points = -1 }, nameof(QuestionOptionInputDto.Points) },
-        { new QuestionOptionInputDto { Label = "Puansız" }, nameof(QuestionOptionInputDto.Points) },
-        { new QuestionOptionInputDto { Label = new string('a', 301), Points = 1 }, nameof(QuestionOptionInputDto.Label) },
         { new SharedOptionInputDto { Id = 1, Label = "" }, nameof(SharedOptionInputDto.Label) },
     };
 

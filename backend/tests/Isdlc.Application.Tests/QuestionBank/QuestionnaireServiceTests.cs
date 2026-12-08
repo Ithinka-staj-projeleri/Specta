@@ -18,7 +18,7 @@ namespace Isdlc.Application.Tests.QuestionBank;
 public class QuestionnaireServiceTests(DatabaseFixture database)
 {
     private const string Risk = "risk-analysis";
-    private const string Level = "level";
+    private const string RequestAnalysis = "request-analysis";
 
     private async Task<T> AsAsync<T>(string? email, Func<IQuestionnaireService, Task<T>> action)
     {
@@ -49,22 +49,11 @@ public class QuestionnaireServiceTests(DatabaseFixture database)
     // ---- Question bank ----
 
     [Fact]
-    public async Task ListSets_ReturnsTheFiveForms()
+    public async Task ListSets_ReturnsTheThreeForms()
     {
         var sets = await BankAsync(s => s.ListSetsAsync(default));
 
-        Assert.Equal(["customer-fit", "internal-approval", "level", "request-analysis", "risk-analysis"], sets.Select(s => s.Code).Order());
-        Assert.Equal(AnswerMode.QuestionOptions, sets.Single(s => s.Code == Level).AnswerMode);
-    }
-
-    [Fact]
-    public async Task ListQuestions_LevelExternal_Lists26QuestionsWithOwnPointedOptions()
-    {
-        var questions = await BankAsync(s => s.ListQuestionsAsync(Level, new QuestionFilter { Subcategory = RequestSource.External }, default));
-
-        Assert.Equal(26, questions.Count);
-        Assert.All(questions, q => Assert.Equal(5, q.Options.Count));
-        Assert.All(questions.SelectMany(q => q.Options), o => Assert.NotNull(o.Points));
+        Assert.Equal(["internal-approval", "request-analysis", "risk-analysis"], sets.Select(s => s.Code).Order());
     }
 
     [Fact]
@@ -98,7 +87,6 @@ public class QuestionnaireServiceTests(DatabaseFixture database)
         Assert.Equal(45, form.Questions.Count);
         Assert.All(form.Questions, item => Assert.Null(item.Answer));
         Assert.Equal(0, form.Summary.Answered);
-        Assert.Null(form.Result);
     }
 
     [Fact]
@@ -219,10 +207,10 @@ public class QuestionnaireServiceTests(DatabaseFixture database)
     {
         var projectId = await TestProjects.CreateAsync(database);
         var question = (await GetAsync(projectId)).Questions[0].Question;
-        var levelOptionId = (await GetAsync(projectId, Level)).Questions[0].Question.Options[0].Id;
+        var otherSetsOptionId = (await GetAsync(projectId, RequestAnalysis)).Questions[0].Question.Options[0].Id;
 
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            AnswerAsync(projectId, question.Id, new SaveAnswerDto { OptionId = levelOptionId }));
+            AnswerAsync(projectId, question.Id, new SaveAnswerDto { OptionId = otherSetsOptionId }));
         Assert.Equal("Seçilen cevap bu soruya ait değil.", ex.Message);
     }
 
@@ -230,12 +218,14 @@ public class QuestionnaireServiceTests(DatabaseFixture database)
     public async Task SaveAnswer_QuestionNotOnThisForm_Throws404()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        var externalOnly = (await BankAsync(s => s.ListQuestionsAsync(Level, new QuestionFilter { Subcategory = RequestSource.External }, default)))[0];
+        var internalIds = (await GetAsync(projectId, RequestAnalysis)).Questions.Select(i => i.Question.Id).ToList();
+        var externalOnly = (await BankAsync(s => s.ListQuestionsAsync(RequestAnalysis, new QuestionFilter { Subcategory = RequestSource.External }, default)))
+            .First(q => !internalIds.Contains(q.Id));
         var riskQuestion = (await GetAsync(projectId)).Questions[0].Question;
 
-        // A level question for external requests on this internal project, and a risk question on the level form.
-        await Assert.ThrowsAsync<NotFoundException>(() => AnswerAsync(projectId, externalOnly.Id, new SaveAnswerDto { OptionId = externalOnly.Options[0].Id }, Level));
-        await Assert.ThrowsAsync<NotFoundException>(() => AnswerAsync(projectId, riskQuestion.Id, new SaveAnswerDto(), Level));
+        // A request analysis question for external requests on this internal project, and a risk question on that form.
+        await Assert.ThrowsAsync<NotFoundException>(() => AnswerAsync(projectId, externalOnly.Id, new SaveAnswerDto { OptionId = externalOnly.Options[0].Id }, RequestAnalysis));
+        await Assert.ThrowsAsync<NotFoundException>(() => AnswerAsync(projectId, riskQuestion.Id, new SaveAnswerDto(), RequestAnalysis));
     }
 
     [Fact]
@@ -292,17 +282,19 @@ public class QuestionnaireServiceTests(DatabaseFixture database)
     public async Task Save_OtherSubcategory_ChangesTheList_AndHiddenAnswersComeBack()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        var internalQuestion = (await GetAsync(projectId, Level)).Questions[0].Question;
-        await AnswerAsync(projectId, internalQuestion.Id, new SaveAnswerDto { OptionId = internalQuestion.Options[0].Id }, Level);
+        var externalIds = (await BankAsync(s => s.ListQuestionsAsync(RequestAnalysis, new QuestionFilter { Subcategory = RequestSource.External }, default)))
+            .Select(q => q.Id).ToList();
+        var internalQuestion = (await GetAsync(projectId, RequestAnalysis)).Questions.Select(i => i.Question).First(q => !externalIds.Contains(q.Id));
+        await AnswerAsync(projectId, internalQuestion.Id, new SaveAnswerDto { OptionId = internalQuestion.Options[0].Id }, RequestAnalysis);
 
-        var external = await SaveHeaderAsync(projectId, new SaveQuestionnaireDto { Subcategory = RequestSource.External }, Level);
+        var external = await SaveHeaderAsync(projectId, new SaveQuestionnaireDto { Subcategory = RequestSource.External }, RequestAnalysis);
 
-        Assert.Equal(26, external.Summary.Listed);
+        Assert.Equal(69, external.Summary.Listed);
         Assert.Equal(0, external.Summary.Answered);
 
-        var back = await SaveHeaderAsync(projectId, new SaveQuestionnaireDto { Subcategory = RequestSource.Internal }, Level);
+        var back = await SaveHeaderAsync(projectId, new SaveQuestionnaireDto { Subcategory = RequestSource.Internal }, RequestAnalysis);
 
-        Assert.Equal(24, back.Summary.Listed);
+        Assert.Equal(63, back.Summary.Listed);
         Assert.Equal(1, back.Summary.Answered);
     }
 }

@@ -3,7 +3,6 @@
   "name": "Gereksinimler İç Onay Kontrol Listesi",
   "sourceDocument": "ISDLC-Form-Analiz-012",
   "version": "2.0",
-  "answerMode": "SharedOptions",
   "options": [
     {
       "code": "compliant",

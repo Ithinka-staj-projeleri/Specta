@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Isdlc.Application.QuestionBank;
 
-/// <summary>A set as the services use it: its id, what the screen gets and its thresholds (QuestionSet.Bands).</summary>
-internal record QuestionSetRef(int Id, QuestionSetDto Dto, string? Bands);
+/// <summary>A set as the services use it: its id and what the screen gets.</summary>
+internal record QuestionSetRef(int Id, QuestionSetDto Dto);
 
 /// <summary>Read-only queries the question bank and the project forms share.</summary>
 internal static class QuestionBankQueries
@@ -18,12 +18,12 @@ internal static class QuestionBankQueries
         await db.QuestionSets
             .AsNoTracking()
             .Where(s => s.Code == setCode)
-            .Select(s => new QuestionSetRef(s.Id, new QuestionSetDto(s.Code, s.Name, s.SourceDocument, s.Version, s.AnswerMode), s.Bands))
+            .Select(s => new QuestionSetRef(s.Id, new QuestionSetDto(s.Code, s.Name, s.SourceDocument, s.Version)))
             .SingleOrDefaultAsync(cancellationToken)
         ?? throw new NotFoundException("Soru seti bulunamadı.");
 
     /// <summary>
-    /// The questions a form lists, in the form's order, each with its choices: its own (level) or the set's shared ones.
+    /// The questions a form lists, in the form's order, each with the set's shared options.
     /// questionId narrows it to one question (empty list when that question is not listed).
     /// </summary>
     public static async Task<List<QuestionDto>> ListQuestionsAsync(
@@ -34,9 +34,9 @@ internal static class QuestionBankQueries
 
         var sharedOptions = await db.QuestionOptions
             .AsNoTracking()
-            .Where(o => o.QuestionSetId == set.Id && o.QuestionId == null)
+            .Where(o => o.QuestionSetId == set.Id)
             .OrderBy(o => o.Order)
-            .Select(o => new QuestionOptionDto(o.Id, o.Key, o.Label, o.Points, o.Meaning, o.IsScored, o.RequiresNote))
+            .Select(o => new QuestionOptionDto(o.Id, o.Key, o.Label, o.Meaning, o.IsScored, o.RequiresNote))
             .ToListAsync(cancellationToken);
 
         var query = db.Questions
@@ -56,10 +56,6 @@ internal static class QuestionBankQueries
             {
                 q.Id, q.Key, q.No, q.Section, q.Group, q.Topic, q.Text, q.Requirement,
                 q.ExpectedInfo, q.RiskDescription, q.SuggestedAction, q.Reference,
-                Options = q.Options
-                    .OrderBy(o => o.Order)
-                    .Select(o => new QuestionOptionDto(o.Id, o.Key, o.Label, o.Points, o.Meaning, o.IsScored, o.RequiresNote))
-                    .ToList(),
             })
             .ToListAsync(cancellationToken);
 
@@ -69,7 +65,7 @@ internal static class QuestionBankQueries
             .Select(q => new QuestionDto(
                 q.Id, q.Key, q.No, q.Section, q.Group, q.Topic, q.Text, q.Requirement,
                 q.ExpectedInfo, q.RiskDescription, q.SuggestedAction, q.Reference,
-                q.Options.Count > 0 ? q.Options.Select(o => WithShortCode(o, prefix)).ToList() : shared))
+                shared))
             .ToList();
     }
 

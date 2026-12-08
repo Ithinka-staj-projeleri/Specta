@@ -20,7 +20,6 @@ public record ProjectListItemDto(
     ProjectStatus Status,
     WorkItemProgressDto WorkItems,
     UserSummaryDto? Owner, // Sorumlu
-    int? Level,
     ProjectPriority? Priority,
     DateTime CreatedAt,
     DateOnly? DueDate)
@@ -66,7 +65,6 @@ public record ProjectDto(
     ProjectKind Kind,
     ProjectStatus Status,
     UserSummaryDto? Owner, // Sorumlu
-    int? Level,
     ProjectPriority? Priority,
     DateOnly? DueDate,
     UserSummaryDto CreatedBy, // talebi kayda alan
@@ -81,7 +79,7 @@ public record ProjectDto(
 /// <summary>
 /// POST /api/v1/projects — a new request always starts UnderReview (Değerlendirmede). The form is the same for every company:
 /// name, description, owner and due date; anything else is the company's own fields (CustomValues).
-/// Status, priority and level are not here: the status endpoints and Assessment own them.
+/// Status and priority are not here: the status endpoints own them.
 /// </summary>
 public record CreateProjectDto
 {
@@ -123,6 +121,6 @@ public record CreateProjectDto
 
 /// <summary>
 /// PUT /api/v1/projects/{projectId} — the same fields and rules as a new request.
-/// Proje No, status, priority and level never change here.
+/// Proje No, status and priority never change here.
 /// </summary>
 public record UpdateProjectDto : CreateProjectDto;

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Questionnaire, SaveAnswer, SaveQuestionnaire } from './question-bank.models';
 
-/** A project's forms (level, request analysis, risk analysis, internal approval). Contract: docs/question-bank-api.md */
+/** A project's forms (request analysis, risk analysis, internal approval). Contract: docs/question-bank-api.md */
 @Injectable({ providedIn: 'root' })
 export class QuestionnaireService {
   private readonly http = inject(HttpClient);

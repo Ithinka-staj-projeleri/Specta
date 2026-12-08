@@ -22,7 +22,7 @@ public static class QuestionnaireRules
     public static Expression<Func<Question, bool>> ListedIn(RequestSource subcategory) =>
         q => q.IsActive && (q.Subcategory == null || q.Subcategory == subcategory);
 
-    /// <summary>A question without a requirement (level, internal approval) has to be answered like a required one.</summary>
+    /// <summary>A question without a requirement (internal approval) has to be answered like a required one.</summary>
     public static bool MustBeAnswered(QuestionDto question) => question.Requirement != QuestionRequirement.Conditional;
 
     /// <summary>Nothing to keep: the answer is emptied.</summary>

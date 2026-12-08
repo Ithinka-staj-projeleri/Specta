@@ -16,7 +16,6 @@ const WORK_GROUPS: NavGroup[] = [
   },
   {
     title: 'Analiz', items: [
-      { path: '/assessment', label: 'Seviye & Uygunluk' },
       { path: '/requirements', label: 'Gereksinimler' },
       { path: '/risks', label: 'Risk Yönetimi' },
       { path: '/open-issues', label: 'Açık Konular' },

@@ -2,9 +2,9 @@ import { Answer, Question, QuestionOption, QuestionnaireItem } from './question-
 import { countOf, degreeOf, groupQuestions, isMissingNote, withLevel, withOption, withText } from './questionnaire-view';
 
 // The risk analysis form's shared options.
-const riskPresent: QuestionOption = { id: 1, code: 'risk-present', label: 'Risk Var', points: null, meaning: 'Negative', isScored: true, requiresNote: true };
-const uncertain: QuestionOption = { id: 2, code: 'uncertain', label: 'Belirsiz', points: null, meaning: 'Open', isScored: true, requiresNote: false };
-const noRisk: QuestionOption = { id: 3, code: 'no-risk', label: 'Risk Yok', points: null, meaning: 'Complete', isScored: false, requiresNote: false };
+const riskPresent: QuestionOption = { id: 1, code: 'risk-present', label: 'Risk Var', meaning: 'Negative', isScored: true, requiresNote: true };
+const uncertain: QuestionOption = { id: 2, code: 'uncertain', label: 'Belirsiz', meaning: 'Open', isScored: true, requiresNote: false };
+const noRisk: QuestionOption = { id: 3, code: 'no-risk', label: 'Risk Yok', meaning: 'Complete', isScored: false, requiresNote: false };
 
 function question(id: number, section: string | null = null, group: string | null = null): Question {
   return {

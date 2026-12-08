@@ -7,7 +7,6 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { DateOnlyPipe } from '../../shared/pipes/date-only.pipe';
 import { LocalDatePipe } from '../../shared/pipes/local-date-pipe';
-import { CUSTOMER_FIT_LABELS, CUSTOMER_FIT_TONES } from '../assessment/models/assessment';
 import { OPEN_ISSUE_TYPE_LABELS } from '../open-issues/models/open-issue';
 import { PROJECT_STATUS_LABELS } from '../../shared/models/project-status';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../work-items/models/work-item';
@@ -36,13 +35,11 @@ export class DashboardPageComponent {
   protected readonly statusLabels = PROJECT_STATUS_LABELS;
   protected readonly workItemStatusLabels = WORK_ITEM_STATUS_LABELS;
   protected readonly priorityLabels = WORK_ITEM_PRIORITY_LABELS;
-  // Labels and colors of the Risks and Seviye & Uygunluk tabs, so the dashboard reads the same.
+  // Labels and colors of the Risks tab, so the dashboard reads the same.
   protected readonly riskStatusLabels = RISK_STATUS_LABELS;
   protected readonly severityLabels = RISK_SEVERITY_LABELS;
   protected readonly severityTones = RISK_SEVERITY_TONES;
   protected readonly severityOf = severityOf;
-  protected readonly fitLabels = CUSTOMER_FIT_LABELS;
-  protected readonly fitTones = CUSTOMER_FIT_TONES;
 
   protected readonly scope = toSignal(
     this._route.queryParamMap.pipe(

@@ -1,5 +1,4 @@
 import { UserSummary } from '../../../shared/models/user-summary';
-import { CustomerFitRating } from '../../assessment/models/assessment';
 import { OpenIssueStatus, OpenIssueType, Owner } from '../../open-issues/models/open-issue';
 import { ProjectStatus } from '../../../shared/models/project-status';
 import { WorkItemPriority, WorkItemStatus } from '../../work-items/models/work-item';
@@ -113,26 +112,6 @@ export interface HighRisk {
   owner: UserSummary;
 }
 
-/** Open records by applied level; notSet: no level applied yet. */
-export interface LevelCounts {
-  level1: number;
-  level2: number;
-  level3: number;
-  notSet: number;
-}
-
-/** An external request under review and its customer fit survey; rating stays null until every question is answered. */
-export interface AcceptanceQueueItem {
-  project: DashboardProject;
-  /** 0–100. */
-  score: number;
-  rating: CustomerFitRating | null;
-  answeredCount: number;
-  questionCount: number;
-  /** UTC date and time. */
-  waitingSince: string;
-}
-
 /** GET /api/v1/dashboard */
 export interface Dashboard {
   scope: DashboardScope;
@@ -146,8 +125,6 @@ export interface Dashboard {
   overdueOpenIssues: DashboardList<DashboardOpenIssue>;
   recentActivity: RecentActivity[];
   highRisks: DashboardList<HighRisk>;
-  levels: LevelCounts;
-  acceptanceQueue: DashboardList<AcceptanceQueueItem>;
   /** Faz 5 · F2: every active user, the busiest first; the same whatever the scope. */
   teamWorkload: TeamMemberWorkload[];
 }

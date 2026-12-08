@@ -671,9 +671,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<int?>("Level")
-                        .HasColumnType("int");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -688,9 +685,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.Property<string>("Priority")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<int?>("ResearchDays")
-                        .HasColumnType("int");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -732,12 +726,7 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Code")
                         .IsUnique();
 
-                    b.ToTable("Projects", t =>
-                        {
-                            t.HasCheckConstraint("CK_Projects_Level", "[Level] BETWEEN 1 AND 3");
-
-                            t.HasCheckConstraint("CK_Projects_ResearchDays", "[ResearchDays] BETWEEN 1 AND 30");
-                        });
+                    b.ToTable("Projects");
                 });
 
             modelBuilder.Entity("Isdlc.Domain.Projects.RequestDecision", b =>
@@ -990,12 +979,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("int");
 
-                    b.Property<int?>("Points")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("QuestionId")
-                        .HasColumnType("int");
-
                     b.Property<int>("QuestionSetId")
                         .HasColumnType("int");
 
@@ -1006,8 +989,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("QuestionId");
 
                     b.HasIndex("QuestionSetId");
 
@@ -1024,11 +1005,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AnswerMode")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Bands")
                         .HasMaxLength(4000)
@@ -2179,11 +2155,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Isdlc.Domain.QuestionBank.QuestionOption", b =>
                 {
-                    b.HasOne("Isdlc.Domain.QuestionBank.Question", "Question")
-                        .WithMany("Options")
-                        .HasForeignKey("QuestionId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Isdlc.Domain.QuestionBank.QuestionSet", "QuestionSet")
                         .WithMany("Options")
                         .HasForeignKey("QuestionSetId")
@@ -2195,8 +2166,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Question");
 
                     b.Navigation("QuestionSet");
                 });
@@ -2574,11 +2543,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Isdlc.Domain.Identity.User", b =>
                 {
                     b.Navigation("Permissions");
-                });
-
-            modelBuilder.Entity("Isdlc.Domain.QuestionBank.Question", b =>
-                {
-                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("Isdlc.Domain.QuestionBank.QuestionSet", b =>

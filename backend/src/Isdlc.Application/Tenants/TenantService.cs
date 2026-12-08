@@ -64,7 +64,7 @@ public class TenantService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var tenant = new Tenant { Code = code, Name = request.Name.Trim(), IsActive = true, CreatedAt = now };
 
-        // The company, its first administrator and its five empty question sets are saved together or not at all. Nothing
+        // The company, its first administrator and its three empty question sets are saved together or not at all. Nothing
         // else is copied: a new company starts empty and sets up its own work and questions (Faz 8, karar 15; B6-1).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Tenants.Add(tenant);

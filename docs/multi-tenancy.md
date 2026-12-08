@@ -85,7 +85,7 @@ ikinci şirkete şablon kopyalanırken aynı anahtar ikinci kez yazılır ve şi
 
 | Alan | Tür | Kural |
 | --- | --- | --- |
-| `TemplateCode` | string? | Kopyalandığı şablonun kodu (`new-software-project`, `level`…); şirketin kendi eklediği kayıtta boş |
+| `TemplateCode` | string? | Kopyalandığı şablonun kodu (`new-software-project`, `risk-analysis`…); şirketin kendi eklediği kayıtta boş |
 | `IsCustomized` | bool | Şirket bu kaydı (veya akışın aşama / adımlarını, setin sorularını) değiştirdiyse `true`. Faz 6'da düzenleme ekranı olmadığı için hep `false`; alan sonraki faz için şimdiden eklenir |
 
 ### Mevcut verinin taşınması (tek migration)

@@ -28,27 +28,10 @@ public class QuestionSetSeederTests(DatabaseFixture database)
         Assert.Equal(new Dictionary<string, int>
         {
             ["internal-approval"] = 43,
-            ["customer-fit"] = 10,
-            ["level"] = 74,
             ["request-analysis"] = 97,
             ["risk-analysis"] = 62,
         }, counts);
         Assert.True(await db.Questions.AllAsync(q => q.IsActive));
-    }
-
-    [Fact]
-    public async Task Seed_LevelQuestions_HaveTheirOwnFiveOptions_SharedSetsHaveNone()
-    {
-        await using var scope = database.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<IsdlcDbContext>();
-
-        var levelOptionCounts = await db.Questions.Where(q => q.QuestionSet.Code == "level")
-            .Select(q => q.Options.Count).Distinct().ToListAsync();
-        var sharedSetQuestionOptions = await db.QuestionOptions
-            .CountAsync(o => o.QuestionId != null && o.QuestionSet.AnswerMode == AnswerMode.SharedOptions);
-
-        Assert.Equal([5], levelOptionCounts);
-        Assert.Equal(0, sharedSetQuestionOptions);
     }
 
     [Fact]
@@ -57,7 +40,7 @@ public class QuestionSetSeederTests(DatabaseFixture database)
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IsdlcDbContext>();
 
-        var risk = await db.QuestionOptions.Where(o => o.QuestionSet.Code == "risk-analysis" && o.QuestionId == null)
+        var risk = await db.QuestionOptions.Where(o => o.QuestionSet.Code == "risk-analysis")
             .OrderBy(o => o.Order)
             .Select(o => new { o.Label, o.Meaning, o.IsScored })
             .ToListAsync();

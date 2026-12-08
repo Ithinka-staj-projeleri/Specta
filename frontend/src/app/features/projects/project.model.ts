@@ -32,7 +32,6 @@ export interface ProjectListItem {
   workItems: WorkItemProgress;
   /** Sorumlu: the one person who answers for the project. */
   owner: UserSummary | null;
-  level: number | null;
   priority: ProjectPriority | null;
   /** When the request was recorded; UTC date and time, e.g. "2026-11-05T09:00:00Z". */
   createdAt: string;
@@ -50,7 +49,7 @@ export interface ParentProject {
 export interface Project extends Omit<ProjectListItem, 'workItems'> {
   kind: ProjectKind;
   description: string;
-  /** İç / dış talep; kept for Seviye & Uygunluk (customer fit is for external requests). */
+  /** İç / dış talep; kept for the question bank (the subcategory of the project's forms). */
   source: RequestSource;
   /** Talebi kayda alan. */
   createdBy: UserSummary;
@@ -61,7 +60,7 @@ export interface Project extends Omit<ProjectListItem, 'workItems'> {
 
 /**
  * What the request form sends (POST /api/v1/projects, later also PUT). The same for every company; anything else is
- * the company's own fields. Status, priority and level are not here: the status endpoints and Assessment own them.
+ * the company's own fields. Status and priority are not here: the status endpoints own them.
  */
 export interface ProjectInput {
   name: string;

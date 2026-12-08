@@ -8,7 +8,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
 import { REQUIREMENT_LABELS } from '../../../shared/question-bank/question-bank.models';
 import { REQUEST_SOURCE_LABELS } from '../../projects/project-labels';
 import {
-  BandEdit, LEVEL_SET, bandResultLabel, MEANING_LABELS, QuestionEdit, QuestionSetEdit, SaveQuestion, SharedOptionEdit, moveId,
+  BandEdit, MEANING_LABELS, QuestionEdit, QuestionSetEdit, SaveQuestion, SharedOptionEdit, moveId,
   rangesAreContiguous,
 } from '../models/question-set-edit';
 import { QuestionFormComponent } from '../question-form/question-form.component';
@@ -39,10 +39,7 @@ export class QuestionSetAdminPageComponent {
   protected readonly subcategoryLabels = REQUEST_SOURCE_LABELS;
   protected readonly requirementLabels = REQUIREMENT_LABELS;
   protected readonly meaningLabels = MEANING_LABELS;
-  protected readonly bandResultLabel = bandResultLabel;
 
-  protected readonly isLevel = computed(() => this.setCode() === LEVEL_SET);
-  protected readonly ownOptions = computed(() => this.view.value()?.set.answerMode === 'QuestionOptions');
   protected readonly activeCount = computed(() => this.view.value()?.questions.filter(q => q.isActive).length ?? 0);
 
   /** Editable copies of the shared options and bands; reset whenever the view changes. */
