@@ -19,6 +19,8 @@ def answer(**fields):
     base = {
         "name": "Depo stok takip ekranı",
         "description": "Depodaki ürünlerin stok durumunun anlık izlenmesi isteniyor.\n\nTalep eden: Ayşe Kaya (Örnek Lojistik A.Ş.)",
+        "type": "Feature",
+        "priority": "High",
         "due_date": "2026-12-31",
         "warnings": [],
     }
@@ -37,6 +39,8 @@ def test_draftFromEmail_FillsTheForm():
     d = result.draft
     assert d.name == "Depo stok takip ekranı"
     assert d.description.endswith("Talep eden: Ayşe Kaya (Örnek Lojistik A.Ş.)")
+    assert d.type == "Feature"
+    assert d.priority == "High"
     assert d.due_date == date(2026, 12, 31)
     assert d.warnings == []
     assert result.run.prompt_version == "request/from_email.v2"
@@ -68,7 +72,7 @@ def test_draftFromEmail_BadDateAndTooLongNameAreDroppedTheRestIsKept():
     assert d.name is None
     assert d.description is not None
     assert "Bitiş tarihi anlaşılamadı; elle girin." in d.warnings
-    assert "Proje adı 200 karakterden uzun olduğu için doldurulmadı." in d.warnings
+    assert "Başlık 200 karakterden uzun olduğu için doldurulmadı." in d.warnings
 
 
 def test_draftFromEmail_DescriptionOverTheLimitIsDropped():
@@ -84,3 +88,11 @@ def test_draftFromEmail_BlankFieldsAreNull():
     assert d.description is None
     assert d.due_date is None
     assert d.warnings == ["İmzadan tahmin edildi."]
+
+
+def test_draftFromEmail_UnknownTypeOrPriorityIsLeftEmpty():
+    d = draft(type="Story", priority="urgent")
+
+    assert d.type is None
+    assert d.priority is None
+    assert d.name == "Depo stok takip ekranı"  # the rest is kept

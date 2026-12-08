@@ -19,10 +19,10 @@ import { takesRecords } from '../../../shared/models/project-status';
 import { UserLookup, UserSummary } from '../../../shared/models/user-summary';
 import { TenantService } from '../../tenants/tenant.service';
 import { RequestDraft } from '../../agents/models/request-draft';
-import { REQUEST_FORM_SOURCE_OPTIONS, REQUEST_SOURCE_LABELS } from '../project-labels';
+import { PROJECT_PRIORITY_LABELS, REQUEST_TYPE_LABELS } from '../project-labels';
 import { CustomField, toCustomValue } from '../custom-fields/custom-field';
 import { CustomFieldService } from '../custom-fields/custom-field.service';
-import { ProjectInput, RequestSource } from '../project.model';
+import { ProjectInput, ProjectPriority, RequestType } from '../project.model';
 import { ProjectTemplateService } from '../../work-items/project-template.service';
 import { ProjectService } from '../project.service';
 import { RequestEmailAssistantComponent } from '../request-email-assistant/request-email-assistant.component';
@@ -35,21 +35,23 @@ const notBlank: ValidatorFn = (control) =>
 const addOnHasProject: ValidatorFn = (group: AbstractControl): ValidationErrors | null =>
   group.get('isAddOn')?.value === true && !group.get('parentProjectId')?.value ? { parentProjectMissing: true } : null;
 
-/** Adds the currently assigned person to a picker list if they are not in it (e.g. deactivated since). */
-function withAssigned(users: UserLookup[], assigned: UserSummary | null | undefined): UserSummary[] {
-  return assigned && !users.some((user) => user.id === assigned.id) ? [assigned, ...users] : users;
+/** Adds the people currently assigned to a picker list if they are not in it (e.g. deactivated since). */
+function withAssigned(users: UserLookup[], assigned: UserSummary[] | undefined): UserSummary[] {
+  const missing = (assigned ?? []).filter((a) => !users.some((user) => user.id === a.id));
+  return [...missing, ...users];
 }
 
 /** Turkish messages for the client-side checks; the same texts the API uses. */
 const MESSAGES: Record<string, Record<string, string>> = {
-  name: { required: 'Proje adı zorunludur.', maxlength: 'Proje adı en fazla 200 karakter olabilir.' },
-  description: { required: 'Açıklama zorunludur.', maxlength: 'Açıklama en fazla 4000 karakter olabilir.' },
-  source: { required: 'Talep kaynağı zorunludur.' },
+  name: { required: 'Başlık zorunludur.', maxlength: 'Başlık en fazla 200 karakter olabilir.' },
+  description: { maxlength: 'Açıklama en fazla 4000 karakter olabilir.' },
+  type: { required: 'Tür zorunludur.' },
+  priority: { required: 'Öncelik zorunludur.' },
 };
 
 /**
- * The request form ("Yeni talep"), the same for every company: name, description, owner, due date; anything else is
- * the company's own fields (Talep Alanları). Contract: docs/projects-api.md → CreateProjectDto.
+ * The request form ("Yeni talep"), the same for every company: title, description, type, assignees, priority, due date;
+ * anything else is the company's own fields (Talep Alanları). Contract: docs/projects-api.md → CreateProjectDto.
  * Rules are checked here first; the API checks them again and its 400 messages appear under the same fields.
  */
 @Component({
@@ -124,40 +126,32 @@ export class ProjectFormComponent {
   readonly existing = computed(() => (this._existing.hasValue() ? this._existing.value() : undefined));
   readonly loadFailed = computed(() => !!this._existing.error());
 
-  /**
-   * The form's two sources. A record opened with another source (İlişkili şirket, e.g. through the API) keeps it
-   * as a third option, so editing it does not silently change it.
-   */
-  readonly sourceOptions = computed<[RequestSource, string][]>(() => {
-    const source = this.existing()?.source;
-    return source && !REQUEST_FORM_SOURCE_OPTIONS.some(([value]) => value === source)
-      ? [...REQUEST_FORM_SOURCE_OPTIONS, [source, REQUEST_SOURCE_LABELS[source]]]
-      : REQUEST_FORM_SOURCE_OPTIONS;
-  });
+  readonly typeOptions = Object.entries(REQUEST_TYPE_LABELS) as [RequestType, string][];
+  readonly priorityOptions = Object.entries(PROJECT_PRIORITY_LABELS) as [ProjectPriority, string][];
 
   /** A project that takes no records (closed, postponed, rejected…) keeps its information (API: 409). */
   readonly locked = computed(() => !!this.existing() && !takesRecords(this.existing()!.status));
 
-  /** Every active user of the company: the owner (Sorumlu) needs no permission. */
+  /** Every active user of the company: assignees need no permission. */
   private readonly _users = rxResource({ stream: () => this._projectService.users() });
 
-  // The owner stays in the list even if they were deactivated since, so the form does not
-  // silently show "Atanmadı" for them.
-  readonly owners = computed(() =>
-    withAssigned(this._users.hasValue() ? this._users.value() : [], this.existing()?.owner),
+  // People already assigned stay in the list even if they were deactivated since, so saving keeps them.
+  readonly people = computed(() =>
+    withAssigned(this._users.hasValue() ? this._users.value() : [], this.existing()?.assignees),
   );
 
   readonly form = this._fb.group(
     {
       name: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(200)]),
-      description: this._fb.nonNullable.control('', [Validators.required, notBlank, Validators.maxLength(4000)]),
-      source: this._fb.control<RequestSource | null>(null, Validators.required),
+      description: this._fb.nonNullable.control('', [Validators.maxLength(4000)]),
+      type: this._fb.nonNullable.control<RequestType>('Unsure', Validators.required),
+      priority: this._fb.nonNullable.control<ProjectPriority>('Medium', Validators.required),
       // New project or an add-on of an existing project; fixed once the request is opened.
       isAddOn: this._fb.nonNullable.control(false),
       parentProjectId: this._fb.control<number | null>(null),
       templateId: this._fb.control<number | null>(null),
-      // The one who registers the request is its owner until changed.
-      ownerId: this._fb.control<number | null>(this._auth.user()?.id ?? null),
+      // Nobody is assigned until chosen.
+      assigneeIds: this._fb.nonNullable.control<number[]>([]),
       dueDate: this._fb.control<string | null>(null),
       // One control per active company field, added when the fields load (keyed like the API's "customValues.{key}").
       customValues: new FormRecord<FormControl<unknown>>({}),
@@ -192,10 +186,11 @@ export class ProjectFormComponent {
       this.form.reset({
         name: project.name,
         description: project.description,
-        source: project.source,
+        type: project.type,
+        priority: project.priority ?? 'Medium',
         isAddOn: !!project.parentProject,
         parentProjectId: project.parentProject?.id ?? null,
-        ownerId: project.owner?.id ?? null,
+        assigneeIds: project.assignees.map((a) => a.id),
         dueDate: project.dueDate,
         customValues: project.customValues,
       });
@@ -243,9 +238,28 @@ export class ProjectFormComponent {
     };
     fillText(c.name, draft.name);
     fillText(c.description, draft.description);
+    if (draft.type && c.type.pristine) {
+      c.type.setValue(draft.type);
+    }
+    if (draft.priority && c.priority.pristine) {
+      c.priority.setValue(draft.priority);
+    }
     if (draft.dueDate && !c.dueDate.value) {
       c.dueDate.setValue(draft.dueDate);
     }
+  }
+
+  /** Whether the person is among the assignees. */
+  isAssigned(userId: number): boolean {
+    return this.form.controls.assigneeIds.value.includes(userId);
+  }
+
+  /** Adds or removes the person from the assignees. */
+  toggleAssignee(userId: number): void {
+    const control = this.form.controls.assigneeIds;
+    const ids = control.value;
+    control.setValue(ids.includes(userId) ? ids.filter((id) => id !== userId) : [...ids, userId]);
+    control.markAsDirty();
   }
 
   /** Where "İptal" and the back link go: the project when editing, the request list otherwise. */
@@ -335,13 +349,13 @@ export class ProjectFormComponent {
     return {
       name: value.name.trim(),
       description: value.description.trim(),
-      source: value.source!,
+      type: value.type,
+      priority: value.priority,
       // A <select> gives text; the API wants a number or null. Only an add-on has a project.
       parentProjectId: value.isAddOn && value.parentProjectId ? Number(value.parentProjectId) : null,
       // Only when opening the project; the API ignores it on an update.
       ...(this.isEdit() ? {} : { templateId: value.templateId ? Number(value.templateId) : null }),
-      // A <select> gives text; the API wants a number or null.
-      ownerId: value.ownerId ? Number(value.ownerId) : null,
+      assigneeIds: value.assigneeIds,
       dueDate: value.dueDate || null,
       customValues: this.customValuesInput(value.customValues),
     };

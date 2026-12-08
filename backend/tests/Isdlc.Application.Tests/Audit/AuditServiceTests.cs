@@ -112,17 +112,19 @@ public class AuditServiceTests(DatabaseFixture database)
         await InScopeAsync(async db =>
         {
             var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-            project.OwnerId = managerId;
             project.Status = ProjectStatus.Planned;
+            db.ProjectAssignees.Add(new ProjectAssignee { ProjectId = projectId, UserId = managerId });
             await db.SaveChangesAsync();
         });
 
         var update = (await ListAsync(projectId, "Project")).Items[0];
+        var assigned = (await ListAsync(projectId, "ProjectAssignee")).Items[0];
 
         Assert.Equal(AuditAction.Updated, update.Action);
         Assert.Equal((await TestProjects.GetAsync(database, projectId)).Code, update.RecordCode);
-        Assert.Contains(new AuditFieldChangeDto("OwnerId", "Elif Yılmaz", "Mert Kaya"), update.Changes);
         Assert.Contains(new AuditFieldChangeDto("Status", "Active", "Planned"), update.Changes);
+        Assert.Equal(AuditAction.Created, assigned.Action);
+        Assert.Contains(new AuditFieldChangeDto("UserId", null, "Mert Kaya"), assigned.Changes);
     }
 
     [Fact]
@@ -205,8 +207,8 @@ public class AuditServiceTests(DatabaseFixture database)
         var requirements = await ListAsync(projectId, "Requirement");
         var secondPage = await ListAsync(projectId, "Requirement", new PageRequest { Page = 2, PageSize = 1 });
 
-        // The project's own "Created" row plus two requirements; the other project's requirement is not here.
-        Assert.Equal(3, all.TotalCount);
+        // The project's own "Created" row, its assignee's, and two requirements; the other project's requirement is not here.
+        Assert.Equal(4, all.TotalCount);
         Assert.Equal(["GR-002", "GR-001"], requirements.Items.Select(x => x.RecordCode));
         Assert.Equal(2, secondPage.TotalCount);
         Assert.Equal("GR-001", Assert.Single(secondPage.Items).RecordCode);

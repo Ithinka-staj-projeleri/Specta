@@ -86,7 +86,7 @@ public class CustomFieldCrossTests(DatabaseFixture database)
 
     private static CreateProjectDto Request(string? customJson = null) => CreateProjectDtoTests.Valid() with
     {
-        OwnerId = null,
+        AssigneeIds = null,
         CustomValues = customJson is null ? null : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(customJson),
     };
 

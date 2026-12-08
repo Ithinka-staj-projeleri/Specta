@@ -12,11 +12,22 @@ public enum RequestSource
     Affiliated,
 }
 
+/// <summary>Öncelik: Düşük, Normal, Yüksek, Acil. Asked on the request form; Normal unless chosen.</summary>
 public enum ProjectPriority
 {
     Low,
     Medium,
     High,
+    Urgent,
+}
+
+/// <summary>Talebin türü, asked on the request form: Emin değilim, Hata, Tartışma, Özellik.</summary>
+public enum RequestType
+{
+    Unsure,
+    Bug,
+    Discussion,
+    Feature,
 }
 
 public enum ProjectStatus

@@ -279,7 +279,7 @@ public sealed class WorkItemIsolationTests(DatabaseFixture database) : IDisposab
 
         var error = await Assert.ThrowsAsync<FieldValidationException>(() => InAsync(TestTenants.DenemeAnalyst, database.DenemeId, false,
             (db, user) => new ProjectService(db, user, new RecordingNotificationService()).CreateAsync(
-                CreateProjectDtoTests.Valid() with { Name = name, OwnerId = user.UserId, TemplateId = ithinka.Id },
+                CreateProjectDtoTests.Valid() with { Name = name, AssigneeIds = [user.UserId!.Value], TemplateId = ithinka.Id },
                 CancellationToken.None)));
 
         Assert.True(error.Errors.ContainsKey("templateId"));

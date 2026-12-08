@@ -274,10 +274,16 @@ public class AgentService(
         return new RequestDraftDto(
             WithinLimit(draft.Name, RequestDraftLimits.Short),
             WithinLimit(draft.Description, RequestDraftLimits.Long),
+            Choice<RequestType>(draft.Type),
+            Choice<ProjectPriority>(draft.Priority),
             draft.DueDate,
             draft.Warnings,
             draft.ModelName);
     }
+
+    /// <summary>One of the form's choices by its exact name; anything else is left empty.</summary>
+    private static T? Choice<T>(string? value) where T : struct, Enum =>
+        value is not null && Enum.GetNames<T>().Contains(value) ? Enum.Parse<T>(value) : null;
 
     public async Task<TemplateDraftDto> DraftTemplateAsync(DraftTemplateDto request, CancellationToken cancellationToken)
     {

@@ -25,7 +25,8 @@ import {
   PROJECT_PRIORITY_LABELS,
   PROJECT_STATUS_LABELS,
   PROJECT_STATUS_TONES,
-  REQUEST_SOURCE_LABELS,
+  REQUEST_TYPE_LABELS,
+  assigneeNames,
 } from '../project-labels';
 import { ProjectService } from '../project.service';
 import { formatCustomValue } from '../custom-fields/custom-field';
@@ -80,7 +81,9 @@ export class ProjectDetailComponent {
   readonly statusLabels = PROJECT_STATUS_LABELS;
   readonly statusTones = PROJECT_STATUS_TONES;
   readonly priorityLabels = PROJECT_PRIORITY_LABELS;
-  readonly sourceLabels = REQUEST_SOURCE_LABELS;
+  readonly typeLabels = REQUEST_TYPE_LABELS;
+
+  readonly names = assigneeNames;
 
   private static readonly ALL_TABS: { key: DetailTab; label: string }[] = [
     { key: 'general', label: 'Genel Bilgiler' },

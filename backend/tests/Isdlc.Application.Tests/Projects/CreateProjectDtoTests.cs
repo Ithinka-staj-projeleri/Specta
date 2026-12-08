@@ -14,7 +14,8 @@ public class CreateProjectDtoTests
     {
         Name = "Bayi Sipariş Portalı",
         Description = "Bayilerin sipariş vermesi ve durumunu takip etmesi.",
-        Source = RequestSource.External,
+        Type = RequestType.Feature,
+        Priority = ProjectPriority.High,
         DueDate = new DateOnly(2027, 3, 1),
     };
 
@@ -41,8 +42,8 @@ public class CreateProjectDtoTests
     [Fact]
     public void Validate_OnlyRequiredFields_IsValid()
     {
-        // Owner, due date, template and the company's own fields are optional.
-        Assert.Empty(Validate(Valid() with { DueDate = null, OwnerId = null, TemplateId = null, CustomValues = null }));
+        // Description, assignees, due date, template and the company's own fields are optional.
+        Assert.Empty(Validate(Valid() with { Description = null, DueDate = null, AssigneeIds = null, TemplateId = null, CustomValues = null }));
     }
 
     [Theory]
@@ -50,14 +51,14 @@ public class CreateProjectDtoTests
     [InlineData("   ")] // only spaces counts as "not given"
     public void Validate_MissingName_ReturnsTurkishErrorOnName(string name)
     {
-        Assert.Equal("Proje adı zorunludur.", SingleError(Valid() with { Name = name }, nameof(CreateProjectDto.Name)).ErrorMessage);
+        Assert.Equal("Başlık zorunludur.", SingleError(Valid() with { Name = name }, nameof(CreateProjectDto.Name)).ErrorMessage);
     }
 
     [Fact]
     public void Validate_NameOver200_ReturnsTurkishError()
     {
         var error = SingleError(Valid() with { Name = new string('a', 201) }, nameof(CreateProjectDto.Name));
-        Assert.Equal("Proje adı en fazla 200 karakter olabilir.", error.ErrorMessage);
+        Assert.Equal("Başlık en fazla 200 karakter olabilir.", error.ErrorMessage);
     }
 
     [Fact]
@@ -87,9 +88,9 @@ public class CreateProjectDtoTests
         var messages = errors.ToDictionary(e => e.MemberNames.Single(), e => e.ErrorMessage);
         Assert.Equal(new Dictionary<string, string?>
         {
-            [nameof(CreateProjectDto.Name)] = "Proje adı zorunludur.",
-            [nameof(CreateProjectDto.Description)] = "Açıklama zorunludur.",
-            [nameof(CreateProjectDto.Source)] = "Talep kaynağı zorunludur.",
+            [nameof(CreateProjectDto.Name)] = "Başlık zorunludur.",
+            [nameof(CreateProjectDto.Type)] = "Tür zorunludur.",
+            [nameof(CreateProjectDto.Priority)] = "Öncelik zorunludur.",
         }, messages);
     }
 
@@ -104,6 +105,6 @@ public class CreateProjectDtoTests
     {
         var update = new UpdateProjectDto { Name = "" };
 
-        Assert.Contains(Validate(update), e => e.ErrorMessage == "Proje adı zorunludur.");
+        Assert.Contains(Validate(update), e => e.ErrorMessage == "Başlık zorunludur.");
     }
 }

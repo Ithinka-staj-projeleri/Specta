@@ -38,7 +38,7 @@ menüsünde listelenir. Böylece görevler, bildirimler, Kayıt Geçmişi, açı
 | `Name` | Önerinin başlığı |
 | `Description` | Sorunun kısa tanımı |
 | `Kind` | `Improvement` (Faz 8; eskiden `process-improvement` akışı) |
-| `OwnerId` | Öneriyi yürüten kişi |
+| `ProjectAssignee` | Öneriyi yürüten kişi: projenin tek atananı (API'de `ownerUserId` / `owner`) |
 | `Status` | Yeni öneri `UnderReview` (Değerlendirmede) açılır; durum proje durumu uçlarıyla değişir. Ret Talep Ret / Erteleme Formu ile, Onay yetkisiyle |
 | `Source` | Kullanılmaz (varsayılan `Internal`) |
 

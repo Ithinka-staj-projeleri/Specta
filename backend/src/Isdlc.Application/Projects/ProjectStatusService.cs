@@ -155,9 +155,16 @@ public class ProjectStatusService(
         ReevaluationDate = reevaluationDate,
     };
 
-    /// <summary>The project's owner (Sorumlu); nobody is told about their own action.</summary>
-    private Task NotifyTeamAsync(Project project, string message, CancellationToken cancellationToken) =>
-        project.OwnerId is { } ownerId
-            ? notifications.NotifyUsersAsync([ownerId], project.Id, message, cancellationToken)
-            : Task.CompletedTask;
+    /// <summary>The project's assignees (Atananlar); nobody is told about their own action.</summary>
+    private async Task NotifyTeamAsync(Project project, string message, CancellationToken cancellationToken)
+    {
+        var assignees = await dbContext.ProjectAssignees.AsNoTracking()
+            .Where(a => a.ProjectId == project.Id)
+            .Select(a => a.UserId)
+            .ToListAsync(cancellationToken);
+        if (assignees.Count > 0)
+        {
+            await notifications.NotifyUsersAsync(assignees, project.Id, message, cancellationToken);
+        }
+    }
 }
