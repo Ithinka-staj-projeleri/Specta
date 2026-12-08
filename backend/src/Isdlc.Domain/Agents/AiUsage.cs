@@ -51,4 +51,10 @@ public enum AiAssistant
     RequestDraft,
     Transcription,
     TemplateDraft,
+
+    /// <summary>A Bilgi Bankası document indexed on the AI service's machine (local model, no tokens).</summary>
+    KnowledgeIndex,
+
+    /// <summary>A question answered from the company's Bilgi Bankası.</summary>
+    KnowledgeAnswer,
 }

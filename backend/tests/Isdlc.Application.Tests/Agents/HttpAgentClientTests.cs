@@ -203,4 +203,93 @@ public class HttpAgentClientTests
         Assert.Equal(["Kontrol edin."], draft.Warnings);
         Assert.Equal(new AgentUsage("gemini-x", 10, 5, null), draft.Usage);
     }
+
+    // ---- Bilgi bankası ----
+
+    [Theory]
+    [InlineData("""{"modelConfigured":true,"transcriptionAvailable":false,"knowledgeAvailable":true}""", true)]
+    [InlineData("""{"modelConfigured":true,"transcriptionAvailable":false,"knowledgeAvailable":false}""", false)]
+    [InlineData("""{"modelConfigured":true,"transcriptionAvailable":false}""", false)]
+    public async Task IsKnowledgeAvailable_ReadsTheHealthAnswer(string health, bool expected)
+    {
+        var client = Client(new FakeService(HttpStatusCode.OK, health));
+
+        Assert.Equal(expected, await client.IsKnowledgeAvailableAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task IndexKnowledgeDocument_SendsTheCompanyAndTextAndReadsTheCount()
+    {
+        var service = new FakeService(HttpStatusCode.OK, """{"chunkCount":4,"embeddingModel":"google/embeddinggemma-300m"}""");
+
+        var result = await Client(service).IndexKnowledgeDocumentAsync(
+            new KnowledgeAgentDocument(7, 12, "İzin", "Yıllık izin…"), CancellationToken.None);
+
+        Assert.Equal("v1/knowledge/documents", service.Requests[0].RequestUri!.PathAndQuery.TrimStart('/'));
+        var sent = System.Text.Json.JsonDocument.Parse(service.LastBody!).RootElement;
+        Assert.Equal((7, 12, "İzin", "Yıllık izin…"), (
+            sent.GetProperty("tenantId").GetInt32(), sent.GetProperty("documentId").GetInt32(),
+            sent.GetProperty("title").GetString(), sent.GetProperty("text").GetString()));
+        Assert.Equal(new KnowledgeAgentIndexResult(4, "google/embeddinggemma-300m"), result);
+    }
+
+    [Fact]
+    public async Task RemoveKnowledgeDocument_DeletesTheCompanysDocument()
+    {
+        var service = new FakeService(HttpStatusCode.NoContent, "");
+
+        await Client(service).RemoveKnowledgeDocumentAsync(7, 12, CancellationToken.None);
+
+        Assert.Equal(HttpMethod.Delete, service.Requests[0].Method);
+        Assert.Equal("v1/knowledge/tenants/7/documents/12", service.Requests[0].RequestUri!.PathAndQuery.TrimStart('/'));
+    }
+
+    [Fact]
+    public async Task RemoveKnowledgeDocument_IndexDown_Is503WithTheServicesMessage()
+    {
+        var service = new FakeService(HttpStatusCode.ServiceUnavailable, """{"detail":"Dizine ulaşılamıyor."}""");
+
+        var error = await Assert.ThrowsAsync<ServiceUnavailableException>(
+            () => Client(service).RemoveKnowledgeDocumentAsync(7, 12, CancellationToken.None));
+
+        Assert.Equal("Dizine ulaşılamıyor.", error.Message);
+    }
+
+    [Fact]
+    public async Task AskKnowledge_SendsTheCompanyQuestionAndModelAndReadsTheSources()
+    {
+        var service = new FakeService(HttpStatusCode.OK, """
+            {"found":true,"answer":"Portaldan.","warnings":["Dikkat."],
+             "sources":[{"documentId":12,"chunkIndex":3,"text":"Yıllık izin portaldan istenir.","score":0.71}],
+             "run":{"task":"knowledge.answer","promptVersion":"knowledge/answer.v1","modelName":"gemini-x","maskedCount":0},
+             "usage":{"model":"gemini-x","inputTokens":300,"outputTokens":20}}
+            """);
+
+        var answer = await Client(service).AskKnowledgeAsync(new KnowledgeAgentQuestion(7, "İzin?", "gemini-x"), CancellationToken.None);
+
+        Assert.Equal("v1/knowledge/ask", service.Requests[0].RequestUri!.PathAndQuery.TrimStart('/'));
+        var sent = System.Text.Json.JsonDocument.Parse(service.LastBody!).RootElement;
+        Assert.Equal((7, "İzin?", "gemini-x"), (
+            sent.GetProperty("tenantId").GetInt32(), sent.GetProperty("question").GetString(), sent.GetProperty("model").GetString()));
+        Assert.True(answer.Found);
+        Assert.Equal("Portaldan.", answer.Answer);
+        Assert.Equal(new KnowledgeAgentSource(12, 3, "Yıllık izin portaldan istenir.", 0.71), Assert.Single(answer.Sources));
+        Assert.Equal(["Dikkat."], answer.Warnings);
+        Assert.Equal("gemini-x", answer.ModelName);
+        Assert.Equal(new AgentUsage("gemini-x", 300, 20, null), answer.Usage);
+    }
+
+    [Fact]
+    public async Task AskKnowledge_NothingFound_HasNoRunOrUsage()
+    {
+        var service = new FakeService(HttpStatusCode.OK,
+            """{"found":false,"answer":null,"sources":[],"warnings":[],"run":null,"usage":null}""");
+
+        var answer = await Client(service).AskKnowledgeAsync(new KnowledgeAgentQuestion(7, "?"), CancellationToken.None);
+
+        Assert.False(answer.Found);
+        Assert.Empty(answer.Sources);
+        Assert.Equal(string.Empty, answer.ModelName);
+        Assert.Null(answer.Usage);
+    }
 }

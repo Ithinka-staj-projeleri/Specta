@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Isdlc.Application.Agents.Dtos;
 using Isdlc.Application.Common;
 using Isdlc.Application.Common.Exceptions;
@@ -16,7 +15,6 @@ using Isdlc.Domain.Agents;
 using Isdlc.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Isdlc.Application.Agents;
 
@@ -26,12 +24,12 @@ public class AgentService(
     IAgentClient agents,
     ILogger<AgentService>? logger = null) : IAgentService
 {
-    private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
+    private readonly AgentGate _gate = new(dbContext, currentUser, logger);
 
     public async Task<AgentStatusDto> GetStatusAsync(CancellationToken cancellationToken)
     {
         var available = await agents.IsAvailableAsync(cancellationToken);
-        var company = (await CompanyAiAsync(cancellationToken)).Switches;
+        var company = (await _gate.CompanyAiAsync(cancellationToken)).Switches;
 
         // The company's switches come on top of the service (docs/multi-tenancy.md → Yapay zekâ ayarlarının etkisi).
         var sendsText = available && CompanyAiRules.MaySendText(company);
@@ -53,7 +51,7 @@ public class AgentService(
         }
 
         // Speech to text runs on the service's own model (Whisper): the company's text model is not sent.
-        var transcript = await TrackAsync(
+        var transcript = await _gate.TrackAsync(
             AiAssistant.Transcription, projectId, null,
             () => agents.TranscribeAsync(recording, cancellationToken),
             t => t.Usage ?? new AgentUsage(t.ModelName, null, null, t.DurationSeconds),
@@ -68,7 +66,7 @@ public class AgentService(
         var (project, currentStep, model) = await PrepareAsync(projectId, cancellationToken);
 
         // [Required] on the DTO guarantees these values.
-        var result = await TrackAsync(
+        var result = await _gate.TrackAsync(
             AiAssistant.MeetingSuggestions, projectId, model,
             () => agents.SuggestOpenIssuesAsync(
                 new MeetingAgentRequest(project.Code, request.MeetingDate!.Value, request.Notes!.Trim(), currentStep, model),
@@ -175,7 +173,7 @@ public class AgentService(
         var (project, currentStep, model) = await PrepareAsync(projectId, cancellationToken);
 
         // [Required] on the DTO guarantees the value.
-        var result = await TrackAsync(
+        var result = await _gate.TrackAsync(
             AiAssistant.RiskSuggestions, projectId, model,
             () => agents.SuggestRisksAsync(
                 new RiskAgentRequest(project.Code, request.SourceText!.Trim(), currentStep, model), cancellationToken),
@@ -218,7 +216,7 @@ public class AgentService(
         var (project, currentStep, model) = await PrepareAsync(projectId, cancellationToken);
 
         // [Required] on the DTO guarantees the title.
-        var result = await TrackAsync(
+        var result = await _gate.TrackAsync(
             AiAssistant.RiskAssessment, projectId, model,
             () => agents.AssessRiskAsync(
                 new RiskAssessmentAgentRequest(
@@ -261,10 +259,10 @@ public class AgentService(
             throw new ServiceUnavailableException("Yapay zekâ servisi bu ortamda açık değil.");
         }
 
-        var model = await EnsureCompanyAllowsAsync(sendsText: true, cancellationToken);
+        var model = await _gate.EnsureCompanyAllowsAsync(sendsText: true, cancellationToken);
 
         // [Required] on the DTO guarantees the text.
-        var draft = await TrackAsync(
+        var draft = await _gate.TrackAsync(
             AiAssistant.RequestDraft, null, model,
             () => agents.DraftRequestAsync(
                 new RequestAgentRequest(request.EmailText!.Trim(), DateOnly.FromDateTime(DateTime.UtcNow), model),
@@ -291,10 +289,10 @@ public class AgentService(
             throw new ServiceUnavailableException("Yapay zekâ servisi bu ortamda açık değil.");
         }
 
-        var model = await EnsureCompanyAllowsAsync(sendsText: true, cancellationToken);
+        var model = await _gate.EnsureCompanyAllowsAsync(sendsText: true, cancellationToken);
 
         // [Required] on the DTO guarantees the text.
-        var draft = await TrackAsync(
+        var draft = await _gate.TrackAsync(
             AiAssistant.TemplateDraft, null, model,
             () => agents.DraftTemplateAsync(new TemplateAgentRequest(request.SourceText!.Trim(), model), cancellationToken),
             d => d.Usage,
@@ -361,7 +359,7 @@ public class AgentService(
             throw new ServiceUnavailableException("Yapay zekâ servisi bu ortamda açık değil.");
         }
 
-        var model = await EnsureCompanyAllowsAsync(sendsText, cancellationToken);
+        var model = await _gate.EnsureCompanyAllowsAsync(sendsText, cancellationToken);
 
         // Where the project stands (Faz 8: its status and the work items in progress, in place of the flow step). Sent in
         // the service's "currentStep" field, whose meaning is the same: context for the model, never a record.
@@ -383,123 +381,6 @@ public class AgentService(
             : $"Durum: {status.ToDisplayName()}. Devam eden görevler: {string.Join("; ", started)}";
 
         return (project, context, model);
-    }
-
-    /// <summary>
-    /// The service is never called for a company that switched the assistant off, or whose monthly token limit is used
-    /// up (text assistants only; a recording costs no tokens): 503. Returns the company's model (null: the default).
-    /// </summary>
-    private async Task<string?> EnsureCompanyAllowsAsync(bool sendsText, CancellationToken cancellationToken)
-    {
-        var company = await CompanyAiAsync(cancellationToken);
-        var allowed = sendsText
-            ? CompanyAiRules.MaySendText(company.Switches)
-            : CompanyAiRules.MayTranscribe(company.Switches);
-        if (!allowed)
-        {
-            throw new ServiceUnavailableException(CompanyAiRules.ClosedMessage);
-        }
-
-        if (sendsText && company.MonthlyTokenLimit is { } limit)
-        {
-            var used = await dbContext.AiUsages.TokensInMonthAsync(AiUsageRules.MonthOf(DateTime.UtcNow), cancellationToken);
-            if (used >= limit)
-            {
-                throw new ServiceUnavailableException(AiUsageRules.LimitReachedMessage);
-            }
-        }
-
-        return company.Model;
-    }
-
-    private sealed record CompanyAi(CompanyAiRules.Settings Switches, string? Model, int? MonthlyTokenLimit);
-
-    /// <summary>The signed-in user's company AI settings; nobody signed in (or no company) means both switches off.</summary>
-    private async Task<CompanyAi> CompanyAiAsync(CancellationToken cancellationToken)
-    {
-        var off = new CompanyAi(CompanyAiRules.Settings.Off, null, null);
-        if (currentUser.TenantId is not { } tenantId)
-        {
-            return off;
-        }
-
-        // Tenants has no query filter; the company is the one of the signed-in user.
-        return await dbContext.Tenants
-            .AsNoTracking()
-            .Where(t => t.Id == tenantId)
-            .Select(t => new CompanyAi(
-                new CompanyAiRules.Settings(t.AiEnabled, t.AiDataSharingAllowed), t.AiModel, t.AiMonthlyTokenLimit))
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? off;
-    }
-
-    /// <summary>
-    /// Calls the service and writes what it used to AiUsage (Faz 7 · A9), a failed call too. Writing the record never
-    /// breaks the assistant: a failure is logged and the answer is still returned.
-    /// </summary>
-    private async Task<T> TrackAsync<T>(
-        AiAssistant assistant,
-        int? projectId,
-        string? requestedModel,
-        Func<Task<T>> call,
-        Func<T, AgentUsage?> usageOf,
-        CancellationToken cancellationToken)
-    {
-        var started = Stopwatch.GetTimestamp();
-        T result;
-        try
-        {
-            result = await call();
-        }
-        catch (Exception error) when (error is ServiceUnavailableException or BusinessRuleException)
-        {
-            await RecordAsync(assistant, projectId, null, requestedModel, false, started, cancellationToken);
-            throw;
-        }
-
-        await RecordAsync(assistant, projectId, usageOf(result), requestedModel, true, started, cancellationToken);
-        return result;
-    }
-
-    private async Task RecordAsync(
-        AiAssistant assistant,
-        int? projectId,
-        AgentUsage? usage,
-        string? requestedModel,
-        bool succeeded,
-        long started,
-        CancellationToken cancellationToken)
-    {
-        if (currentUser.UserId is not { } userId)
-        {
-            return;
-        }
-
-        var model = usage?.Model ?? requestedModel ?? string.Empty;
-        var record = new AiUsage
-        {
-            UserId = userId,
-            ProjectId = projectId,
-            Assistant = assistant,
-            Model = model.Length > AiUsage.MaxModelLength ? model[..AiUsage.MaxModelLength] : model,
-            InputTokens = usage?.InputTokens,
-            OutputTokens = usage?.OutputTokens,
-            AudioSeconds = usage?.AudioSeconds,
-            DurationMs = (int)Math.Min(int.MaxValue, Stopwatch.GetElapsedTime(started).TotalMilliseconds),
-            Succeeded = succeeded,
-            CreatedAt = DateTime.UtcNow,
-        };
-
-        dbContext.AiUsages.Add(record);
-        try
-        {
-            await dbContext.SaveChangesAsync(CancellationToken.None);
-        }
-        catch (Exception error)
-        {
-            dbContext.Entry(record).State = EntityState.Detached;
-            _logger.LogError(error, "AI usage could not be written for {Assistant}", assistant);
-        }
     }
 
     /// <summary>Both values 1–5, or neither: a half or out-of-range score is dropped and the person scores it.</summary>

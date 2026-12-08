@@ -1,6 +1,7 @@
 using Isdlc.Domain.Agents;
 using Isdlc.Domain.Audit;
 using Isdlc.Domain.Identity;
+using Isdlc.Domain.KnowledgeBase;
 using Isdlc.Domain.Meetings;
 using Isdlc.Domain.Notifications;
 using Isdlc.Domain.OpenIssues;
@@ -50,6 +51,7 @@ public interface IApplicationDbContext
     DbSet<Label> Labels { get; }
     DbSet<Attachment> Attachments { get; }
     DbSet<ProjectTemplate> ProjectTemplates { get; }
+    DbSet<KnowledgeDocument> KnowledgeDocuments { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

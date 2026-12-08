@@ -2,6 +2,7 @@ using Isdlc.Application.Agents;
 using Isdlc.Application.Dashboard;
 using Isdlc.Application.Audit;
 using Isdlc.Application.Identity;
+using Isdlc.Application.KnowledgeBase;
 using Isdlc.Application.Meetings;
 using Isdlc.Application.Notifications;
 using Isdlc.Application.OpenIssues;
@@ -55,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IMilestoneService, MilestoneService>();
         services.AddScoped<ILabelService, LabelService>();
         services.AddScoped<IAttachmentService, AttachmentService>();
+        services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();
 
         // Modules send through INotificationService; the inbox reads and marks the signed-in user's own notifications.

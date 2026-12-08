@@ -119,7 +119,8 @@ görünmez; uygulamanın geri kalanı etkilenmez. `ai/.env.example` dosyasını 
 docker compose --profile ai up -d --build
 ```
 
-Python ile lokalde çalıştırma ve ayrıntılar: [ai/README.md](ai/README.md). Yalnızca sahte veriyle kullan.
+Bu komut Bilgi Bankası'nın arama dizinini (Qdrant, `isdlc-qdrant`, port 6333) de açar. Belge işleyen model ilk belgede
+indirilir (~1,2 GB). Python ile lokalde çalıştırma ve ayrıntılar: [ai/README.md](ai/README.md). Yalnızca sahte veriyle kullan.
 
 ## Yeni şirket açma
 

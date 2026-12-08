@@ -4,6 +4,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from isdlc_ai.knowledge import DEFAULT_EMBEDDING_MODEL
+
 AI_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -20,6 +22,15 @@ class Settings:
     whisper_model: str = "small"
     whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
+    # Bilgi bankası (isdlc_ai/knowledge.py): on only when QDRANT_URL is set and fastembed is installed.
+    qdrant_url: str | None = None
+    qdrant_api_key: str | None = None
+    knowledge_embedding_model: str = DEFAULT_EMBEDDING_MODEL
+    # Where the embedding model is downloaded; empty: fastembed's own temporary folder.
+    knowledge_model_cache: str | None = None
+    # Passages less similar to the question than this are not used (cosine, 0–1). Kept low: it only drops passages that
+    # have nothing to do with the question; whether the rest answer it is the model's call (knowledge/answer.v1).
+    knowledge_min_score: float = 0.25
 
 
 def load_settings() -> Settings:
@@ -35,4 +46,9 @@ def load_settings() -> Settings:
         whisper_model=os.getenv("WHISPER_MODEL") or "small",
         whisper_device=os.getenv("WHISPER_DEVICE") or "cpu",
         whisper_compute_type=os.getenv("WHISPER_COMPUTE_TYPE") or "int8",
+        qdrant_url=os.getenv("QDRANT_URL") or None,
+        qdrant_api_key=os.getenv("QDRANT_API_KEY") or None,
+        knowledge_embedding_model=os.getenv("KNOWLEDGE_EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
+        knowledge_model_cache=os.getenv("KNOWLEDGE_MODEL_CACHE") or None,
+        knowledge_min_score=float(os.getenv("KNOWLEDGE_MIN_SCORE") or 0.25),
     )

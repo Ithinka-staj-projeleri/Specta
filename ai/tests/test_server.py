@@ -381,3 +381,107 @@ def test_templateDraft_EmptyText_Is422():
     response = client().post("/v1/template/draft", json={"sourceText": ""})
 
     assert response.status_code == 422
+
+
+# ---- Bilgi bankası (knowledge base) ----
+
+
+def knowing(*responses: str, llm_calls: list | None = None):
+    """A service with an in-memory index and the word-hash embedder from test_knowledge.py."""
+    from qdrant_client import QdrantClient
+
+    from isdlc_ai.knowledge import KnowledgeStore
+    from tests.test_knowledge import WordEmbedder
+
+    fakes = []
+
+    def make_llm(model=None):
+        fake = FakeLlmClient(list(responses))
+        fakes.append(fake)
+        return fake
+
+    settings = Settings(isdlc_api_url="http://localhost", gemini_api_key=None, gemini_model=None, agent_service_key=KEY)
+    store = KnowledgeStore(QdrantClient(":memory:"), WordEmbedder())
+    app = create_app(settings, llm_factory=make_llm, knowledge=store)
+    return TestClient(app, headers={"X-Agent-Key": KEY}), fakes
+
+
+LEAVE_TEXT = "Yıllık izin talepleri en az iki hafta önce insan kaynakları portalından yapılır."
+
+
+def test_knowledgeIndex_ReturnsPassageCountAndModel():
+    service, _ = knowing()
+
+    response = service.post(
+        "/v1/knowledge/documents", json={"tenantId": 1, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
+
+    assert response.status_code == 200
+    assert response.json() == {"chunkCount": 1, "embeddingModel": "test/word-hash"}
+
+
+def test_knowledgeAsk_AnswersFromTheCompanysPassages():
+    service, fakes = knowing(json.dumps({"found": True, "answer": "İki hafta önce, portaldan.", "sources": [1]},
+                                        ensure_ascii=False))
+    service.post("/v1/knowledge/documents", json={"tenantId": 1, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
+
+    response = service.post("/v1/knowledge/ask", json={"tenantId": 1, "question": "Yıllık izin talepleri nereden yapılır?"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["found"] is True
+    assert body["answer"] == "İki hafta önce, portaldan."
+    assert [(s["documentId"], s["chunkIndex"], s["text"]) for s in body["sources"]] == [(10, 0, LEAVE_TEXT)]
+    assert body["run"]["task"] == "knowledge.answer"
+    assert "İzin" in fakes[0].calls[0][1]
+
+
+def test_knowledgeAsk_NothingClose_NotFoundWithoutCallingTheModel():
+    service, fakes = knowing()
+    service.post("/v1/knowledge/documents", json={"tenantId": 1, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
+
+    # Another company asks: its index is empty
+    response = service.post("/v1/knowledge/ask", json={"tenantId": 2, "question": "Yıllık izin talepleri"})
+
+    assert response.json() == {"found": False, "answer": None, "sources": [], "warnings": [], "run": None, "usage": None}
+    assert fakes == []
+
+
+def test_knowledgeRemove_TakesTheDocumentOutOfSearch():
+    service, fakes = knowing()
+    service.post("/v1/knowledge/documents", json={"tenantId": 1, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
+
+    assert service.delete("/v1/knowledge/tenants/1/documents/10").status_code == 204
+    assert service.post("/v1/knowledge/ask", json={"tenantId": 1, "question": "Yıllık izin"}).json()["found"] is False
+
+
+def test_knowledge_NotConfigured_Is503AndHealthSaysSo():
+    settings = Settings(isdlc_api_url="http://localhost", gemini_api_key=None, gemini_model=None, agent_service_key=KEY)
+    off = TestClient(create_app(settings, llm_factory=lambda model: FakeLlmClient([])), headers={"X-Agent-Key": KEY})
+
+    assert off.get("/health").json()["knowledgeAvailable"] is False
+    response = off.post("/v1/knowledge/ask", json={"tenantId": 1, "question": "?"})
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Bilgi bankası bu ortamda açık değil."
+
+
+@pytest.mark.parametrize("method, path, body", [
+    ("post", "/v1/knowledge/documents", {"tenantId": 1, "documentId": 1, "title": "a", "text": "b"}),
+    ("post", "/v1/knowledge/ask", {"tenantId": 1, "question": "?"}),
+    ("delete", "/v1/knowledge/tenants/1/documents/1", None),
+])
+def test_knowledge_WithoutKey_Is401(method, path, body):
+    service, _ = knowing()
+    service.headers.pop("X-Agent-Key")
+
+    response = service.request(method.upper(), path, json=body)
+
+    assert response.status_code == 401
+
+
+def test_knowledgeIndex_NoCompany_Is422():
+    service, _ = knowing()
+
+    response = service.post(
+        "/v1/knowledge/documents", json={"tenantId": 0, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
+
+    assert response.status_code == 422

@@ -30,13 +30,33 @@ services:
     env_file:
       - path: ai/.env
         required: false
+    environment:
+      # Inside Docker the knowledge base always uses the qdrant service below (ai/.env's value is for running outside).
+      QDRANT_URL: http://qdrant:6333
+      KNOWLEDGE_MODEL_CACHE: /home/agent/.cache/huggingface/fastembed
     ports:
       - "${AI_PORT:-8000}:8000"
     volumes:
-      # The speech-to-text model (~500 MB for "small"), downloaded once.
+      # The speech-to-text model (~500 MB for "small") and the embedding model (~1 GB), downloaded once.
       - isdlc-ai-models:/home/agent/.cache/huggingface
+    depends_on:
+      - qdrant
+    restart: unless-stopped
+
+  # The knowledge base's search index (vectors of the companies' document passages). Only the AI service uses it;
+  # it can be built again from the backend's documents, which stay in SQL Server and the file storage.
+  qdrant:
+    profiles: [ai]
+    image: qdrant/qdrant:v1.20.3
+    container_name: isdlc-qdrant
+    ports:
+      # Published for running the AI service outside Docker (QDRANT_URL=http://localhost:6333) and for its dashboard.
+      - "${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - isdlc-qdrant-data:/qdrant/storage
     restart: unless-stopped
 
 volumes:
   isdlc-mssql-data:
   isdlc-ai-models:
+  isdlc-qdrant-data:

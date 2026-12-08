@@ -1,0 +1,4 @@
+# Optional: local embedding model for the knowledge base (isdlc_ai/knowledge.py), installed by the Docker image.
+# Without it the service runs and reports the knowledge base as off. ONNX runtime, no torch.
+-r requirements.txt
+fastembed>=0.9

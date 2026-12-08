@@ -26,6 +26,7 @@ Döngüsü) ve süreçten söz eden metinlerde kalır.
 | Veri erişimi | Entity Framework Core, code-first migrations |
 | Kod ve iş takibi | GitHub |
 | Yapay zekâ ajanları | Python (FastAPI), ayrı servis (`ai/`); yalnızca backend çağırır, veritabanına erişmez |
+| Bilgi bankası arama dizini | Qdrant (vektör veritabanı, yalnızca `ai/` kullanır) ve lokal embedding modeli (fastembed) |
 
 Yığına yeni bir kütüphane veya paket eklenmeden önce geliştiriciye sorulur.
 
@@ -50,6 +51,7 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Süreç iyileştirme (Faz 4 · E5) | `ProcessImprovements` | İyileştirme önerisi, önceliklendirme, çalışma dokümanı, pilot değerlendirme |
 | Genel arama (Faz 5 · F7) | `Search` | Üst bardaki arama: projeler, öneriler ve proje içi kayıtlar (yalnızca okur, tablo yok) |
 | Yapay zekâ yardımcıları | `Agents` | Toplantı notlarından karar ve aksiyon önerisi (ekip onayıyla MVP'ye alındı); metinden risk, risk için puan ve önleyici aksiyon önerisi; e-postadan talep taslağı (Faz 5 · F6); ses kaydından tutanak notları (Faz 5 · F5) |
+| Bilgi Bankası | `KnowledgeBase` | Şirketin belgeleri (.txt, .md, .docx) ve bu belgelerden cevaplanan sorular (bkz. [docs/knowledge-base.md](docs/knowledge-base.md); ekip onayı bekliyor) |
 
 **Sonraki sürümlere bırakılanlar:** Test & UAT, Teklif & Maliyet, Kaynak Planlama, Faturalama,
 Proje Devir, Otomasyon, toplantı ve risk yardımcıları dışındaki AI özellikleri (bkz. [docs/ai-vision.md](docs/ai-vision.md)).
@@ -220,6 +222,8 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Görev eki (belge) / dosya depolama | `Attachment` / `IFileStorage`, `LocalFileStorage` |
 | Proje şablonu | `ProjectTemplate` (`Content`: aşamalar, görevler, bağlantılar; JSON) |
 | Projenin türü (Faz 8) | `ProjectKind` (`Request`, `Improvement`; ek geliştirme `Request` + `ParentProjectId`) |
+| Bilgi Bankası belgesi / durumu / cevabı | `KnowledgeDocument` (`KnowledgeDocumentStatus`: `Indexed`, `Failed`; kurallar `KnowledgeDocumentRules`) / `KnowledgeAnswerDto` (kaydedilmez); servis `IKnowledgeBaseService` (`/knowledge-base`, bkz. [docs/knowledge-base.md](docs/knowledge-base.md)) |
+| Yapay zekâ çağrılarının ortak kontrolü (şirket anahtarları, token sınırı, kullanım kaydı) | `AgentGate` (`AgentService` ve `KnowledgeBaseService` kullanır) |
 | Yapay zekâ yardımcısı / önerisi | `Agents` modülü; tutanak önerileri `MeetingSuggestionsDto`, risk önerileri `RiskSuggestionsDto` ve `RiskAssessmentSuggestionDto`, e-postadan talep taslağı `RequestDraftDto`, ses kaydının metni `MeetingTranscriptDto`, metinden şablon taslağı `TemplateDraftDto` (dosyanın metni `DocumentText`) (kaydedilmez, formu doldurur) |
 
 Yeni bir kavram gerektiğinde önce bu tabloya eklenir.
@@ -317,7 +321,10 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
   Faz 7 · A9: şirketin modeli (`Tenant.AiModel`, boşsa servisin varsayılanı) her istekte servise gönderilir; servis meşgulse
   kendi yedeklerini dener (`GEMINI_FALLBACK_MODELS`). Her çağrı, başarısızı da, `AiUsage`'a yazılır (`AgentService.TrackAsync`;
   kayıt yazılamazsa yalnızca loglanır). Aylık token sınırı (`Tenant.AiMonthlyTokenLimit`) dolduysa metin gönderen yardımcılar
-  servis çağrılmadan 503 döner (`AiUsageRules`). Yeni bir yardımcı da `TrackAsync` ile çağrılır.
+  servis çağrılmadan 503 döner (`AiUsageRules`). Yeni bir yardımcı da `TrackAsync` ile çağrılır (`AgentGate`; şirket
+  anahtarları ve token sınırı da orada).
+  Bilgi Bankası'nın arama dizini `ai/` servisinin Qdrant'ındadır; belgelerin kaydı ve dosyası backend'dedir ve dizin onlardan
+  yeniden kurulabilir. Servise her zaman giriş yapan kullanıcının şirketi gönderilir (bkz. [docs/knowledge-base.md](docs/knowledge-base.md)).
   Yalnızca sahte veriyle çalışılır (şirketin veri gönderme kararı bekleniyor).
 - **Dosyalar (Faz 8 · B3):** Yüklenen dosyalar `IFileStorage` ile saklanır (bugün `LocalFileStorage`, klasör `Storage:RootPath`, boşsa
   `App_Data/files`; git dışında). Diskteki ad uygulamanın ürettiği anahtardır, kullanıcının dosya adı yola girmez. Dosya yalnızca API

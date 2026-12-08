@@ -1,0 +1,147 @@
+<header class="page-head">
+    <div>
+        <h2>Bilgi Bankası</h2>
+        <p class="hint">
+            Şirketinizin belgelerine soru sorun. Cevap yalnızca bu belgelerden yazılır ve dayandığı bölümler altında gösterilir.
+        </p>
+    </div>
+</header>
+
+@if (status.value(); as s) {
+@if (!s.available) {
+<app-empty-state message="Bilgi bankası bu ortamda açık değil." />
+} @else {
+
+<section class="ask">
+    @if (s.askEnabled) {
+    <label class="field">
+        Sorunuz
+        <textarea [ngModel]="question()" (ngModelChange)="question.set($event)" (keydown)="onQuestionKey($event)"
+            [maxlength]="maxQuestion" [disabled]="asking()" rows="3"
+            placeholder="Örnek: Yıllık izin talebi ne kadar önceden yapılmalı?"></textarea>
+    </label>
+    <div class="ask-actions">
+        <span class="privacy">
+            Sorunuz ve belgelerden bulunan bölümler yapay zekâ servisine gönderilir; e-posta ve telefon gibi bilgiler önce
+            gizlenir. Şimdilik yalnızca deneme belgeleri yükleyin.
+        </span>
+        <button type="button" class="button ai" [disabled]="asking() || !question().trim() || readyCount() === 0"
+            (click)="ask()">
+            {{ asking() ? 'Belgelerde aranıyor…' : 'Sor' }}
+        </button>
+    </div>
+    @if (readyCount() === 0 && documents.hasValue()) {
+    <p class="note">Soru sormak için önce en az bir belgenin işlenmiş olması gerekir.</p>
+    }
+    } @else {
+    <p class="note">Soru sorma şirketiniz için kapalı. Şirket yöneticiniz Şirket Ayarları'ndan yapay zekâyı açabilir.</p>
+    }
+
+    @if (answer(); as a) {
+    <div class="answer" role="status">
+        <p class="asked">{{ askedQuestion() }}</p>
+        @if (a.found) {
+        <p class="text">{{ a.answer }}</p>
+        @for (warning of a.warnings; track $index) { <p class="warning">{{ warning }}</p> }
+        @if (a.sources.length > 0) {
+        <h4>Kaynaklar</h4>
+        <ol class="sources">
+            @for (source of a.sources; track $index) {
+            <li>
+                <details>
+                    <summary>
+                        {{ source.title }}
+                        <button type="button" class="link" (click)="download(source.documentId, source.fileName)">
+                            {{ source.fileName }}
+                        </button>
+                    </summary>
+                    <blockquote>{{ source.excerpt }}</blockquote>
+                </details>
+            </li>
+            }
+        </ol>
+        }
+        <p class="muted small">Yapay zekâ cevabıdır; önemli kararlardan önce kaynağı açıp kontrol edin.</p>
+        } @else {
+        <p class="text">Belgelerde bu soruya cevap bulunamadı. Soruyu farklı kelimelerle sorabilir ya da ilgili belgeyi
+            yükletebilirsiniz.</p>
+        }
+    </div>
+    }
+</section>
+
+<section class="documents">
+    <div class="section-head">
+        <h3>Belgeler @if (documents.hasValue()) { <span class="muted">({{ documents.value().length }})</span> }</h3>
+        @if (s.manageEnabled) {
+        <div class="upload">
+            <span class="muted small">.txt, .md ya da .docx, en fazla 10 MB</span>
+            <label class="button primary" [class.disabled]="uploading()">
+                {{ uploading() ? 'İşleniyor: ' + uploading() : '+ Belge yükle' }}
+                <input #file type="file" [accept]="accept" [disabled]="uploading()" (change)="upload(file)" hidden />
+            </label>
+        </div>
+        }
+    </div>
+
+    @if (documents.error()) {
+    <app-empty-state message="Liste yüklenemedi. Sayfayı yenileyip tekrar deneyin." />
+    } @else if (documents.hasValue()) {
+    @if (documents.value().length === 0) {
+    <app-empty-state
+        [message]="s.manageEnabled ? 'Henüz belge yüklenmedi. İlk belgeyi yükleyerek başlayın.' : 'Henüz belge yüklenmedi. Belgeleri şirket yöneticiniz ekler.'" />
+    } @else {
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Belge</th>
+                    <th>Durum</th>
+                    <th>Boyut</th>
+                    <th>Yükleyen</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (d of documents.value(); track d.id) {
+                <tr>
+                    <td>
+                        <button type="button" class="link title" (click)="download(d.id, d.fileName)">{{ d.title }}</button>
+                        <div class="muted small">
+                            {{ d.fileName }}
+                            @if (d.status === 'Indexed') { · {{ d.chunkCount }} bölüm }
+                            @if (d.truncated) { · <span class="warning">uzun olduğu için yalnızca başı işlendi</span> }
+                        </div>
+                    </td>
+                    <td class="status"><app-status-badge [label]="statusOf[d.status].label" [tone]="statusOf[d.status].tone" /></td>
+                    <td class="nowrap">{{ formatSize(d.sizeBytes) }}</td>
+                    <td>
+                        {{ d.createdBy.fullName }}
+                        <div class="muted small">{{ d.createdAt | date: 'dd.MM.yyyy HH:mm' }}</div>
+                    </td>
+                    <td class="actions">
+                        @if (s.manageEnabled) {
+                        <button type="button" class="button small" [disabled]="busyId() !== null" (click)="reindex(d)">
+                            {{ busyId() === d.id && confirmingRemove() === null ? 'İşleniyor…' : 'Yeniden işle' }}
+                        </button>
+                        <button type="button" class="button small" [class.danger]="confirmingRemove() === d.id"
+                            [disabled]="busyId() !== null" (click)="remove(d)"
+                            (blur)="confirmingRemove() === d.id && confirmingRemove.set(null)">
+                            {{ confirmingRemove() === d.id ? 'Emin misiniz? Kaldır' : 'Kaldır' }}
+                        </button>
+                        }
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+    } @else {
+    <app-empty-state message="Yükleniyor…" />
+    }
+</section>
+}
+} @else {
+<app-empty-state message="Yükleniyor…" />
+}

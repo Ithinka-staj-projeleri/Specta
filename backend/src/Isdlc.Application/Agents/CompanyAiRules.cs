@@ -20,8 +20,8 @@ public static class CompanyAiRules
     public static bool MaySendText(Settings company) => company.AiEnabled && company.DataSharingAllowed;
 
     /// <summary>
-    /// Turning a recording into text happens on the AI service's machine, so it needs only the company's AI switch,
-    /// not its permission to send data out.
+    /// Turning a recording into text, and indexing a Bilgi Bankası document (a local embedding model), happen on the AI
+    /// service's machine, so they need only the company's AI switch, not its permission to send data out.
     /// </summary>
     public static bool MayTranscribe(Settings company) => company.AiEnabled;
 }

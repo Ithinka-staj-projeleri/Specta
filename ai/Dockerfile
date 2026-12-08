@@ -6,14 +6,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# requirements-audio.txt adds speech to text for meeting recordings (faster-whisper) on top of requirements.txt.
-COPY requirements.txt requirements-audio.txt ./
-RUN pip install --no-cache-dir -r requirements-audio.txt
+# On top of requirements.txt: requirements-audio.txt adds speech to text for meeting recordings (faster-whisper),
+# requirements-knowledge.txt the local embedding model for the knowledge base (fastembed).
+COPY requirements.txt requirements-audio.txt requirements-knowledge.txt ./
+RUN pip install --no-cache-dir -r requirements-audio.txt -r requirements-knowledge.txt
 
 COPY isdlc_ai ./isdlc_ai
 
 # Run as a normal user, not root.
-# The Whisper model is downloaded on first use into this folder (a volume in docker-compose.yml, so it is kept).
+# The Whisper and embedding models are downloaded on first use into this folder (a volume in docker-compose.yml,
+# so they are kept).
 RUN useradd --create-home agent && mkdir -p /home/agent/.cache/huggingface && chown -R agent /home/agent/.cache
 USER agent
 
