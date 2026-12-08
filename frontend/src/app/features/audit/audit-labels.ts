@@ -8,9 +8,6 @@ import {
     REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS, REQUIREMENT_TYPE_LABELS,
 } from '../requirements/models/requirement';
 import { RISK_CATEGORY_LABELS, RISK_STATUS_LABELS } from '../risks/models/risk';
-import {
-    IMPROVEMENT_SOURCE_LABELS, PILOT_RESULT_LABELS,
-} from '../process-improvements/models/process-improvement';
 import { REQUEST_DECISION_LABELS } from '../projects/request-decisions/request-decision';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../work-items/models/work-item';
 import { AuditAction, AuditEntityType } from './models/audit-log';
@@ -37,8 +34,8 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {
 };
 
 /**
- * Records that appear only in some projects' history (a process improvement proposal's own fields), so they are named
- * here but not offered as a filter on every project.
+ * Records that appear only in some projects' history, so they are named here but not offered as a filter on every
+ * project. ProcessImprovement: a proposal's fields before RemoveProcessImprovements.
  */
 const OTHER_ENTITY_LABELS: Record<string, string> = {
     ProcessImprovement: 'Süreç iyileştirme önerisi',
@@ -96,7 +93,14 @@ const OTHER_FIELD_LABELS: Record<string, Record<string, string>> = {
 };
 
 const OTHER_VALUE_LABELS: Record<string, Record<string, Record<string, string>>> = {
-    ProcessImprovement: { Source: IMPROVEMENT_SOURCE_LABELS, PilotResult: PILOT_RESULT_LABELS },
+    // Before RemoveProcessImprovements; their old changes stay in the history.
+    ProcessImprovement: {
+        Source: {
+            Retrospective: 'Proje kapanışı / retrospektif', DefectOrComplaint: 'Hata, sapma, müşteri şikâyeti',
+            EmployeeSuggestion: 'Çalışan önerisi', ManagementGoal: 'Yönetim hedefi',
+        },
+        PilotResult: { Met: 'Karşılandı', PartiallyMet: 'Kısmen karşılandı', NotMet: 'Karşılanmadı' },
+    },
     RequestDecision: { Decision: REQUEST_DECISION_LABELS },
 };
 

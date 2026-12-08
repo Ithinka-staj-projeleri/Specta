@@ -61,10 +61,9 @@ public class TeamWorkloadCrossTests(DatabaseFixture database)
 
     /// <summary>A project in the status, with the owner given (null: nobody assigned).</summary>
     private async Task<int> NewProjectAsync(
-        int? ownerId = null, ProjectStatus status = ProjectStatus.Active,
-        ProjectKind kind = ProjectKind.Request)
+        int? ownerId = null, ProjectStatus status = ProjectStatus.Active)
     {
-        var projectId = await TestProjects.CreateAsync(database, status, kind: kind);
+        var projectId = await TestProjects.CreateAsync(database, status);
         await TestProjects.SetAssigneesAsync(database, projectId, ownerId is { } id ? [id] : []);
         return projectId;
     }
@@ -118,16 +117,6 @@ public class TeamWorkloadCrossTests(DatabaseFixture database)
 
         var row = await RowAsync(analyst);
         Assert.Equal((0, 0, 0), (row.OpenIssues, row.OverdueOpenIssues, row.OpenWorkItems));
-    }
-
-    [Fact]
-    public async Task Workload_EveryKindCounts_ProcessImprovementToo()
-    {
-        var developer = await NewUserAsync(null);
-        var proposalId = await NewProjectAsync(kind: ProjectKind.Improvement);
-        await AddIssueAsync(proposalId, "AK-001", developer);
-
-        Assert.Equal(1, (await RowAsync(developer)).OpenIssues);
     }
 
     [Fact]

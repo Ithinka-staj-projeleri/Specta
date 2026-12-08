@@ -94,13 +94,12 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | Alan | Tür | Not |
 | --- | --- | --- |
 | `Id` | int | |
-| `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Süreç iyileştirmede `SI-001`, ek geliştirmede `14 / EG-01` |
+| `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Kaldırılan süreç iyileştirme önerilerinde `SI-001` kalır; ek geliştirmede `14 / EG-01` |
 | `Name` | string | Başlık |
 | `Description` | string | En fazla 4000; formda isteğe bağlı (boşsa boş metin) |
 | `Type` | `RequestType` | Tür: `Unsure` (Emin değilim), `Bug` (Hata), `Discussion` (Tartışma), `Feature` (Özellik) |
-| `Priority` | `ProjectPriority`? | Öncelik: `Low` (Düşük), `Medium` (Normal), `High` (Yüksek), `Urgent` (Acil). Talep formunda sorulur; yalnızca süreç iyileştirme önerisinde boş |
+| `Priority` | `ProjectPriority` | Öncelik: `Low` (Düşük), `Medium` (Normal), `High` (Yüksek), `Urgent` (Acil). Talep formunda sorulur; varsayılan `Medium` |
 | `Status` | `ProjectStatus` | Faz 8: yeni kayıt `UnderReview`; elle değiştirilir, kuralları `ProjectStatusRules` ([work-items.md](work-items.md) → 3.4) |
-| `Kind` | `ProjectKind` | Faz 8 (karar 16). `Request` (talep / proje, ek geliştirme dahil) ya da `Improvement` (süreç iyileştirme önerisi); açılırken verilir, sonra değişmez |
 | `ParentProjectId` | int? (FK → Project) | Faz 4 (D3). Ek geliştirmenin ait olduğu yeni yazılım projesi; diğer kayıtlarda boş. Doluysa `Code`'u `14 / EG-01` biçimindedir. Sonra değişmez |
 | `DueDate` | DateOnly? | |
 | `CustomValues` | string? (JSON) | Faz 7 · A6. Şirkete özel alanların değerleri, alan anahtarına göre: `{"butce-onayli":true}`. Değer yoksa boş; pasif alanın değeri saklı kalır. Denetim kaydına tek alan olarak yazılır (bkz. `CustomField`) |
@@ -408,33 +407,12 @@ yerleri olmadığı için migration `RemoveQuestionBank` ile kalktılar: `Questi
 `OpenIssue.SourceQuestionAnswerId` düştü. Doldurulmuş formlar ve cevaplar silindi (kayıt silmeme kuralına bilinçli istisna);
 cevaplardan aktarılmış açık konular kalır, yalnızca kaynağa bağlantıları kopar.
 
-## Süreç iyileştirme (Faz 4 · E5, taslak)
+## Süreç iyileştirme (kaldırıldı)
 
-Öneri, türü `Improvement` olan bir `Project` kaydıdır (Faz 8, karar 15f): kod `SI-001`, başlık `Name`, sorunun tanımı
-`Description`, yürüten projenin tek atananı (`ProjectAssignee`). Öneriye özgü alanlar 1'e 1 bağlı `ProcessImprovement` tablosundadır.
-Sözleşme: [process-improvement-api.md](process-improvement-api.md).
-
-### `ProcessImprovement` — öneri bilgileri
-
-| Alan | Tür | Not |
-| --- | --- | --- |
-| `Id` | int | |
-| `ProjectId` | int (FK → Project, benzersiz) | Kaydın kendisi; türü `Improvement` olmalıdır |
-| `Source` | `ImprovementSource` | Önerinin kaynağı |
-| `AffectedProcess` | string | En fazla 200 |
-| `ProposedSolution` | string? | Öneriyle gelen çözüm fikri; en fazla 2000 |
-| `SuggestedBy` | string | Öneriyi getiren kişi (serbest metin); en fazla 200 |
-| `Impact`, `Frequency`, `Ease` | int? | Önceliklendirme, 1–5; üçü birlikte dolu ya da boş. Öncelik saklanmaz, hesaplanır |
-| `CurrentState`, `RootCause`, `Solution`, `PilotPlan`, `CostBenefit` | string? | Çalışma dokümanı; her biri en fazla 4000 |
-| `PilotTarget`, `PilotActual` | string? | Pilotun hedefi ve gerçekleşen; en fazla 1000 |
-| `PilotFeedback` | string? | En fazla 4000 |
-| `PilotResult` | `PilotResult`? | Pilot değerlendirme sonucu |
-| `PilotDecision` | string? | En fazla 2000 |
-| + `AuditableEntity` alanları | | `IAudited` + `IProjectRecord`: değişiklikler önerinin Kayıt Geçmişi'nde görünür |
-
-- Alanlar formlara göre dört bölümdür (öneri, önceliklendirme, çalışma, pilot). Formlar (040–042) gelince eksik alanlar
-  ilgili bölüme kolon olarak eklenir.
-- Veritabanında `Impact`, `Frequency`, `Ease` için 1–5 kontrolü ve "üçü birlikte" kontrolü (check constraint) bulunur.
+Süreç İyileştirme modülü `RemoveProcessImprovements` migration'ı ile kalktı: `ProcessImprovements` tablosu ve
+`Projects.Kind` kolonu silindi. Eski öneriler normal projedir; `SI-001` kodlarını, görevlerini ve kayıtlarını korur, öncelikleri
+`Medium` (Normal) olur. Öneriye özgü alanların (kaynak, önceliklendirme, çalışma dokümanı, pilot) eski değerleri yalnızca Kayıt
+Geçmişi'nde görünür.
 
 ## Şirketler (Faz 6)
 
@@ -535,7 +513,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `ProjectPriority` | `Low`, `Medium`, `High` |
 | `ProjectStatus` | *(Faz 8)* `UnderReview` (Değerlendirmede), `Planned` (Planlandı), `Postponed` (Ertelendi), `Active` (Devam Ediyor), `Closed` (Tamamlandı), `Rejected` (Reddedildi), `Lost` (Kaybedildi), `Redirected` (Yönlendirildi) |
 | `ProjectStatusCategory` | *(Faz 8, saklanmaz)* `Waiting`, `Planned`, `Started`, `Completed`, `Canceled`; eşleşme [work-items.md](work-items.md) → 3.4 |
-| `ProjectKind` | *(Faz 8)* `Request` (Talep / proje), `Improvement` (Süreç iyileştirme) |
 | `WorkItemStatus` | *(Faz 8, sabit)* `Backlog` (Bekleyen), `Todo` (Yapılacak), `InProgress` (Devam Ediyor), `InReview` (İncelemede), `Done` (Tamamlandı), `Canceled` (İptal Edildi), `Duplicate` (Mükerrer) |
 | `WorkItemStatusCategory` | *(Faz 8, saklanmaz)* `Waiting` (Backlog), `NotStarted` (Todo), `Started` (InProgress, InReview), `Completed` (Done), `Canceled` (Canceled, Duplicate) |
 | `WorkItemPriority` | *(Faz 8)* `None` (Öncelik yok), `Urgent` (Acil), `High` (Yüksek), `Medium` (Orta), `Low` (Düşük) |
@@ -546,8 +523,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `RiskCategory` | `Technical` (Teknik), `Scope` (Kapsam), `Stakeholder` (Paydaş), `Schedule` (Takvim), `Cost` (Maliyet), `Data` (Veri), `SecurityPrivacy` (Güvenlik / Gizlilik), `Supplier` (Tedarikçi) |
 | `RiskStatus` | `Open` (Açık), `Monitoring` (İzleniyor), `Closed` (Kapandı) |
 | `RiskSeverity` | `Low` (Düşük, skor 1–7), `Medium` (Orta, 8–14), `High` (Yüksek, 15–25). Saklanmaz, yalnızca DTO'da ve filtrede |
-| `ImprovementSource` | *(Faz 4 · E5)* `Retrospective` (Proje kapanışı / retrospektif), `DefectOrComplaint` (Hata, sapma, müşteri şikâyeti), `EmployeeSuggestion` (Çalışan önerisi), `ManagementGoal` (Yönetim hedefi) |
-| `ImprovementPriority` | *(Faz 4 · E5, saklanmaz)* `High` (Yüksek), `Medium` (Orta), `Low` (Düşük) |
 | `PilotResult` | *(Faz 4 · E5)* `Met` (Karşılandı), `PartiallyMet` (Kısmen karşılandı), `NotMet` (Karşılanmadı) |
 | `MeetingType` | `General` (Genel Toplantı), `Customer` (Müşteri Toplantısı), `Internal` (İç Toplantı), `Status` (Durum Toplantısı). `RemoveFormSpecificFields` önceki sekiz türü bunlara çevirdi |
 | `RequirementType` | `Business` (İş gereksinimi), `Functional` (Fonksiyonel), `NonFunctional` (Fonksiyonel olmayan) |

@@ -26,7 +26,6 @@ hatalar `ProblemDetails`, listeler `items` + `totalCount`, JSON alanları camelC
 | Belge (görev eki) | `Attachment` | Göreve eklenen PDF, Excel ya da Word dosyası |
 | Proje şablonu | `ProjectTemplate` | Şirketin kurduğu aşama ve görev listesi; yeni proje bundan açılabilir |
 | Projenin durumu | `ProjectStatus` | Sabit 8 durum; kategorisi `ProjectStatusCategory` (saklanmaz) |
-| Projenin türü | `ProjectKind` | `Request` (talep / proje), `Improvement` (süreç iyileştirme önerisi) |
 
 Modülün kod adı `WorkItems` (backend `Isdlc.*/WorkItems/`, frontend `features/work-items/`). Etiket ve proje şablonu da bu
 modüldedir. Dosya depolama `Common` altındadır, çünkü ileride başka kayıtlar da dosya alabilir.
@@ -141,7 +140,7 @@ görev, aşama, etiket ve ekler içindir; ilişki satırları bu kuralın istisn
 | Alan | Değişiklik |
 | --- | --- |
 | `Status` | `ProjectStatus`'a `UnderReview` ve `Planned` eklenir (Bölüm 3.4). Yeni kayıt `UnderReview` |
-| `Kind` | **Yeni** `ProjectKind`: `Request`, `Improvement`. Akışın kullanımından (`ProcessFlow.UsedFor`) çıkarılan tür yerine (karar 16). Ek geliştirme ayrı tür değildir: `Request` + `ParentProjectId` |
+| `Kind` | **Yeni** `ProjectKind`: `Request`, `Improvement` (karar 16). Süreç İyileştirme kaldırılınca kolon da kalktı (`RemoveProcessImprovements`); ek geliştirme `ParentProjectId` ile ayrılır |
 | `ProcessFlowId`, `CurrentStepId`, `StepRecords` | Kalkar (karar 14) |
 | `RequiresOffer`, `RequiresNda` | Kalkar (karar 15d, 15e) |
 
@@ -460,7 +459,7 @@ Alan adları JSON'daki gibidir; tarih ve enum biçimi AGENTS.md Bölüm 7'deki g
 | Kayıt bağlantısı | Sekmeler `open-issues`, `risks`, `requirements`, `meetings` | + `work-items` (`/projects/14?tab=work-items&id=12`) |
 | Yapay zekâ bağlamı | Projenin mevcut adımı | Projenin durumu ve açık görevlerin başlıkları |
 | Soru setleri | İş tipi + talep kaynağı | Yalnızca talep kaynağı (B6) |
-| Süreç İyileştirme | Akışın `Improvement` kullanımı | `Project.Kind = Improvement`; görevleri olur |
+| Süreç İyileştirme | Akışın `Improvement` kullanımı | Kaldırıldı (`RemoveProcessImprovements`); eski öneriler normal proje |
 
 ## 10. Kaldırılanlar (B8)
 

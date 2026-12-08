@@ -8,7 +8,6 @@ using Isdlc.Domain.KnowledgeBase;
 using Isdlc.Domain.Meetings;
 using Isdlc.Domain.Notifications;
 using Isdlc.Domain.OpenIssues;
-using Isdlc.Domain.ProcessImprovements;
 using Isdlc.Domain.Projects;
 using Isdlc.Domain.Requirements;
 using Isdlc.Domain.Risks;
@@ -40,7 +39,6 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<Requirement> Requirements => Set<Requirement>();
     public DbSet<Risk> Risks => Set<Risk>();
     public DbSet<Notification> Notifications => Set<Notification>();
-    public DbSet<ProcessImprovement> ProcessImprovements => Set<ProcessImprovement>();
     public DbSet<CustomField> CustomFields => Set<CustomField>();
     public DbSet<AiUsage> AiUsages => Set<AiUsage>();
     public DbSet<Milestone> Milestones => Set<Milestone>();

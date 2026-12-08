@@ -168,21 +168,6 @@ public class FlowRemovalCrossTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task ImprovementProject_StartsUnderReviewRulesLikeAnyProject_AndTakesWorkItems()
-    {
-        var projectId = await TestProjects.CreateAsync(database, ProjectStatus.UnderReview, kind: ProjectKind.Improvement);
-
-        Assert.True(await TakesRecordsAsync(projectId));
-        var workItemId = await TestWorkItems.CreateAsync(database, projectId);
-        await ChangeAsync(TestProjects.ProjectManager, projectId, ProjectStatus.Closed);
-
-        Assert.False(await TakesRecordsAsync(projectId));
-        Assert.Equal(projectId, (await TestWorkItems.GetAsync(database, workItemId)).ProjectId);
-    }
-
-    // ---- Work items in the general search (9) ----
-
-    [Fact]
     public async Task Search_WorkItemTitle_FindsItWithItsProject()
     {
         var word = NewWord();

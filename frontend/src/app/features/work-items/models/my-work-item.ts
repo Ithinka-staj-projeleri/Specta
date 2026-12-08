@@ -4,7 +4,7 @@ import { WorkItemPriority, WorkItemStatus, WorkItemStatusCategory } from './work
 
 /** A row of "Görevlerim" (GET /api/v1/my-work-items). Contract: docs/work-items.md → 4.2a */
 export interface MyWorkItem {
-    project: { id: number; code: string; name: string; kind: 'Request' | 'Improvement'; status: ProjectStatus };
+    project: { id: number; code: string; name: string; status: ProjectStatus };
     id: number;
     code: string;
     title: string;
@@ -36,10 +36,10 @@ export const WORK_ITEM_CATEGORY_TONES: Record<WorkItemStatusCategory, BadgeTone>
     Canceled: 'neutral',
 };
 
-/** Where the item opens: its project's (or proposal's) Görevler tab with the item's panel. */
+/** Where the item opens: its project's Görevler tab with the item's panel. */
 export function myWorkItemLink(item: MyWorkItem): { path: (string | number)[]; query: Record<string, string | number> } {
     return {
-        path: [item.project.kind === 'Improvement' ? '/process-improvements' : '/projects', item.project.id],
+        path: ['/projects', item.project.id],
         query: { tab: 'work-items', id: item.id },
     };
 }

@@ -4,7 +4,7 @@ import { RISK_STATUS_LABELS, RiskStatus } from '../../risks/models/risk';
 import { PROJECT_STATUS_LABELS, ProjectStatus, takesRecords } from '../../../shared/models/project-status';
 import { WORK_ITEM_STATUS_LABELS, WorkItemStatus } from '../../work-items/models/work-item';
 import {
-  RecordLink, RecordTab, improvementLink, projectLink, projectRecordLink,
+  RecordLink, RecordTab, projectLink, projectRecordLink,
 } from '../../../shared/models/record-link';
 
 /** GET /api/v1/search. Contract: docs/search-api.md */
@@ -18,13 +18,6 @@ export interface SearchGroup<T> {
 }
 
 export interface SearchProject {
-  id: number;
-  code: string;
-  name: string;
-  status: ProjectStatus;
-}
-
-export interface SearchImprovement {
   id: number;
   code: string;
   name: string;
@@ -54,7 +47,6 @@ export interface SearchMeeting {
 
 export interface SearchResult {
   projects: SearchGroup<SearchProject>;
-  improvements: SearchGroup<SearchImprovement>;
   openIssues: SearchGroup<SearchRecord>;
   meetings: SearchGroup<SearchMeeting>;
   risks: SearchGroup<SearchRecord>;
@@ -125,18 +117,6 @@ export function toRowGroups(result: SearchResult): SearchRowGroup[] {
         subtitle: null,
         closedLabel: projectClosedLabel(p.status),
         link: projectLink(p.id),
-      })),
-    },
-    {
-      label: 'Süreç iyileştirme',
-      totalCount: result.improvements.totalCount,
-      rows: result.improvements.items.map(p => ({
-        key: `improvement-${p.id}`,
-        code: p.code,
-        title: p.name,
-        subtitle: null,
-        closedLabel: projectClosedLabel(p.status),
-        link: improvementLink(p.id),
       })),
     },
     {

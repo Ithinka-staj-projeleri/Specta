@@ -94,7 +94,7 @@
             <dt>Atananlar</dt>
             <dd>{{ names(p.assignees) }}</dd>
             <dt>Öncelik</dt>
-            <dd>{{ p.priority ? priorityLabels[p.priority] : 'Belirlenmedi' }}</dd>
+            <dd>{{ priorityLabels[p.priority] }}</dd>
             <dt>Bitiş tarihi</dt>
             <dd>{{ (p.dueDate | dateOnly) || '—' }}</dd>
             <dt>Talebi kaydeden</dt>

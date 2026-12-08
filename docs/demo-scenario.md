@@ -229,7 +229,6 @@ Barkod okuyucu olarak telefon kamerasının yeterli olacağı varsayılıyor.
 
 | Konu | Neden |
 | --- | --- |
-| Süreç iyileştirme (`SI-001`) | Menü → Süreç İyileştirme → "+ Yeni öneri". Zaman varsa gösterilir; öneri de görevlerle yürür |
 | Talebi reddetme ve erteleme | Proje başlığındaki Durum → **Reddet** / **Ertele** (Onay) Talep Ret / Erteleme Formu'nu açar. Gösterilirse demodaki yeni talep değil, ayrı bir taleple yapılır |
 | Şirketi pasife alma | Platform Yöneticisi → Şirketler → Düzenle. Gösterilirse o şirketin açık oturumları en geç bir dakika içinde kapanır; demodaki Örnek Lojistik'le yap, Ithinka'yla değil |
 

@@ -21,7 +21,7 @@ public record ProjectListItemDto(
     WorkItemProgressDto WorkItems,
     RequestType Type,
     IReadOnlyList<UserSummaryDto> Assignees, // Atananlar, by name
-    ProjectPriority? Priority,
+    ProjectPriority Priority,
     DateTime CreatedAt,
     DateOnly? DueDate)
 {
@@ -63,10 +63,9 @@ public record ProjectDto(
     string Description,
     ParentProjectDto? ParentProject, // only for an add-on
     RequestType Type,
-    ProjectKind Kind,
     ProjectStatus Status,
     IReadOnlyList<UserSummaryDto> Assignees, // Atananlar, by name
-    ProjectPriority? Priority,
+    ProjectPriority Priority,
     DateOnly? DueDate,
     UserSummaryDto CreatedBy, // talebi kayda alan
     DateTime CreatedAt,

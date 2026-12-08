@@ -46,7 +46,6 @@ public class SearchService(IApplicationDbContext dbContext) : ISearchService
 
         return new SearchResultDto(
             await ProjectsAsync(search, cancellationToken),
-            await ImprovementsAsync(search, cancellationToken),
             await OpenIssuesAsync(search, cancellationToken),
             await MeetingsAsync(search, cancellationToken),
             await RisksAsync(search, cancellationToken),
@@ -59,7 +58,6 @@ public class SearchService(IApplicationDbContext dbContext) : ISearchService
         // Proje No as in the project list: exact ("14" does not find 114), and it also finds the project's add-ons.
         var query = dbContext.Projects
             .AsNoTracking()
-            .Where(p => p.Kind == ProjectKind.Request)
             .Where(p => p.Code == search
                 || (p.ParentProject != null && p.ParentProject.Code == search)
                 || p.Name.Contains(search));
@@ -72,24 +70,6 @@ public class SearchService(IApplicationDbContext dbContext) : ISearchService
             .ToListAsync(cancellationToken);
 
         return new SearchGroupDto<SearchProjectDto>(items, await query.CountAsync(cancellationToken));
-    }
-
-    private async Task<SearchGroupDto<SearchImprovementDto>> ImprovementsAsync(
-        string search, CancellationToken cancellationToken)
-    {
-        var query = dbContext.Projects
-            .AsNoTracking()
-            .Where(p => p.Kind == ProjectKind.Improvement)
-            .Where(p => p.Code.Contains(search) || p.Name.Contains(search));
-
-        var items = await query
-            .OrderBy(p => OpenFirst.Contains(p.Status) ? 0 : 1)
-            .ThenByDescending(p => p.Id)
-            .Take(GroupSize)
-            .Select(p => new SearchImprovementDto(p.Id, p.Code, p.Name, p.Status))
-            .ToListAsync(cancellationToken);
-
-        return new SearchGroupDto<SearchImprovementDto>(items, await query.CountAsync(cancellationToken));
     }
 
     private async Task<SearchGroupDto<SearchRecordDto>> OpenIssuesAsync(string search, CancellationToken cancellationToken)
