@@ -13,7 +13,7 @@ export const RISK_CATEGORY_LABELS: Record<RiskCategory, string> = {
     Schedule: 'Takvim',
     Cost: 'Maliyet',
     Data: 'Veri',
-    SecurityPrivacy: 'Güvenlik / KVKK',
+    SecurityPrivacy: 'Güvenlik / Gizlilik',
     Supplier: 'Tedarikçi',
 };
 
@@ -58,7 +58,6 @@ export interface RiskListItem {
     severity: RiskSeverity;
     mitigation: string | null;
     owner: UserSummary;
-    isSharedWithRequester: boolean;
     status: RiskStatus;
 }
 
@@ -100,6 +99,5 @@ export interface SaveRisk {
     impact: number;
     mitigation: string | null;
     ownerUserId: number;
-    isSharedWithRequester: boolean;
     status?: RiskStatus;
 }

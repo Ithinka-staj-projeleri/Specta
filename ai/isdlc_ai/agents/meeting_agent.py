@@ -40,7 +40,7 @@ class LlmParticipant(BaseModel):
 
 class MinutesLlmOutput(BaseModel):
     meeting_type: str = Field(
-        description="One of: RequestInterview, AnalysisSession, KickOff, Review, Internal, CustomerVisit, Handover, ProjectEvaluation"
+        description="One of: General, Customer, Internal, Status"
     )
     type_reason: str
     participants: list[LlmParticipant]

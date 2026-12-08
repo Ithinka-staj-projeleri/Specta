@@ -14,7 +14,6 @@ public record MeetingListItemDto(
     string Code,
     MeetingType Type,
     DateOnly Date,
-    DateOnly? ReturnDate,
     string ParticipantNames,
     int DecisionCount,
     int ActionCount,
@@ -27,16 +26,11 @@ public record MeetingDto(
     string Code,
     MeetingType Type,
     DateOnly Date,
-    DateOnly? ReturnDate,
     UserSummaryDto RecordedBy,
     IReadOnlyList<MeetingParticipantDto> Participants,
     string Agenda,
     string? Summary,
-    string? CompletedStages,
-    string? OngoingStages,
     string? NextSteps,
-    string? PlannedActivities,
-    string? CompletedActivities,
     IReadOnlyList<OpenIssueListItemDto> Decisions,
     IReadOnlyList<OpenIssueListItemDto> Actions,
     UserSummaryDto CreatedBy,
@@ -54,10 +48,7 @@ public record MeetingParticipantDto
     public string? Role { get; init; }
 }
 
-/// <summary>
-/// PUT .../meetings/{id} — the minutes only; decisions and actions are managed as open issues.
-/// ReturnDate and the activities are for a customer visit only (MeetingRules).
-/// </summary>
+/// <summary>PUT .../meetings/{id} — the minutes only; decisions and actions are managed as open issues.</summary>
 public record UpdateMeetingDto
 {
     // Nullable so a missing value is an error instead of silently becoming the default.
@@ -66,8 +57,6 @@ public record UpdateMeetingDto
 
     [Required(ErrorMessage = "Toplantı tarihi zorunludur.")]
     public DateOnly? Date { get; init; }
-
-    public DateOnly? ReturnDate { get; init; }
 
     [Required(ErrorMessage = "Tutanağı yazan kişi seçilmelidir.")]
     public int? RecordedByUserId { get; init; }
@@ -84,20 +73,8 @@ public record UpdateMeetingDto
     [MaxLength(Meeting.MaxSummaryLength, ErrorMessage = "Toplantı özeti en fazla 4000 karakter olabilir.")]
     public string? Summary { get; init; }
 
-    [MaxLength(Meeting.MaxStagesLength, ErrorMessage = "Tamamlanan aşamalar en fazla 2000 karakter olabilir.")]
-    public string? CompletedStages { get; init; }
-
-    [MaxLength(Meeting.MaxStagesLength, ErrorMessage = "Devam eden aşamalar en fazla 2000 karakter olabilir.")]
-    public string? OngoingStages { get; init; }
-
     [MaxLength(Meeting.MaxNextStepsLength, ErrorMessage = "Sonraki adımlar en fazla 2000 karakter olabilir.")]
     public string? NextSteps { get; init; }
-
-    [MaxLength(Meeting.MaxActivitiesLength, ErrorMessage = "Planlanan aktiviteler en fazla 4000 karakter olabilir.")]
-    public string? PlannedActivities { get; init; }
-
-    [MaxLength(Meeting.MaxActivitiesLength, ErrorMessage = "Yapılan aktiviteler en fazla 4000 karakter olabilir.")]
-    public string? CompletedActivities { get; init; }
 }
 
 /// <summary>POST .../meetings — the decisions and actions become open issues of the project.</summary>

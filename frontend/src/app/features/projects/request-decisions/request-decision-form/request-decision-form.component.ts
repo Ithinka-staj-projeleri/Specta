@@ -1,7 +1,6 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../../../core/auth/auth.service';
-import { DECISION_REASONS, DecisionReason, RequestDecisionForm } from '../request-decision';
+import { RequestDecisionForm } from '../request-decision';
 
 /** What the form is filled in for: it decides the title, the date field and the button. */
 export type DecisionFormMode = 'reject' | 'postpone';
@@ -20,8 +19,8 @@ function today(): string {
 }
 
 /**
- * The Talep Ret / Erteleme Formu: karar bilgileri, gerekçe and, for a postponement,
- * the re-evaluation date. The request's own fields (no, name, date, owner) are already on the project.
+ * Rejecting or postponing a request: the decision date, the reason and, for a postponement, the re-evaluation date.
+ * Who decided is the signed-in user, recorded by the API.
  * Rules are checked here first, with the API's messages; the API checks them again.
  */
 @Component({
@@ -37,13 +36,7 @@ export class RequestDecisionFormComponent {
     readonly submitted = output<DecisionFormResult>();
     readonly cancelled = output<void>();
 
-    protected readonly reasons = DECISION_REASONS;
-
     protected readonly decisionDate = signal(today());
-    // The person filling in the form decides by default; a board can be written instead.
-    protected readonly decidedBy = signal(inject(AuthService).user()?.fullName ?? '');
-    protected readonly chosen = signal<ReadonlySet<DecisionReason>>(new Set());
-    protected readonly reasonOther = signal('');
     protected readonly explanation = signal('');
     protected readonly reevaluationDate = signal('');
     protected readonly tried = signal(false);
@@ -60,11 +53,8 @@ export class RequestDecisionFormComponent {
 
     /** Turkish messages per field, the same texts the API uses; empty when the form is valid. */
     protected readonly errors = computed(() => {
-        const errors: Partial<Record<'decisionDate' | 'decidedBy' | 'reasons' | 'reasonOther' | 'explanation' | 'reevaluationDate', string>> = {};
+        const errors: Partial<Record<'decisionDate' | 'explanation' | 'reevaluationDate', string>> = {};
         if (!this.decisionDate()) errors.decisionDate = 'Karar tarihi zorunludur.';
-        if (!this.decidedBy().trim()) errors.decidedBy = 'Kararı veren kişi ya da kurul zorunludur.';
-        if (this.chosen().size === 0) errors.reasons = 'En az bir gerekçe kategorisi seçilmelidir.';
-        if (this.chosen().has('Other') && !this.reasonOther().trim()) errors.reasonOther = 'Diğer gerekçe yazılmalıdır.';
         if (!this.explanation().trim()) errors.explanation = 'Gerekçe açıklaması zorunludur.';
         if (this.mode() === 'postpone') {
             if (!this.reevaluationDate()) {
@@ -79,26 +69,15 @@ export class RequestDecisionFormComponent {
     /** Errors appear once the user has tried to send the form. */
     protected readonly shown = computed(() => (this.tried() ? this.errors() : {}));
 
-    protected toggle(reason: DecisionReason, checked: boolean): void {
-        const next = new Set(this.chosen());
-        if (checked) next.add(reason); else next.delete(reason);
-        this.chosen.set(next);
-    }
-
     protected submit(): void {
         this.tried.set(true);
         if (Object.keys(this.errors()).length > 0) {
             return;
         }
 
-        // In the form's order, whatever order they were ticked in.
-        const reasons = DECISION_REASONS.map(r => r.value).filter(value => this.chosen().has(value));
         this.submitted.emit({
             decision: {
                 decisionDate: this.decisionDate(),
-                decidedBy: this.decidedBy().trim(),
-                reasons,
-                reasonOther: this.chosen().has('Other') ? this.reasonOther().trim() : null,
                 explanation: this.explanation().trim(),
             },
             reevaluationDate: this.mode() === 'postpone' ? this.reevaluationDate() : null,

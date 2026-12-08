@@ -124,7 +124,7 @@ OPEN_ISSUES = json.dumps({"summary": "Ekran taslakları konuşuldu.", "items": [
     "type": "Action", "title": "Ekran taslakları", "description": None, "owner_name": "Can Öztürk",
     "due_date": "2026-11-13", "evidence": "Ekran taslaklarını Can Öztürk cuma gününe kadar hazırlayacak."}]},
     ensure_ascii=False)
-MINUTES = json.dumps({"meeting_type": "AnalysisSession", "type_reason": "Ekranlar ayrıntılı konuşulmuş.",
+MINUTES = json.dumps({"meeting_type": "General", "type_reason": "Ekranlar ayrıntılı konuşulmuş.",
                       "participants": [{"name": "Elif Yılmaz", "role": None}, {"name": "Can Öztürk", "role": None}],
                       "agenda": ["Ekran taslakları", "Takvim"], "summary": "Ekran taslakları konuşuldu.",
                       "next_steps": ["Taslaklar müşteriye gönderilecek"]},
@@ -139,7 +139,7 @@ def test_meetingSuggestions_ReturnsOpenIssuesAndMinutesDraft():
     body = response.json()
     assert body["items"][0]["title"] == "Ekran taslakları"
     assert body["minutes"] == {
-        "type": "AnalysisSession",
+        "type": "General",
         "typeReason": "Ekranlar ayrıntılı konuşulmuş.",
         "participants": [{"name": "Elif Yılmaz", "role": None}, {"name": "Can Öztürk", "role": None}],
         "agenda": "- Ekran taslakları\n- Takvim",

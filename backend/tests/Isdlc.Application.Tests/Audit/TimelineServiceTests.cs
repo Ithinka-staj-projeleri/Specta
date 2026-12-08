@@ -120,7 +120,7 @@ public class TimelineServiceTests(DatabaseFixture database)
             new MeetingService(db, new TestUser(userId), new RecordingNotificationService(), TimeProvider.System)
                 .CreateAsync(projectId, new CreateMeetingDto
                 {
-                    Type = MeetingType.AnalysisSession,
+                    Type = MeetingType.General,
                     Date = new DateOnly(2026, 11, 5),
                     RecordedByUserId = userId,
                     Participants = [new MeetingParticipantDto { Name = "Elif Yılmaz" }],
@@ -136,7 +136,7 @@ public class TimelineServiceTests(DatabaseFixture database)
         Assert.Equal(new DateTime(2026, 11, 5, 0, 0, 0, DateTimeKind.Utc), meeting.OccurredAt);
         Assert.Equal("TT-001", meeting.RecordCode);
         Assert.Equal("Ekranlar", meeting.Title);
-        Assert.Equal(MeetingType.AnalysisSession, meeting.MeetingType);
+        Assert.Equal(MeetingType.General, meeting.MeetingType);
         Assert.Equal("Ekranlar konuşuldu.", meeting.Note);
 
         var decision = Assert.Single(items, e => e.Kind == TimelineEventKind.Decision);

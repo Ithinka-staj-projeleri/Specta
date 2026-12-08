@@ -135,7 +135,7 @@ public class AuditServiceTests(DatabaseFixture database)
             new MeetingService(db, new TestUser(userId), new RecordingNotificationService(), TimeProvider.System)
                 .CreateAsync(projectId, new CreateMeetingDto
                 {
-                    Type = MeetingType.AnalysisSession,
+                    Type = MeetingType.General,
                     Date = new DateOnly(2026, 11, 5),
                     RecordedByUserId = userId,
                     Participants = [new MeetingParticipantDto { Name = "Elif Yılmaz" }, new MeetingParticipantDto { Name = "Can Öztürk" }],

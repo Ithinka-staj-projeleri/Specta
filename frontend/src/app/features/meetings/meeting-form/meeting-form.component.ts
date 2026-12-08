@@ -16,7 +16,6 @@ import {
     MeetingParticipant,
     MeetingType,
     UpdateMeeting,
-    VISIT_TYPE,
 } from '../models/meeting';
 
 type OwnerKind = 'user' | 'name';
@@ -29,11 +28,7 @@ const MAX_DECISION_LENGTH = 300;
 const TEXT_LIMITS: Record<string, { limit: number; label: string }> = {
     agenda: { limit: 4000, label: 'Gündem' },
     summary: { limit: 4000, label: 'Toplantı özeti' },
-    completedStages: { limit: 2000, label: 'Tamamlanan aşamalar' },
-    ongoingStages: { limit: 2000, label: 'Devam eden aşamalar' },
     nextSteps: { limit: 2000, label: 'Sonraki adımlar' },
-    plannedActivities: { limit: 4000, label: 'Planlanan aktiviteler' },
-    completedActivities: { limit: 4000, label: 'Yapılan aktiviteler' },
 };
 
 /** Today as a calendar date in the user's time zone ("2026-11-05"). */
@@ -50,7 +45,6 @@ function clean(value: string): string | null {
 /**
  * New minutes (with decisions and actions, which become open issues) or editing the minutes' info.
  * Decisions and actions of saved minutes are managed on the Open Issues screen, so editing shows only the info.
- * A customer visit adds the return date and the planned / completed activities.
  */
 @Component({
     selector: 'app-meeting-form',
@@ -77,19 +71,14 @@ export class MeetingFormComponent implements OnInit {
     protected readonly maxParticipants = MAX_PARTICIPANTS;
 
     protected readonly form = this.fb.nonNullable.group({
-        type: this.fb.nonNullable.control<MeetingType>('AnalysisSession'),
+        type: this.fb.nonNullable.control<MeetingType>('General'),
         date: [today()],
-        returnDate: [''],
         // The person who writes the minutes is usually the one signed in.
         recordedByUserId: this.fb.control<number | null>(inject(AuthService).user()?.id ?? null),
         participants: this.fb.array<FormGroup>([]),
         agenda: [''],
         summary: [''],
-        completedStages: [''],
-        ongoingStages: [''],
         nextSteps: [''],
-        plannedActivities: [''],
-        completedActivities: [''],
         decisions: [''],
         actions: this.fb.array<FormGroup>([]),
     });
@@ -102,9 +91,6 @@ export class MeetingFormComponent implements OnInit {
 
     /** The date in the form, for the AI assistant (due dates like "gelecek çarşamba" are worked out from it). */
     protected readonly meetingDate = toSignal(this.form.controls.date.valueChanges, { initialValue: this.form.controls.date.value });
-
-    private readonly type = toSignal(this.form.controls.type.valueChanges, { initialValue: this.form.controls.type.value });
-    protected readonly isVisit = computed(() => this.type() === VISIT_TYPE);
 
     /** Decision lines the AI assistant added, so asking again replaces them instead of adding them twice. */
     private agentDecisionLines: string[] = [];
@@ -141,15 +127,10 @@ export class MeetingFormComponent implements OnInit {
                 this.form.patchValue({
                     type: meeting.type,
                     date: meeting.date,
-                    returnDate: meeting.returnDate ?? '',
                     recordedByUserId: meeting.recordedBy.id,
                     agenda: meeting.agenda,
                     summary: meeting.summary ?? '',
-                    completedStages: meeting.completedStages ?? '',
-                    ongoingStages: meeting.ongoingStages ?? '',
                     nextSteps: meeting.nextSteps ?? '',
-                    plannedActivities: meeting.plannedActivities ?? '',
-                    completedActivities: meeting.completedActivities ?? '',
                 });
                 this.loading.set(false);
             },
@@ -226,7 +207,7 @@ export class MeetingFormComponent implements OnInit {
     /**
      * Type, participants, agenda, summary and next steps from the AI draft, only where the person has not written
      * anything: no names in the rows, a type left as it was, an empty field, or a value the assistant itself put
-     * there before. Stages are not drafted: the person writes them.
+     * there before.
      */
     private applyMinutesDraft(suggestions: MeetingSuggestions): void {
         const draft = suggestions.minutes;
@@ -293,11 +274,7 @@ export class MeetingFormComponent implements OnInit {
         const value = this.form.getRawValue();
         switch (field) {
             case 'date':
-                return value.date ? null : (this.isVisit() ? 'Gidiş tarihi zorunludur.' : 'Toplantı tarihi zorunludur.');
-            case 'returnDate':
-                if (!this.isVisit()) return null;
-                if (!value.returnDate) return 'Ziyarette dönüş tarihi zorunludur.';
-                return value.date && value.returnDate < value.date ? 'Dönüş tarihi gidiş tarihinden önce olamaz.' : null;
+                return value.date ? null : 'Toplantı tarihi zorunludur.';
             case 'recordedByUserId':
                 return value.recordedByUserId === null ? 'Tutanağı yazan kişi seçilmelidir.' : null;
             case 'participants':
@@ -353,7 +330,7 @@ export class MeetingFormComponent implements OnInit {
     }
 
     private hasErrors(): boolean {
-        const fields = ['date', 'returnDate', 'recordedByUserId', 'participants', ...Object.keys(TEXT_LIMITS)];
+        const fields = ['date', 'recordedByUserId', 'participants', ...Object.keys(TEXT_LIMITS)];
         if (this.meetingId() === null) {
             fields.push('decisions');
         }
@@ -371,21 +348,14 @@ export class MeetingFormComponent implements OnInit {
         }
 
         const value = this.form.getRawValue();
-        const visit = this.isVisit();
         const info: UpdateMeeting = {
             type: value.type,
             date: value.date,
-            // Visit fields are cleared when the type is not a visit, so changing the type does not leave them behind.
-            returnDate: visit ? value.returnDate || null : null,
             recordedByUserId: value.recordedByUserId!,
             participants: this.filledParticipants(),
             agenda: value.agenda.trim(),
             summary: clean(value.summary),
-            completedStages: clean(value.completedStages),
-            ongoingStages: clean(value.ongoingStages),
             nextSteps: clean(value.nextSteps),
-            plannedActivities: visit ? clean(value.plannedActivities) : null,
-            completedActivities: visit ? clean(value.completedActivities) : null,
         };
 
         const id = this.meetingId();

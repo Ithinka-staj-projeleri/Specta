@@ -159,7 +159,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Kişinin çalıştığı projeler (projeye atanan, görev atanan ya da açık konu sorumlusu; listedeki "Tüm kişiler" filtresi ve paneldeki "Benim projelerim") | `ProjectPeople.WorksOn` (`GET /projects?personId=`) |
 | Proje durumu (Faz 8) | `ProjectStatus` (`UnderReview` Değerlendirmede, `Planned` Planlandı, `Postponed` Ertelendi, `Active` Devam Ediyor, `Closed` Tamamlandı, `Rejected` Reddedildi, `Lost` Kaybedildi, `Redirected` Yönlendirildi); kurallar `ProjectStatusRules` (kategori, kayıt alan durumlar, gereken yetki). Talep = `UnderReview` durumundaki proje; Talepler ve Projeler tek listedir |
 | Durum değiştirme / reddetme / erteleme / geri alma | `IProjectStatusService` (`PUT /projects/{id}/status`, `POST …/reject`, `…/postpone`, `…/resume`; bkz. [docs/work-items.md](docs/work-items.md) → 4.7) |
-| Talep Ret / Erteleme Formu (karar, karar tarihi, kararı veren, gerekçe kategorileri, açıklama, yeniden değerlendirme tarihi) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `DecisionReason`; `DecidedBy`, `ReevaluationDate`) |
+| Talep Ret / Erteleme (karar, karar tarihi, gerekçe, yeniden değerlendirme tarihi; kararı veren kaydı oluşturan kullanıcıdır) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `Explanation`, `ReevaluationDate`) |
 | Öncelik | `ProjectPriority` (`Low` Düşük, `Medium` Normal, `High` Yüksek, `Urgent` Acil; talep formunda sorulur) |
 | Kullanıcı | `User` |
 | Uzmanlık alanları / "benimle nasıl çalışılır" notu | `User.Expertise` (virgülle ayrılmış metin), `User.WorkingNote` (Faz 5 · F9) |
@@ -181,17 +181,14 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Risk | `Risk` (`Probability`, `Impact`, `Score`; skor saklanmaz, hesaplanır) |
 | Risk kategorisi / durumu / seviyesi | `RiskCategory`, `RiskStatus` (`Open`, `Monitoring`, `Closed`), `RiskSeverity` (`Low`, `Medium`, `High`) |
 | Önleyici aksiyon | `Risk.Mitigation` |
-| Talep Sahibi ile paylaşılır | `Risk.IsSharedWithRequester` |
 | Açık konu | `OpenIssue` |
 | Açık konu türü / durumu | `OpenIssueType` (`Question`, `Action`, `Decision`, `ChangeRequest`, `Dependency`, `Assumption`), `OpenIssueStatus` (`Open`, `InProgress`, `Closed`) |
 | Sorumlu (açık konu) | `OwnerUserId` (ekip üyesi) ya da `OwnerName` (sistem dışı kişi) |
 | Termin | `DueDate` |
 | Toplantı tutanağı | `Meeting` |
-| Toplantı türü | `MeetingType` |
+| Toplantı türü | `MeetingType` (`General` Genel, `Customer` Müşteri, `Internal` İç, `Status` Durum) |
 | Katılımcılar / gündem | `Participants`, `Agenda` (Faz 4 · E4: katılımcılar ad + rol satırları, `MeetingParticipant`) |
-| Ziyaret tutanağı | Türü `MeetingType.CustomerVisit` olan `Meeting` (`ReturnDate`, `PlannedActivities`, `CompletedActivities`) |
 | Tutanağı yazan / toplantı özeti / sonraki adımlar | `Meeting.RecordedById`, `Summary`, `NextSteps` |
-| Tamamlanan / devam eden aşamalar (tutanakta) | `Meeting.CompletedStages`, `OngoingStages` |
 | Tutanaktan aktarılan kayıt | `OpenIssue.SourceMeetingId` |
 | Bildirim | `Notification` (alıcı başına bir satır; `ReadAt` okunma zamanı). Modüller yalnızca `INotificationService` ile gönderir |
 | Denetim kaydı | `AuditLog` |

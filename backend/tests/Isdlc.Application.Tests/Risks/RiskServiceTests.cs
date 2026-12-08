@@ -53,7 +53,6 @@ public class RiskServiceTests(DatabaseFixture database)
         Impact = impact,
         Mitigation = "Servis sahibiyle teknik çalıştay",
         OwnerUserId = ownerUserId,
-        IsSharedWithRequester = true,
     };
 
     private static UpdateRiskDto Edit(
@@ -70,7 +69,6 @@ public class RiskServiceTests(DatabaseFixture database)
         Impact = impact ?? risk.Impact,
         Mitigation = risk.Mitigation,
         OwnerUserId = ownerUserId ?? risk.Owner.Id,
-        IsSharedWithRequester = risk.IsSharedWithRequester,
         Status = status ?? risk.Status,
     };
 
@@ -132,7 +130,6 @@ public class RiskServiceTests(DatabaseFixture database)
         Assert.Equal(analystId, risk.Owner.Id);
         Assert.Equal("Elif Yılmaz", risk.Owner.FullName);
         Assert.Equal(analystId, risk.CreatedBy.Id);
-        Assert.True(risk.IsSharedWithRequester);
         Assert.Null(risk.UpdatedAt);
     }
 

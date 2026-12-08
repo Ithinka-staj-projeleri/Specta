@@ -128,10 +128,7 @@ yetkisiyle); form sonradan değişmez. Kurallar: [work-items.md](work-items.md) 
 | `ProjectId` | int (FK → Project) | |
 | `Decision` | `RequestDecisionKind` | `Reject` (Ret), `Postpone` (Erteleme) |
 | `DecisionDate` | DateOnly | Karar tarihi |
-| `DecidedBy` | string | Kararı veren kişi ya da kurul (serbest metin), en fazla 200 |
-| `Reasons` | `DecisionReason` listesi | Bir veya daha fazla gerekçe kategorisi; JSON listesi olarak saklanır (`["BudgetConstraint"]`), en fazla 500 |
-| `ReasonOther` | string? | "Diğer" seçildiyse açıklaması, en fazla 200 |
-| `Explanation` | string | Gerekçe açıklaması, en fazla 2000 |
+| `Explanation` | string | Gerekçe, en fazla 2000. Kararı veren kaydı oluşturan kullanıcıdır (`CreatedById`) |
 | `ReevaluationDate` | DateOnly? | Yeniden değerlendirme tarihi; yalnızca ertelemede |
 | + `AuditableEntity` alanları | | |
 
@@ -206,15 +203,10 @@ Talep Sahibi ile ortak kullanılan soru, aksiyon, karar, değişiklik talebi, ba
 | `Type` | `MeetingType` | |
 | `Date` | DateOnly | Toplantı tarihi |
 | `Participants` | string | Faz 4 · E4 öncesi serbest metin (en fazla 1000 karakter). *Faz 4 · E4: `MeetingParticipant` listesi, JSON olarak (aşağıda)* |
-| `Agenda` | string | En fazla 4000 karakter. Ziyarette "Ana gündem" |
+| `Agenda` | string | En fazla 4000 karakter |
 | `RecordedById` | int (FK → User) | *Faz 4 · E4.* Tutanağı yazan; mevcut kayıtlarda oluşturan kişi |
 | `Summary` | string? | *Faz 4 · E4.* Toplantı özeti / notlar; en fazla 4000 karakter |
-| `CompletedStages` | string? | *Faz 4 · E4.* Tamamlanan aşamalar; en fazla 2000 karakter. Formda süreçten önerilir, toplantı anındaki hâliyle saklanır |
-| `OngoingStages` | string? | *Faz 4 · E4.* Devam eden aşamalar; en fazla 2000 karakter |
 | `NextSteps` | string? | *Faz 4 · E4.* Sonraki adımlar; en fazla 2000 karakter |
-| `ReturnDate` | DateOnly? | *Faz 4 · E4.* Yalnızca `CustomerVisit`: dönüş tarihi, `Date` (gidiş) ile aynı ya da sonra; ziyarette zorunlu |
-| `PlannedActivities` | string? | *Faz 4 · E4.* Yalnızca `CustomerVisit`; en fazla 4000 karakter |
-| `CompletedActivities` | string? | *Faz 4 · E4.* Yalnızca `CustomerVisit`; en fazla 4000 karakter |
 | + `AuditableEntity` alanları | | |
 
 ### `MeetingParticipant` — tutanağın katılımcısı (Faz 4 · E4, taslak)
@@ -229,8 +221,8 @@ Böylece tutanak güncellenirken satır silinmez ve değişiklik tutanağın den
 
 - Tutanak başına 1–30 katılımcı; sırası korunur.
 - Migration, eski `Participants` metnini virgülden bölüp sırasıyla listeye çevirir (rol boş).
-- Ziyaret tutanağı ayrı bir entity değildir; `Type = CustomerVisit` olan `Meeting`'dir. Sözleşme:
-  [open-issues-meetings-api.md](open-issues-meetings-api.md) → "Faz 4 · E4".
+- Ziyaret ve ISDLC aşama alanları (`ReturnDate`, `PlannedActivities`, `CompletedActivities`, `CompletedStages`,
+  `OngoingStages`) Ithinka'nın formlarından geliyordu; migration `RemoveFormSpecificFields` ile kalktı.
 
 - Toplantının **kararları ve aksiyonları tutanakta ayrıca metin olarak tutulmaz**; tutanak kaydedilirken
   `OpenIssue` olarak oluşturulur ve `SourceMeetingId` ile tutanağa bağlanır:
@@ -277,7 +269,6 @@ API sözleşmesi: [risks-api.md](risks-api.md).
 | `Impact` | int | Etki, 1–5 |
 | `Mitigation` | string? | Önleyici aksiyon; en fazla 2000 karakter |
 | `OwnerUserId` | int (FK → User) | Sorumlu ekip üyesi; aktif bir kullanıcı olmalı |
-| `IsSharedWithRequester` | bool | Talep Sahibi ile paylaşılır mı (listede "Paylaşılır / Dahili") |
 | `Status` | `RiskStatus` | |
 | + `AuditableEntity` alanları | | |
 
@@ -549,17 +540,16 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `WorkItemStatusCategory` | *(Faz 8, saklanmaz)* `Waiting` (Backlog), `NotStarted` (Todo), `Started` (InProgress, InReview), `Completed` (Done), `Canceled` (Canceled, Duplicate) |
 | `WorkItemPriority` | *(Faz 8)* `None` (Öncelik yok), `Urgent` (Acil), `High` (Yüksek), `Medium` (Orta), `Low` (Düşük) |
 | `RequestDecisionKind` | `Reject` (Ret), `Postpone` (Erteleme) |
-| `DecisionReason` | `StrategicMisfit` (Stratejik uyumsuzluk), `InsufficientValue` (Yetersiz iş değeri / fayda), `BudgetConstraint` (Bütçe kısıtı), `CapacityShortage` (Kaynak / kapasite yetersizliği), `TechnicalInfeasibility` (Teknik uygulanabilirlik), `LegalNonCompliance` (Yasal / mevzuat uyumu), `UnacceptableRisk` (Kabul edilemez risk), `Prioritization` (Önceliklendirme), `InsufficientInformation` (Yetersiz / belirsiz talep bilgisi), `Other` (Diğer) |
 | `AuditAction` | `Created` (Oluşturuldu), `Updated` (Güncellendi), `Deleted` (Silindi) |
 | `OpenIssueType` | `Question` (Soru), `Action` (Aksiyon), `Decision` (Karar), `ChangeRequest` (Değişiklik Talebi), `Dependency` (Bağımlılık), `Assumption` (Varsayım) |
 | `OpenIssueStatus` | `Open` (Açık), `InProgress` (Devam ediyor), `Closed` (Kapandı) |
-| `RiskCategory` | `Technical` (Teknik), `Scope` (Kapsam), `Stakeholder` (Paydaş), `Schedule` (Takvim), `Cost` (Maliyet), `Data` (Veri), `SecurityPrivacy` (Güvenlik / KVKK), `Supplier` (Tedarikçi) |
+| `RiskCategory` | `Technical` (Teknik), `Scope` (Kapsam), `Stakeholder` (Paydaş), `Schedule` (Takvim), `Cost` (Maliyet), `Data` (Veri), `SecurityPrivacy` (Güvenlik / Gizlilik), `Supplier` (Tedarikçi) |
 | `RiskStatus` | `Open` (Açık), `Monitoring` (İzleniyor), `Closed` (Kapandı) |
 | `RiskSeverity` | `Low` (Düşük, skor 1–7), `Medium` (Orta, 8–14), `High` (Yüksek, 15–25). Saklanmaz, yalnızca DTO'da ve filtrede |
 | `ImprovementSource` | *(Faz 4 · E5)* `Retrospective` (Proje kapanışı / retrospektif), `DefectOrComplaint` (Hata, sapma, müşteri şikâyeti), `EmployeeSuggestion` (Çalışan önerisi), `ManagementGoal` (Yönetim hedefi) |
 | `ImprovementPriority` | *(Faz 4 · E5, saklanmaz)* `High` (Yüksek), `Medium` (Orta), `Low` (Düşük) |
 | `PilotResult` | *(Faz 4 · E5)* `Met` (Karşılandı), `PartiallyMet` (Kısmen karşılandı), `NotMet` (Karşılanmadı) |
-| `MeetingType` | `RequestInterview` (Talep Görüşmesi), `AnalysisSession` (Analiz Oturumu), `KickOff` (Proje Başlangıç / Kick-off), `Review` (Gözden Geçirme), `Internal` (Departman İçi), `CustomerVisit` (Müşteri Ziyareti), `Handover` (Devir Görüşmesi), `ProjectEvaluation` (Proje Değerlendirme) |
+| `MeetingType` | `General` (Genel Toplantı), `Customer` (Müşteri Toplantısı), `Internal` (İç Toplantı), `Status` (Durum Toplantısı). `RemoveFormSpecificFields` önceki sekiz türü bunlara çevirdi |
 | `RequirementType` | `Business` (İş gereksinimi), `Functional` (Fonksiyonel), `NonFunctional` (Fonksiyonel olmayan) |
 | `RequirementPriority` | `MustHave` (Olmazsa olmaz), `ShouldHave` (Olmalı), `CouldHave` (Olabilir), `WontHave` (Bu sürümde yok) |
 | `RequirementStatus` | `Draft` (Taslak), `InReview` (İncelemede), `Approved` (Onaylandı), `Cancelled` (İptal edildi) |

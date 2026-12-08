@@ -277,7 +277,7 @@ public class AgentServiceTests(DatabaseFixture database)
                 0,
                 "gemini-test",
                 new MeetingAgentMinutes(
-                    "AnalysisSession", null,
+                    "General", null,
                     [new MeetingAgentParticipant("Can Öztürk", null), new MeetingAgentParticipant("Hakan Yıldız", "Depo Sorumlusu")],
                     "- Ekranlar", null, null, [])),
         };
@@ -317,7 +317,7 @@ public class AgentServiceTests(DatabaseFixture database)
                 0,
                 "gemini-test",
                 new MeetingAgentMinutes(
-                    "AnalysisSession", null,
+                    "General", null,
                     [new MeetingAgentParticipant("Hakan Yıldız", null), new MeetingAgentParticipant("Hakan Kara", null),
                         new MeetingAgentParticipant("  ", null)],
                     "- Depo", null, null, [])),
@@ -342,7 +342,7 @@ public class AgentServiceTests(DatabaseFixture database)
         [new("Elif Yılmaz", "İş Analisti"), new("Can Öztürk", null)];
 
     private static MeetingAgentMinutes Minutes(
-        string type = "AnalysisSession",
+        string type = "General",
         IReadOnlyList<MeetingAgentParticipant>? participants = null,
         string agenda = "- Ekranlar",
         string? summary = " Ekran taslakları konuşuldu. ",
@@ -359,7 +359,7 @@ public class AgentServiceTests(DatabaseFixture database)
             [new("  Elif Yılmaz ", " İş Analisti "), new("Can Öztürk", "  "), new("   ", "Boş ad")])), projectId);
 
         var minutes = Assert.IsType<MinutesDraftDto>(result.Minutes);
-        Assert.Equal(MeetingType.AnalysisSession, minutes.Type);
+        Assert.Equal(MeetingType.General, minutes.Type);
         Assert.Equal("Ekranlar konuşulmuş.", minutes.TypeReason);
         Assert.Equal([("Elif Yılmaz", "İş Analisti"), ("Can Öztürk", null)], minutes.Participants.Select(p => (p.Name, p.Role)));
         Assert.Equal("- Ekranlar", minutes.Agenda);

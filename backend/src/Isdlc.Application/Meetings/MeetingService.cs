@@ -41,7 +41,6 @@ public class MeetingService(
                 m.Code,
                 m.Type,
                 m.Date,
-                m.ReturnDate,
                 m.Participants,
                 DecisionCount = dbContext.OpenIssues.Count(x => x.SourceMeetingId == m.Id && x.Type == OpenIssueType.Decision),
                 ActionCount = dbContext.OpenIssues.Count(x => x.SourceMeetingId == m.Id && x.Type != OpenIssueType.Decision),
@@ -53,7 +52,7 @@ public class MeetingService(
         // Participants are stored as JSON, so their names are joined here rather than in SQL.
         var items = rows
             .Select(m => new MeetingListItemDto(
-                m.Id, m.Code, m.Type, m.Date, m.ReturnDate, MeetingRules.NamesOf(m.Participants),
+                m.Id, m.Code, m.Type, m.Date, MeetingRules.NamesOf(m.Participants),
                 m.DecisionCount, m.ActionCount, m.OpenActionCount))
             .ToList();
 
@@ -74,16 +73,11 @@ public class MeetingService(
                 m.Code,
                 m.Type,
                 m.Date,
-                m.ReturnDate,
                 RecordedBy = new UserSummaryDto(m.RecordedBy.Id, m.RecordedBy.FullName),
                 m.Participants,
                 m.Agenda,
                 m.Summary,
-                m.CompletedStages,
-                m.OngoingStages,
                 m.NextSteps,
-                m.PlannedActivities,
-                m.CompletedActivities,
                 CreatedBy = dbContext.Users
                     .Where(u => u.Id == m.CreatedById)
                     .Select(u => new UserSummaryDto(u.Id, u.FullName))
@@ -109,16 +103,11 @@ public class MeetingService(
             meeting.Code,
             meeting.Type,
             meeting.Date,
-            meeting.ReturnDate,
             meeting.RecordedBy,
             meeting.Participants.Select(p => new MeetingParticipantDto { Name = p.Name, Role = p.Role }).ToList(),
             meeting.Agenda,
             meeting.Summary,
-            meeting.CompletedStages,
-            meeting.OngoingStages,
             meeting.NextSteps,
-            meeting.PlannedActivities,
-            meeting.CompletedActivities,
             records.Where(x => x.Type == OpenIssueType.Decision).ToList(),
             records.Where(x => x.Type != OpenIssueType.Decision).ToList(),
             meeting.CreatedBy,
@@ -233,13 +222,10 @@ public class MeetingService(
     private int RequireSignedIn() =>
         currentUser.UserId ?? throw new ForbiddenException("İşlem yapmak için giriş yapılmalıdır.");
 
-    /// <summary>400 for what the attributes cannot check: the visit fields and who wrote the minutes.</summary>
+    /// <summary>400 for what the attributes cannot check: who wrote the minutes.</summary>
     private async Task CheckContentAsync(UpdateMeetingDto request, CancellationToken cancellationToken)
     {
-        // [Required] on the DTO guarantees these values.
-        MeetingRules.CheckVisitFields(
-            request.Type!.Value, request.Date!.Value, request.ReturnDate, request.PlannedActivities, request.CompletedActivities);
-
+        // [Required] on the DTO guarantees this value.
         var recordedById = request.RecordedByUserId!.Value;
         if (!await dbContext.Users.AnyAsync(u => u.Id == recordedById && u.IsActive, cancellationToken))
         {
@@ -256,14 +242,7 @@ public class MeetingService(
         meeting.Participants = MeetingRules.ToParticipants(request.Participants!);
         meeting.Agenda = request.Agenda!.Trim();
         meeting.Summary = OpenIssueRules.Clean(request.Summary);
-        meeting.CompletedStages = OpenIssueRules.Clean(request.CompletedStages);
-        meeting.OngoingStages = OpenIssueRules.Clean(request.OngoingStages);
         meeting.NextSteps = OpenIssueRules.Clean(request.NextSteps);
-
-        var isVisit = MeetingRules.IsVisit(meeting.Type);
-        meeting.ReturnDate = isVisit ? request.ReturnDate : null;
-        meeting.PlannedActivities = isVisit ? OpenIssueRules.Clean(request.PlannedActivities) : null;
-        meeting.CompletedActivities = isVisit ? OpenIssueRules.Clean(request.CompletedActivities) : null;
     }
 
     /// <summary>Skips blank lines and checks the length of the others (400 names the line).</summary>

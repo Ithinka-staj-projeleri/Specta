@@ -44,7 +44,7 @@ public class OpenIssueMeetingIsolationTests(DatabaseFixture database)
 
     private static CreateMeetingDto NewMeeting(int recordedByUserId, int? actionOwnerUserId = null) => new()
     {
-        Type = MeetingType.AnalysisSession,
+        Type = MeetingType.General,
         Date = new DateOnly(2026, 11, 20),
         RecordedByUserId = recordedByUserId,
         Participants = [new MeetingParticipantDto { Name = "Katılımcı" }],

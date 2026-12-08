@@ -38,14 +38,10 @@ class OpenIssueSuggestion(BaseModel):
 
 
 class MeetingType(StrEnum):
-    REQUEST_INTERVIEW = "RequestInterview"
-    ANALYSIS_SESSION = "AnalysisSession"
-    KICK_OFF = "KickOff"
-    REVIEW = "Review"
+    GENERAL = "General"
+    CUSTOMER = "Customer"
     INTERNAL = "Internal"
-    CUSTOMER_VISIT = "CustomerVisit"
-    HANDOVER = "Handover"
-    PROJECT_EVALUATION = "ProjectEvaluation"
+    STATUS = "Status"
 
 
 class MeetingParticipant(BaseModel):

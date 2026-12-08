@@ -326,14 +326,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("CompletedActivities")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
-
-                    b.Property<string>("CompletedStages")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -347,27 +339,16 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<string>("OngoingStages")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
                     b.Property<string>("Participants")
                         .IsRequired()
                         .HasMaxLength(10000)
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PlannedActivities")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
 
                     b.Property<int>("RecordedById")
                         .HasColumnType("int");
-
-                    b.Property<DateOnly?>("ReturnDate")
-                        .HasColumnType("date");
 
                     b.Property<string>("Summary")
                         .HasMaxLength(4000)
@@ -865,11 +846,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.Property<int>("CreatedById")
                         .HasColumnType("int");
 
-                    b.Property<string>("DecidedBy")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<string>("Decision")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -885,15 +861,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
-
-                    b.Property<string>("ReasonOther")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.PrimitiveCollection<string>("Reasons")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateOnly?>("ReevaluationDate")
                         .HasColumnType("date");
@@ -1023,9 +990,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Impact")
                         .HasColumnType("int");
-
-                    b.Property<bool>("IsSharedWithRequester")
-                        .HasColumnType("bit");
 
                     b.Property<string>("Mitigation")
                         .HasMaxLength(2000)

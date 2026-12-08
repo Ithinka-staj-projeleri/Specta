@@ -9,14 +9,7 @@ public class RequestDecisionConfiguration : IEntityTypeConfiguration<RequestDeci
 {
     public void Configure(EntityTypeBuilder<RequestDecision> builder)
     {
-        builder.Property(x => x.DecidedBy).HasMaxLength(200);
-        builder.Property(x => x.ReasonOther).HasMaxLength(200);
         builder.Property(x => x.Explanation).HasMaxLength(2000);
-
-        // The chosen reasons as a JSON list of names: ["BudgetConstraint","Prioritization"].
-        builder.PrimitiveCollection(x => x.Reasons)
-            .HasMaxLength(500)
-            .ElementType(element => element.HasConversion<string>());
 
         // Decisions are read per project, newest first.
         builder.HasIndex(x => new { x.ProjectId, x.DecisionDate });

@@ -29,11 +29,7 @@ public class MeetingConfiguration : IEntityTypeConfiguration<Meeting>
         builder.Property(x => x.Code).HasMaxLength(20);
         builder.Property(x => x.Agenda).HasMaxLength(Meeting.MaxAgendaLength);
         builder.Property(x => x.Summary).HasMaxLength(Meeting.MaxSummaryLength);
-        builder.Property(x => x.CompletedStages).HasMaxLength(Meeting.MaxStagesLength);
-        builder.Property(x => x.OngoingStages).HasMaxLength(Meeting.MaxStagesLength);
         builder.Property(x => x.NextSteps).HasMaxLength(Meeting.MaxNextStepsLength);
-        builder.Property(x => x.PlannedActivities).HasMaxLength(Meeting.MaxActivitiesLength);
-        builder.Property(x => x.CompletedActivities).HasMaxLength(Meeting.MaxActivitiesLength);
 
         // A value, not rows: compared by content so a list saved again unchanged is not logged as a change.
         builder.Property(x => x.Participants)
