@@ -118,18 +118,11 @@ public record RequestAgentRequest(string EmailText, DateOnly Today, string? Mode
 
 /// <summary>
 /// The request form as the agent fills it; a field is null when the e-mail does not say it.
-/// RequestType is a RequestType name or null.
 /// </summary>
 public record RequestAgentDraft(
     string? Name,
     string? Description,
-    string? CustomerName,
-    string? RequesterName,
-    string? RequesterContact,
-    string? RequestType,
-    DateOnly? RequestDate,
     DateOnly? DueDate,
-    string? Notes,
     IReadOnlyList<string> Warnings,
     string ModelName,
     AgentUsage? Usage = null);

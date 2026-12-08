@@ -141,7 +141,7 @@ görev, aşama, etiket ve ekler içindir; ilişki satırları bu kuralın istisn
 | Alan | Değişiklik |
 | --- | --- |
 | `Status` | `ProjectStatus`'a `UnderReview` ve `Planned` eklenir (Bölüm 3.4). Yeni kayıt `UnderReview` |
-| `Kind` | **Yeni** `ProjectKind`: `Request`, `Improvement`. Akışın kullanımından (`ProcessFlow.UsedFor`) çıkarılan tür yerine (karar 16). Ek geliştirme ayrı tür değildir: `Request` + `RequestType.AdditionalModule` + `ParentProjectId` |
+| `Kind` | **Yeni** `ProjectKind`: `Request`, `Improvement`. Akışın kullanımından (`ProcessFlow.UsedFor`) çıkarılan tür yerine (karar 16). Ek geliştirme ayrı tür değildir: `Request` + `ParentProjectId` |
 | `ProcessFlowId`, `CurrentStepId`, `StepRecords` | Kalkar (karar 14) |
 | `RequiresOffer`, `RequiresNda` | Kalkar (karar 15d, 15e) |
 

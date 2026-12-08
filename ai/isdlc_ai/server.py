@@ -178,14 +178,8 @@ class RequestDraftRequest(CamelModel):
 class RequestDraftResponse(CamelModel):
     # Every field is null when the e-mail does not say it.
     name: str | None
-    description: str | None
-    customer_name: str | None
-    requester_name: str | None
-    requester_contact: str | None
-    request_type: str | None  # RequestType value
-    request_date: date | None
+    description: str | None  # ends with "Talep eden: …" when the e-mail says who sent it
     due_date: date | None
-    notes: str | None
     warnings: list[str]
     run: RunDto
     usage: UsageDto | None = None
@@ -428,13 +422,7 @@ def create_app(
         return RequestDraftResponse(
             name=draft.name,
             description=draft.description,
-            customer_name=draft.customer_name,
-            requester_name=draft.requester_name,
-            requester_contact=draft.requester_contact,
-            request_type=draft.request_type,
-            request_date=draft.request_date,
             due_date=draft.due_date,
-            notes=draft.notes,
             warnings=draft.warnings,
             run=_run_dto(result.run),
             usage=_usage([result.run]),

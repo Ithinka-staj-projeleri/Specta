@@ -96,7 +96,7 @@ public class RequestAnalysisServiceTests(DatabaseFixture database)
     // ---- Transfer ----
 
     [Fact]
-    public async Task Transfer_OpensAQuestionOwnedByTheRequesterWithTheAnswer()
+    public async Task Transfer_OpensAQuestionOwnedByTheProjectOwnerWithTheAnswer()
     {
         var projectId = await TestProjects.CreateAsync(database);
         var question = await AnswerAsync(projectId, 0, "open-issue", note: "Rapor örnekleri istendi.", text: "Örnekler gelecek hafta.");
@@ -110,8 +110,8 @@ public class RequestAnalysisServiceTests(DatabaseFixture database)
         var issue = await IssueAsync(item.OpenIssue.Id);
         Assert.Equal(OpenIssueType.Question, issue.Type);
         Assert.Equal(question.Text, issue.Title);
-        Assert.Equal("Test", issue.OwnerName); // the project's talebi ileten kişi
-        Assert.Null(issue.OwnerUserId);
+        Assert.Equal(await TestProjects.UserIdAsync(database, TestProjects.Analyst), issue.OwnerUserId); // the project's owner
+        Assert.Null(issue.OwnerName);
         Assert.Contains("Açık konu / eksik bilgi: Rapor örnekleri istendi.", issue.Description);
         Assert.Contains("Paydaş yanıtı: Örnekler gelecek hafta.", issue.Description);
         Assert.NotNull(issue.SourceQuestionAnswerId);

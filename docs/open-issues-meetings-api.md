@@ -189,7 +189,7 @@ kararlar ve aksiyonların açık konulara aktarılması aynen kalır. Ziyarete �
 - `date` ziyarette **gidiş tarihi** olarak gösterilir; `agenda` ziyarette "Ana gündem"dir.
 - Ziyaret alanları başka türde gönderilirse `400`: "Dönüş tarihi ve aktiviteler yalnızca müşteri ziyaretinde girilir."
   Tür ziyaretten başka bir türe çevrilirken bu alanlar boş gönderilir.
-- Formdaki "Firma" projenin müşterisidir (`Project.CustomerName`); ayrıca tutulmaz. Ziyaret formundaki "Açık konular"
+- Formdaki "Firma" ayrıca tutulmaz (projede de talep sahibi alanı yok; şirket isterse Talep Alanları'ndan ekler). Ziyaret formundaki "Açık konular"
   tutanağın aksiyonlarıdır (Açık Konular'a aktarılır), "Notlar" `summary`'dir.
 - Listede `participants` yerine `participantNames` döner ("Elif Yılmaz, Can Öztürk, Hakan Yıldız"); ziyarette `returnDate` de döner.
 

@@ -81,13 +81,8 @@ public class ProjectServiceTests(DatabaseFixture database)
             Description = "Test için oluşturuldu.",
             Kind = kind,
             Source = source,
-            RequestChannel = RequestChannel.Email,
-            RequestType = RequestType.NewProject,
-            CustomerName = "Test",
-            RequesterName = "Test",
             OwnerId = analystId,
             Status = status,
-            RequestDate = new DateOnly(2026, 11, 1),
         };
         db.Projects.Add(project);
         await db.SaveChangesAsync();
@@ -119,69 +114,10 @@ public class ProjectServiceTests(DatabaseFixture database)
     {
         var analyst = await NewUserAsync(Permission.Analysis);
 
-        var project = await CreateAsync(analyst, Request(analyst) with
-        {
-            Name = "  Bayi Portalı  ",
-            Description = "  Açıklama  ",
-            CustomerName = "  Ege Gıda  ",
-            RequesterName = "  Satış Direktörü  ",
-            RequesterContact = "  0232 000 00 00  ",
-            Notes = "  Not  ",
-        });
+        var project = await CreateAsync(analyst, Request(analyst) with { Name = "  Bayi Portalı  ", Description = "  Açıklama  " });
 
         Assert.Equal("Bayi Portalı", project.Name);
         Assert.Equal("Açıklama", project.Description);
-        Assert.Equal("Ege Gıda", project.CustomerName);
-        Assert.Equal("Satış Direktörü", project.RequesterName);
-        Assert.Equal("0232 000 00 00", project.RequesterContact);
-        Assert.Equal("Not", project.Notes);
-    }
-
-    [Fact]
-    public async Task Create_OptionalTextOnlySpaces_IsSavedAsEmpty()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-
-        var project = await CreateAsync(analyst, Request(analyst) with { RequesterContact = "   ", Notes = " " });
-
-        Assert.Null(project.RequesterContact);
-        Assert.Null(project.Notes);
-    }
-
-    [Fact]
-    public async Task Create_OtherChannel_KeepsItsTextTrimmed()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-
-        var project = await CreateAsync(analyst, Request(analyst) with
-        {
-            RequestChannel = RequestChannel.Other,
-            RequestChannelOther = "  Fuar standı  ",
-        });
-
-        Assert.Equal(RequestChannel.Other, project.RequestChannel);
-        Assert.Equal("Fuar standı", project.RequestChannelOther);
-    }
-
-    [Fact]
-    public async Task Update_ChannelNoLongerOther_DropsTheOtherText()
-    {
-        // The text belongs to "Diğer" only; it is not kept behind another channel.
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var created = await CreateAsync(analyst, Request(analyst) with
-        {
-            RequestChannel = RequestChannel.Other,
-            RequestChannelOther = "Fuar standı",
-        });
-
-        var updated = (await AsAsync(analyst, s => s.UpdateAsync(created.Id, UpdateOf(Request(analyst)) with
-        {
-            RequestChannel = RequestChannel.Meeting,
-            RequestChannelOther = "Fuar standı",
-        }, CancellationToken.None))).Result;
-
-        Assert.Equal(RequestChannel.Meeting, updated.RequestChannel);
-        Assert.Null(updated.RequestChannelOther);
     }
 
     [Fact]
@@ -192,17 +128,12 @@ public class ProjectServiceTests(DatabaseFixture database)
         var project = await CreateAsync(analyst, Request(analyst) with
         {
             Source = RequestSource.Affiliated,
-            RequestChannel = RequestChannel.Phone,
-            RequesterContact = "bilgi@ornek.com",
-            Notes = "Toplantıda iletildi.",
-            RequestDate = new DateOnly(2026, 11, 3),
+            DueDate = new DateOnly(2027, 1, 15),
         });
 
         Assert.Equal(RequestSource.Affiliated, project.Source);
-        Assert.Equal(RequestChannel.Phone, project.RequestChannel);
-        Assert.Equal("bilgi@ornek.com", project.RequesterContact);
-        Assert.Equal("Toplantıda iletildi.", project.Notes);
-        Assert.Equal(new DateOnly(2026, 11, 3), project.RequestDate);
+        Assert.Equal(new DateOnly(2027, 1, 15), project.DueDate);
+        Assert.Null(project.ParentProject);
     }
 
     [Fact]
@@ -409,7 +340,7 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     private static CreateProjectDto AddOnRequest(int analystId, int parentId) =>
-        Request(analystId, "Butona yeni alan") with { RequestType = RequestType.AdditionalModule, ParentProjectId = parentId };
+        Request(analystId, "Butona yeni alan") with { ParentProjectId = parentId };
 
     [Fact]
     public async Task Create_AddOn_IsARequestUnderItsProjectsNumber()
@@ -421,7 +352,6 @@ public class ProjectServiceTests(DatabaseFixture database)
 
         Assert.Equal($"{parent.Code} / EG-01", addOn.Code);
         Assert.Equal(new ParentProjectDto(parent.Id, parent.Code, "Liste testi"), addOn.ParentProject);
-        Assert.Equal(RequestType.AdditionalModule, addOn.RequestType);
         Assert.Equal((ProjectKind.Request, ProjectStatus.UnderReview), (addOn.Kind, addOn.Status));
     }
 
@@ -598,16 +528,8 @@ public class ProjectServiceTests(DatabaseFixture database)
         Name = request.Name,
         Description = request.Description,
         Source = request.Source,
-        RequestChannel = request.RequestChannel,
-        RequestChannelOther = request.RequestChannelOther,
-        RequestType = request.RequestType,
         ParentProjectId = request.ParentProjectId,
-        CustomerName = request.CustomerName,
-        RequesterName = request.RequesterName,
-        RequesterContact = request.RequesterContact,
-        Notes = request.Notes,
         OwnerId = request.OwnerId,
-        RequestDate = request.RequestDate,
         DueDate = request.DueDate,
     };
 
@@ -622,15 +544,13 @@ public class ProjectServiceTests(DatabaseFixture database)
         var update = UpdateOf(Request(analyst)) with
         {
             Name = "Yeni ad",
-            CustomerName = "Yeni müşteri",
-            RequestType = RequestType.AdditionalModule,
+            Description = "Yeni açıklama",
             DueDate = new DateOnly(2027, 6, 1),
         };
         var updated = (await AsAsync(developer, s => s.UpdateAsync(created.Id, update, CancellationToken.None))).Result;
 
         Assert.Equal("Yeni ad", updated.Name);
-        Assert.Equal("Yeni müşteri", updated.CustomerName);
-        Assert.Equal(RequestType.AdditionalModule, updated.RequestType);
+        Assert.Equal("Yeni açıklama", updated.Description);
         Assert.Equal(new DateOnly(2027, 6, 1), updated.DueDate);
         Assert.Equal(created.Code, updated.Code);
         Assert.Equal(created.Status, updated.Status);
@@ -838,22 +758,17 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task List_Search_FindsProjectNoNameOrCustomerIgnoringCase()
+    public async Task List_Search_FindsProjectNoOrNameIgnoringCase()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
         var token = Guid.NewGuid().ToString("N")[..10];
-        var created = await CreateAsync(analyst, Request(analyst, $"Portal {token} Sipariş") with
-        {
-            CustomerName = $"Müşteri {token.ToUpperInvariant()}",
-        });
+        var created = await CreateAsync(analyst, Request(analyst, $"Portal {token.ToUpperInvariant()} Sipariş"));
 
+        // Stored as "Portal ABC…", searched as "portal abc…".
         var byName = await ListAsync(new ProjectFilter { Search = $"portal {token}" });
-        // Stored as "Müşteri ABC…", searched as "müşteri abc…".
-        var byCustomer = await ListAsync(new ProjectFilter { Search = $"müşteri {token}" });
         var byCode = await ListAsync(new ProjectFilter { Search = created.Code });
 
         Assert.Equal([created.Id], byName.Items.Select(p => p.Id));
-        Assert.Contains(byCustomer.Items, p => p.Id == created.Id);
         Assert.Contains(byCode.Items, p => p.Id == created.Id);
     }
 

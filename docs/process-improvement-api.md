@@ -39,8 +39,8 @@ menüsünde listelenir. Böylece görevler, bildirimler, Kayıt Geçmişi, açı
 | `Description` | Sorunun kısa tanımı |
 | `Kind` | `Improvement` (Faz 8; eskiden `process-improvement` akışı) |
 | `OwnerId` | Öneriyi yürüten kişi |
-| `Status`, `RequestDate` | Yeni öneri `UnderReview` (Değerlendirmede) açılır; durum proje durumu uçlarıyla değişir. Ret Talep Ret / Erteleme Formu ile, Onay yetkisiyle |
-| `CustomerName`, `RequesterName`, `Source`… | Kullanılmaz (boş metin / varsayılan) |
+| `Status` | Yeni öneri `UnderReview` (Değerlendirmede) açılır; durum proje durumu uçlarıyla değişir. Ret Talep Ret / Erteleme Formu ile, Onay yetkisiyle |
+| `Source` | Kullanılmaz (varsayılan `Internal`) |
 
 Öneriye özgü alanlar 1'e 1 bağlı **`ProcessImprovement`** tablosundadır (kendi `Id`'si ve benzersiz `ProjectId`;
 denetim kaydı her satırın `Id`'sini kullandığı için birincil anahtar ayrıdır).

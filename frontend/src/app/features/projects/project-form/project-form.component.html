@@ -11,8 +11,8 @@
   } @else {
     <h2>Yeni talep</h2>
     <p class="hint">
-      Talep Kayıt Formu. Yeni yazılım projesi kaydedildiğinde otomatik bir Proje No alır; ek geliştirme, ait olduğu
-      projenin numarasıyla (ör. 14 / EG-01) numaralanır. Yeni talep Değerlendirmede durumunda başlar.
+      Talep kaydedildiğinde otomatik bir Proje No alır; ek geliştirme, ait olduğu projenin numarasıyla (ör. 14 / EG-01)
+      numaralanır. Yeni talep Değerlendirmede durumunda başlar.
     </p>
   }
 </header>
@@ -33,20 +33,19 @@
 }
 
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <!-- What the request is: a new project, or an add-on of an existing project (docs/projects-api.md, D3). -->
-  @if (!isEdit()) {
-    <section class="card">
-      <h3>Talep Konusu</h3>
+  <section class="card">
+    <h3>Talep</h3>
 
+    @if (!isEdit()) {
       <fieldset class="field choice wide">
         <legend>Talep neyle ilgili? *</legend>
         <div class="options">
           <label class="check">
-            <input type="radio" formControlName="requestType" value="NewProject" />
-            <span>Yeni yazılım projesi</span>
+            <input type="radio" formControlName="isAddOn" [value]="false" />
+            <span>Yeni proje</span>
           </label>
           <label class="check">
-            <input type="radio" formControlName="requestType" value="AdditionalModule" />
+            <input type="radio" formControlName="isAddOn" [value]="true" />
             <span>Mevcut projeye ek geliştirme</span>
           </label>
         </div>
@@ -56,50 +55,25 @@
         <label class="field wide">
           <span>İlgili proje *</span>
           <select formControlName="parentProjectId" [class.invalid]="parentProjectError()">
-            <option [ngValue]="null" disabled>Proje Kayıt Listesi'nden seçin</option>
+            <option [ngValue]="null" disabled>Proje seçin</option>
             @for (parent of parents(); track parent.id) {
-              <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }} ({{ parent.customerName }})</option>
+              <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }}</option>
             }
           </select>
           @if (parentProjectError()) {
             <small class="error">{{ parentProjectError() }}</small>
           }
-          <small class="muted">Yalnızca kabul edilmiş ya da tamamlanmış yeni yazılım projeleri listelenir.</small>
+          <small class="muted">Yalnızca kabul edilmiş ya da tamamlanmış projeler listelenir.</small>
         </label>
       }
-
-      <!-- Faz 8 · B7: the project starts with the template's milestones and work items. -->
-      @if (templates().length > 0) {
-        <label class="field wide">
-          <span>Proje şablonu</span>
-          <select formControlName="templateId" [class.invalid]="errorFor('templateId')">
-            <option [ngValue]="null">Şablonsuz başla</option>
-            @for (t of templates(); track t.id) {
-              <option [ngValue]="t.id">{{ t.name }} ({{ t.milestoneCount }} aşama, {{ t.workItemCount }} görev)</option>
-            }
-          </select>
-          @if (errorFor('templateId')) {
-            <small class="error">{{ errorFor('templateId') }}</small>
-          }
-          <small class="muted">Şablonun aşama ve görevleri projeye eklenir; sonradan değiştirilebilir.</small>
-        </label>
-      }
-    </section>
-  } @else if (existing()?.parentProject; as parent) {
-    <section class="card">
-      <h3>Talep Konusu</h3>
+    } @else if (existing()?.parentProject; as parent) {
       <div class="field wide">
         <span class="label">Ek geliştirme · ait olduğu proje</span>
         <p class="readonly">
           <a [routerLink]="['/projects', parent.id]">{{ parent.code }} · {{ parent.name }}</a>
         </p>
       </div>
-    </section>
-  }
-
-  <!-- The fields of the company's Talep Kayıt Formu, in its order and words. -->
-  <section class="card">
-    <h3>Talep Kayıt Bilgileri</h3>
+    }
 
     <div class="field wide">
       <label for="project-name">Proje No ve Adı *</label>
@@ -118,84 +92,17 @@
       }
     </div>
 
-    <label class="field">
-      <span>Talep Tarihi *</span>
-      <input type="date" formControlName="requestDate" [class.invalid]="errorFor('requestDate')" />
-      @if (errorFor('requestDate')) {
-        <small class="error">{{ errorFor('requestDate') }}</small>
-      }
-    </label>
-
-    <label class="field">
-      <span>Talep Sahibi (Firma / Birim) *</span>
-      <input formControlName="customerName" maxlength="200" [class.invalid]="errorFor('customerName')" />
-      @if (errorFor('customerName')) {
-        <small class="error">{{ errorFor('customerName') }}</small>
-      }
-    </label>
-
-    <label class="field">
-      <span>Talebi İleten Kişi *</span>
-      <input formControlName="requesterName" maxlength="200" [class.invalid]="errorFor('requesterName')" />
-      @if (errorFor('requesterName')) {
-        <small class="error">{{ errorFor('requesterName') }}</small>
-      }
-    </label>
-
-    <label class="field">
-      <span>İletişim (E-posta / Telefon)</span>
-      <input formControlName="requesterContact" maxlength="200" [class.invalid]="errorFor('requesterContact')" />
-      @if (errorFor('requesterContact')) {
-        <small class="error">{{ errorFor('requesterContact') }}</small>
-      }
-    </label>
-
-    <div class="field">
-      <span class="label">Talebi Kayıt Altına Alan Kişi</span>
-      @if (existing(); as p) {
-        <p class="readonly">{{ p.createdBy.fullName }}</p>
-      } @else {
-        <p class="readonly muted">Talebi kaydeden kullanıcı</p>
-      }
-    </div>
-
     <label class="field wide">
-      <span>Talep Açıklaması *</span>
-      <textarea formControlName="description" rows="4" maxlength="2000" [class.invalid]="errorFor('description')"></textarea>
+      <span>Açıklama *</span>
+      <textarea formControlName="description" rows="6" maxlength="4000" [class.invalid]="errorFor('description')"
+        placeholder="Ne isteniyor, kim istiyor, bilinmesi gerekenler"></textarea>
       @if (errorFor('description')) {
         <small class="error">{{ errorFor('description') }}</small>
       }
     </label>
 
-    <fieldset class="field choice wide">
-      <legend>Talep Kanalı *</legend>
-      <div class="options">
-        @for (option of channelOptions; track option[0]) {
-          <label class="check">
-            <input type="radio" formControlName="requestChannel" [value]="option[0]" />
-            <span>{{ option[1] }}{{ option[0] === 'Other' ? ':' : '' }}</span>
-          </label>
-        }
-        @if (form.controls.requestChannel.value === 'Other') {
-          <input
-            class="other"
-            formControlName="requestChannelOther"
-            maxlength="200"
-            aria-label="Diğer talep kanalı"
-            [class.invalid]="otherChannelError()"
-          />
-        }
-      </div>
-      @if (errorFor('requestChannel')) {
-        <small class="error">{{ errorFor('requestChannel') }}</small>
-      }
-      @if (otherChannelError()) {
-        <small class="error">{{ otherChannelError() }}</small>
-      }
-    </fieldset>
-
-    <fieldset class="field choice wide">
-      <legend>Talep Kaynağı *</legend>
+    <fieldset class="field choice">
+      <legend>Talep kaynağı *</legend>
       <div class="options">
         @for (option of sourceOptions(); track option[0]) {
           <label class="check">
@@ -209,19 +116,56 @@
       }
     </fieldset>
 
-    <label class="field wide">
-      <span>Notlar</span>
-      <textarea formControlName="notes" rows="3" maxlength="2000" [class.invalid]="errorFor('notes')"></textarea>
-      @if (errorFor('notes')) {
-        <small class="error">{{ errorFor('notes') }}</small>
+    <label class="field">
+      <span>Sorumlu</span>
+      <select formControlName="ownerId">
+        <option [ngValue]="null">Atanmadı</option>
+        @for (user of owners(); track user.id) {
+          <option [ngValue]="user.id">{{ user.fullName }}</option>
+        }
+      </select>
+      @if (errorFor('ownerId')) {
+        <small class="error">{{ errorFor('ownerId') }}</small>
       }
     </label>
+
+    <label class="field">
+      <span>Bitiş tarihi</span>
+      <input type="date" formControlName="dueDate" />
+      @if (errorFor('dueDate')) {
+        <small class="error">{{ errorFor('dueDate') }}</small>
+      }
+    </label>
+
+    <!-- Faz 8 · B7: the project starts with the template's milestones and work items. -->
+    @if (!isEdit() && templates().length > 0) {
+      <label class="field wide">
+        <span>Proje şablonu</span>
+        <select formControlName="templateId" [class.invalid]="errorFor('templateId')">
+          <option [ngValue]="null">Şablonsuz başla</option>
+          @for (t of templates(); track t.id) {
+            <option [ngValue]="t.id">{{ t.name }} ({{ t.milestoneCount }} aşama, {{ t.workItemCount }} görev)</option>
+          }
+        </select>
+        @if (errorFor('templateId')) {
+          <small class="error">{{ errorFor('templateId') }}</small>
+        }
+        <small class="muted">Şablonun aşama ve görevleri projeye eklenir; sonradan değiştirilebilir.</small>
+      </label>
+    }
+
+    @if (existing(); as p) {
+      <div class="field">
+        <span class="label">Talebi kaydeden</span>
+        <p class="readonly">{{ p.createdBy.fullName }}</p>
+      </div>
+    }
   </section>
 
-  <!-- The fields the company added to its form (Faz 7 · A6); not shown while it has none. -->
+  <!-- The company's own fields (Talep Alanları, Faz 7 · A6); not shown while it has none. -->
   @if (customFields().length > 0) {
     <section class="card" formGroupName="customValues">
-      <h3>Şirkete Özel Bilgiler</h3>
+      <h3>Ek bilgiler</h3>
 
       @for (field of customFields(); track field.id) {
         @switch (field.type) {
@@ -279,49 +223,6 @@
         }
       }
     </section>
-  }
-
-  <!-- Not on the company form, so not on a new request; edited here once the request exists. -->
-  @if (isEdit()) {
-  <section class="card">
-    <h3>Proje Bilgileri</h3>
-    <p class="hint wide">Bu alanlar Talep Kayıt Formu'nda yok; diğer ekranlar kullanır.</p>
-
-    <label class="field">
-      <span>Talep türü *</span>
-      <select formControlName="requestType" [class.invalid]="errorFor('requestType')">
-        <option [ngValue]="null" disabled>Seçin</option>
-        @for (option of typeOptions(); track option[0]) {
-          <option [ngValue]="option[0]">{{ option[1] }}</option>
-        }
-      </select>
-      @if (errorFor('requestType')) {
-        <small class="error">{{ errorFor('requestType') }}</small>
-      }
-    </label>
-
-
-    <label class="field">
-      <span>Sorumlu</span>
-      <select formControlName="ownerId" [class.invalid]="errorFor('ownerId')">
-        <option [ngValue]="null">Atanmadı</option>
-        @for (user of owners(); track user.id) {
-          <option [ngValue]="user.id">{{ user.fullName }}</option>
-        }
-      </select>
-      @if (errorFor('ownerId')) {
-        <small class="error">{{ errorFor('ownerId') }}</small>
-      }
-    </label>
-
-    <label class="field">
-      <span>Bitiş tarihi</span>
-      <input type="date" formControlName="dueDate" [class.invalid]="dueDateError()" />
-      @if (dueDateError()) {
-        <small class="error">{{ dueDateError() }}</small>
-      }
-    </label>
-  </section>
   }
 
   <footer class="actions">

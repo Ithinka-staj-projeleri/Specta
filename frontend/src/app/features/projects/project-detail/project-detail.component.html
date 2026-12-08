@@ -85,9 +85,8 @@
 
         <app-project-summary [projectId]="p.id" (openTab)="selectTab($event)" />
 
-        <!-- The fields of the company's Talep Kayıt Formu, in its order and words. -->
         <div class="card">
-          <h3>Talep Kayıt Bilgileri</h3>
+          <h3>Talep</h3>
           <dl>
             <dt>Proje No ve Adı</dt>
             <dd>{{ p.code }} · {{ p.name }}</dd>
@@ -95,33 +94,19 @@
               <dt>Ait olduğu proje</dt>
               <dd><a [routerLink]="['/projects', parent.id]">{{ parent.code }} · {{ parent.name }}</a> (ek geliştirme)</dd>
             }
-            <dt>Talep Tarihi</dt>
-            <dd>{{ p.requestDate | dateOnly }}</dd>
-            <dt>Talep Sahibi (Firma / Birim)</dt>
-            <dd>{{ p.customerName }}</dd>
-            <dt>Talebi İleten Kişi</dt>
-            <dd>{{ p.requesterName }}</dd>
-            <dt>İletişim (E-posta / Telefon)</dt>
-            <dd>{{ p.requesterContact ?? '—' }}</dd>
-            <dt>Talebi Kayıt Altına Alan Kişi</dt>
-            <dd>{{ p.createdBy.fullName }} · {{ p.createdAt | localDate }}</dd>
-            <dt>Talep Açıklaması</dt>
+            <dt>Açıklama</dt>
             <dd class="description">{{ p.description }}</dd>
-            <dt>Talep Kanalı</dt>
-            <dd>
-              {{ channelLabels[p.requestChannel] }}{{ p.requestChannel === 'Other' && p.requestChannelOther ? ': ' + p.requestChannelOther : '' }}
-            </dd>
-            <dt>Talep Kaynağı</dt>
+            <dt>Talep kaynağı</dt>
             <dd>{{ sourceLabels[p.source] }}</dd>
-            <dt>Notlar</dt>
-            <dd class="description">{{ p.notes ?? '—' }}</dd>
+            <dt>Talebi kaydeden</dt>
+            <dd>{{ p.createdBy.fullName }} · {{ p.createdAt | localDate }}</dd>
           </dl>
         </div>
 
-        <!-- The fields the company added to its form (Faz 7 · A6); not shown while it has none. -->
+        <!-- The company's own fields (Talep Alanları, Faz 7 · A6); not shown while it has none. -->
         @if (customFields().length > 0) {
           <div class="card">
-            <h3>Şirkete Özel Bilgiler</h3>
+            <h3>Ek bilgiler</h3>
             <dl>
               @for (field of customFields(); track field.id) {
                 <dt>{{ field.label }}</dt>
@@ -131,12 +116,9 @@
           </div>
         }
 
-        <!-- Not on the company form: the other screens need them. -->
         <div class="card">
           <h3>Proje Bilgileri</h3>
           <dl>
-            <dt>Talep türü</dt>
-            <dd>{{ typeLabels[p.requestType] }}</dd>
             <dt>Seviye</dt>
             <dd>{{ p.level ?? 'Belirlenmedi' }}</dd>
             <dt>Öncelik</dt>

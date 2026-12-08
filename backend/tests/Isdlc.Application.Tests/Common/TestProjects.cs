@@ -39,16 +39,11 @@ public static class TestProjects
             Description = "Test için oluşturuldu.",
             Kind = kind,
             Source = source,
-            RequestChannel = RequestChannel.Email,
-            RequestType = RequestType.NewProject,
-            CustomerName = "Test",
-            RequesterName = "Test",
             OwnerId = tenantId is null
                 ? await UserIdAsync(database, Analyst)
                 : await FirstUserIdAsync(db, Permission.Analysis),
             Level = level,
             Status = status,
-            RequestDate = new DateOnly(2026, 11, 1),
         };
 
         db.Projects.Add(project);

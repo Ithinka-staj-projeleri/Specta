@@ -29,8 +29,7 @@ public class ProcessImprovementServiceTests(DatabaseFixture database)
         await using var scope = database.CreateScope();
         var notifications = new RecordingNotificationService();
         var service = new ProcessImprovementService(
-            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(), new TestUser(userId), notifications,
-            TimeProvider.System);
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(), new TestUser(userId), notifications);
         return (await action(service), notifications);
     }
 

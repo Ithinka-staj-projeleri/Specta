@@ -53,8 +53,7 @@ public class ProjectService(
             query = query.Where(p =>
                 p.Code == search
                 || (p.ParentProject != null && p.ParentProject.Code == search)
-                || p.Name.Contains(search)
-                || p.CustomerName.Contains(search));
+                || p.Name.Contains(search));
         }
 
         if (filter.PersonId is { } personId)
@@ -86,8 +85,9 @@ public class ProjectService(
                 p.Id,
                 p.Code,
                 p.Name,
-                p.CustomerName,
-                p.RequestType,
+                p.ParentProject != null
+                    ? new ParentProjectDto(p.ParentProject.Id, p.ParentProject.Code, p.ParentProject.Name)
+                    : null,
                 p.Status,
                 new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && !CanceledItems.Contains(w.Status)),
@@ -95,7 +95,7 @@ public class ProjectService(
                 p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
                 p.Level,
                 p.Priority,
-                p.RequestDate,
+                p.CreatedAt,
                 p.DueDate))
             .ToListAsync(cancellationToken);
 
@@ -244,17 +244,7 @@ public class ProjectService(
         project.Name = request.Name!.Trim();
         project.Description = request.Description!.Trim();
         project.Source = request.Source!.Value;
-        project.RequestChannel = request.RequestChannel!.Value;
-        project.RequestChannelOther = project.RequestChannel == RequestChannel.Other
-            ? TrimToNull(request.RequestChannelOther)
-            : null;
-        project.RequestType = request.RequestType!.Value;
-        project.CustomerName = request.CustomerName!.Trim();
-        project.RequesterName = request.RequesterName!.Trim();
-        project.RequesterContact = TrimToNull(request.RequesterContact);
-        project.Notes = TrimToNull(request.Notes);
         project.OwnerId = request.OwnerId;
-        project.RequestDate = request.RequestDate!.Value;
         project.DueDate = request.DueDate;
     }
 
@@ -274,8 +264,6 @@ public class ProjectService(
 
         project.CustomValues = result.Json;
     }
-
-    private static string? TrimToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private sealed record AddOnParent(int Id, string Code);
 
@@ -398,19 +386,11 @@ public class ProjectService(
                 ? new ParentProjectDto(p.ParentProject.Id, p.ParentProject.Code, p.ParentProject.Name)
                 : null,
             p.Source,
-            p.RequestChannel,
-            p.RequestChannelOther,
-            p.RequestType,
-            p.CustomerName,
-            p.RequesterName,
-            p.RequesterContact,
-            p.Notes,
             p.Kind,
             p.Status,
             p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
             p.Level,
             p.Priority,
-            p.RequestDate,
             p.DueDate,
             dbContext.Users
                 .Where(u => u.Id == p.CreatedById)

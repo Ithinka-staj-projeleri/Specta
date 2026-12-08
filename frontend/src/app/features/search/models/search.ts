@@ -21,7 +21,6 @@ export interface SearchProject {
   id: number;
   code: string;
   name: string;
-  customerName: string;
   status: ProjectStatus;
 }
 
@@ -123,7 +122,7 @@ export function toRowGroups(result: SearchResult): SearchRowGroup[] {
         key: `project-${p.id}`,
         code: p.code,
         title: p.name,
-        subtitle: p.customerName || null,
+        subtitle: null,
         closedLabel: projectClosedLabel(p.status),
         link: projectLink(p.id),
       })),

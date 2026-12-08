@@ -176,13 +176,7 @@ public class HttpAgentClient(
         return new RequestAgentDraft(
             body.Name,
             body.Description,
-            body.CustomerName,
-            body.RequesterName,
-            body.RequesterContact,
-            body.RequestType,
-            body.RequestDate,
             body.DueDate,
-            body.Notes,
             body.Warnings ?? [],
             body.Run?.ModelName ?? string.Empty,
             UsageOf(body.Usage));
@@ -368,13 +362,7 @@ public class HttpAgentClient(
     private record RequestServiceResponse(
         string? Name,
         string? Description,
-        string? CustomerName,
-        string? RequesterName,
-        string? RequesterContact,
-        string? RequestType,
-        DateOnly? RequestDate,
         DateOnly? DueDate,
-        string? Notes,
         List<string>? Warnings,
         ServiceRun? Run,
         ServiceUsage? Usage);

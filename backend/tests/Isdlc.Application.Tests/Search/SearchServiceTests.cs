@@ -287,7 +287,7 @@ public class SearchServiceTests(DatabaseFixture database)
     [Fact]
     public async Task Search_WordOnlyInLongTexts_IsNotFound()
     {
-        // S1: descriptions and notes are not searched; only codes, titles, the customer and the agenda.
+        // S1: descriptions are not searched; only codes, titles and the agenda.
         var word = NewWord();
         var projectId = await TestProjects.CreateAsync(database);
         await using (var scope = database.CreateScope())
@@ -295,8 +295,6 @@ public class SearchServiceTests(DatabaseFixture database)
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
             var project = await db.Projects.SingleAsync(p => p.Id == projectId);
             project.Description = $"Uzun açıklama {word}";
-            project.Notes = $"Not {word}";
-            project.RequesterName = $"İleten {word}";
             db.OpenIssues.Add(new OpenIssue
             {
                 ProjectId = projectId, Code = "AK-001", Type = OpenIssueType.Question, Title = "Başlıkta yok",
@@ -306,23 +304,6 @@ public class SearchServiceTests(DatabaseFixture database)
         }
 
         AssertEmpty(await SearchAsync(word));
-    }
-
-    [Fact]
-    public async Task Search_CustomerName_FindsTheProject()
-    {
-        var word = NewWord();
-        var projectId = await TestProjects.CreateAsync(database);
-        await using (var scope = database.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            (await db.Projects.SingleAsync(p => p.Id == projectId)).CustomerName = $"Örnek Lojistik {word}";
-            await db.SaveChangesAsync();
-        }
-
-        var result = await SearchAsync(word);
-
-        Assert.Equal($"Örnek Lojistik {word}", Assert.Single(result.Projects.Items).CustomerName);
     }
 
     [Fact]

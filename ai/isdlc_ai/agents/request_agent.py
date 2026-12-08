@@ -1,7 +1,7 @@
-"""Request agent: fills the Talep Kayıt Formu from the e-mail a request came with.
+"""Request agent: fills the new request form from the e-mail a request came with.
 
 Task:
-    draft_from_email   name, description, customer, requester and contact, type, dates and notes
+    draft_from_email   name, description (with who sent it) and due date
 
 The agent never saves anything. The form fills only the fields the person has not filled; the person saves.
 """
@@ -15,40 +15,26 @@ from isdlc_ai.agents.base import RunInfo, Task, run_task, weekday_tr
 from isdlc_ai.llm import LlmClient
 from isdlc_ai.masking import PLACEHOLDER
 
-REQUEST_TYPES = {"NewProject", "AdditionalModule", "CompanyProduct", "Support"}
-
 # The request form's limits (docs/projects-api.md); a longer value is dropped, not cut.
 MAX_NAME = 200
-MAX_TEXT = 2000
+MAX_TEXT = 4000
 
 
 class RequestLlmOutput(BaseModel):
     name: str | None = None
     description: str | None = None
-    customer_name: str | None = None
-    requester_name: str | None = None
-    requester_contact: str | None = None
-    request_type: str | None = Field(default=None, description="One of: NewProject, AdditionalModule, CompanyProduct, Support")
-    request_date: str | None = Field(default=None, description="YYYY-MM-DD")
     due_date: str | None = Field(default=None, description="YYYY-MM-DD")
-    notes: str | None = None
     warnings: list[str] = Field(default_factory=list)
 
 
-FROM_EMAIL = Task("request.from_email", "request/from_email.v1", RequestLlmOutput)
+FROM_EMAIL = Task("request.from_email", "request/from_email.v2", RequestLlmOutput)
 
 
 @dataclass
 class RequestDraft:
     name: str | None = None
     description: str | None = None
-    customer_name: str | None = None
-    requester_name: str | None = None
-    requester_contact: str | None = None
-    request_type: str | None = None
-    request_date: date | None = None
     due_date: date | None = None
-    notes: str | None = None
     warnings: list[str] = field(default_factory=list)
 
 
@@ -88,41 +74,22 @@ def _checked(output: RequestLlmOutput) -> RequestDraft:
             return None
         return value
 
-    def day(value: str | None, label: str) -> date | None:
-        if not value or not value.strip():
-            return None
+    description = text(output.description, MAX_TEXT, "Açıklama")
+    if description is not None and PLACEHOLDER.search(description):
+        # A placeholder left after unmasking was made up by the model; the description must not carry one.
+        description = PLACEHOLDER.sub("", description).strip() or None
+        warnings.append("Açıklamadaki iletişim bilgisi çıkarıldı; gerekirse elle ekleyin.")
+
+    due_date = None
+    if output.due_date and output.due_date.strip():
         try:
-            return date.fromisoformat(value.strip())
+            due_date = date.fromisoformat(output.due_date.strip())
         except ValueError:
-            warnings.append(f"{label} anlaşılamadı; elle girin.")
-            return None
-
-    request_type = (output.request_type or "").strip() or None
-    if request_type is not None and request_type not in REQUEST_TYPES:
-        warnings.append("Talep türü anlaşılamadı; elle seçin.")
-        request_type = None
-
-    contact = text(output.requester_contact, MAX_NAME, "İletişim bilgisi")
-    if contact is not None and PLACEHOLDER.search(contact):
-        # A placeholder left after unmasking was made up by the model: the e-mail had no such value.
-        warnings.append("İletişim bilgisi e-postada bulunamadı; elle girin.")
-        contact = None
-
-    request_date = day(output.request_date, "Talep tarihi")
-    due_date = day(output.due_date, "Bitiş tarihi")
-    if request_date and due_date and due_date < request_date:
-        warnings.append("Önerilen bitiş tarihi talep tarihinden önce olduğu için doldurulmadı.")
-        due_date = None
+            warnings.append("Bitiş tarihi anlaşılamadı; elle girin.")
 
     return RequestDraft(
         name=text(output.name, MAX_NAME, "Proje adı"),
-        description=text(output.description, MAX_TEXT, "Açıklama"),
-        customer_name=text(output.customer_name, MAX_NAME, "Talep sahibi"),
-        requester_name=text(output.requester_name, MAX_NAME, "Talebi ileten kişi"),
-        requester_contact=contact,
-        request_type=request_type,
-        request_date=request_date,
+        description=description,
         due_date=due_date,
-        notes=text(output.notes, MAX_TEXT, "Notlar"),
         warnings=warnings,
     )
