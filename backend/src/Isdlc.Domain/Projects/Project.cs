@@ -25,12 +25,6 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
     public RequestType Type { get; set; } = RequestType.Unsure;
 
     /// <summary>
-    /// İç / dış talep. No longer on the request form (new requests are Internal); kept for now only for the question
-    /// bank: it is the subcategory of the project's forms.
-    /// </summary>
-    public RequestSource Source { get; set; }
-
-    /// <summary>
     /// Atananlar: the people the request is assigned to, none or more. People have no titles; who else works on a project
     /// follows from its work items and open issues (ProjectPeople.WorksOn).
     /// </summary>

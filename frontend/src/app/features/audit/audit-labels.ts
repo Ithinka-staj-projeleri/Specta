@@ -2,7 +2,7 @@ import { PROJECT_STATUS_LABELS } from '../../shared/models/project-status';
 import { MEETING_TYPE_LABELS } from '../meetings/models/meeting';
 import { OPEN_ISSUE_STATUS_LABELS, OPEN_ISSUE_TYPE_LABELS } from '../open-issues/models/open-issue';
 import {
-    PROJECT_PRIORITY_LABELS, REQUEST_SOURCE_LABELS, REQUEST_TYPE_LABELS,
+    PROJECT_PRIORITY_LABELS, REQUEST_TYPE_LABELS,
 } from '../projects/project-labels';
 import {
     REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS, REQUIREMENT_TYPE_LABELS,
@@ -232,9 +232,9 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
 /** Enum fields and their Turkish value names, per entity. */
 const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string, string>>>> = {
     Project: {
-        Source: REQUEST_SOURCE_LABELS,
         Type: REQUEST_TYPE_LABELS,
-        // Fields removed from the request form (SimplifyRequestForm); their old changes stay in the history.
+        // Fields removed from the request form (SimplifyRequestForm, RemoveQuestionBank); their old changes stay in the history.
+        Source: { Internal: 'Kurum içi', External: 'Dış (müşteri)', Affiliated: 'İlişkili şirket' },
         RequestChannel: {
             Email: 'E-posta', Phone: 'Telefon', Meeting: 'Toplantı', Other: 'Diğer', Written: 'Yazılı', Verbal: 'Sözlü',
         },

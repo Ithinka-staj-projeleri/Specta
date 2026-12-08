@@ -58,7 +58,6 @@ public class TenantIsolationTests(DatabaseFixture database)
         Assert.Equal(0, await db.Projects.CountAsync());
         Assert.Equal(0, await db.Users.CountAsync());
         Assert.Equal(0, await db.Labels.CountAsync());
-        Assert.Equal(0, await db.QuestionSets.CountAsync());
         Assert.Equal(0, await db.AuditLogs.CountAsync());
     }
 
@@ -69,7 +68,6 @@ public class TenantIsolationTests(DatabaseFixture database)
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
         Assert.True(await db.Projects.AnyAsync());
-        Assert.True(await db.QuestionSets.AnyAsync());
         Assert.True(await db.Users.AnyAsync(u => u.Email == TestProjects.Analyst));
     }
 

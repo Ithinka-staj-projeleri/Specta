@@ -135,7 +135,6 @@ public class ProjectService(
         var project = new Project
         {
             Kind = ProjectKind.Request, Status = ProjectStatusRules.InitialStatus, ParentProjectId = parent?.Id,
-            Source = RequestSource.Internal,
         };
         ApplyContent(project, request);
         var assigned = await ProjectPeople.SetAssigneesAsync(
@@ -379,7 +378,6 @@ public class ProjectService(
                 ? new ParentProjectDto(p.ParentProject.Id, p.ParentProject.Code, p.ParentProject.Name)
                 : null,
             p.Type,
-            p.Source,
             p.Kind,
             p.Status,
             p.Assignees

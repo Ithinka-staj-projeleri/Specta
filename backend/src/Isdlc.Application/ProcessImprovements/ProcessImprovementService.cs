@@ -138,7 +138,6 @@ public class ProcessImprovementService(
         {
             Kind = ProjectKind.Improvement,
             Status = ProjectStatusRules.InitialStatus,
-            Source = RequestSource.Internal,
         };
 
         var proposal = new ProcessImprovement { Project = project };
