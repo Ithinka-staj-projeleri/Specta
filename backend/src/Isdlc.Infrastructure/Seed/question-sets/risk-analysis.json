@@ -3,7 +3,6 @@
   "name": "Risk Analiz Formu",
   "sourceDocument": "ISDLC-Form-Analiz-014",
   "version": "2.0",
-  "answerMode": "SharedOptions",
   "options": [
     {
       "code": "risk-present",

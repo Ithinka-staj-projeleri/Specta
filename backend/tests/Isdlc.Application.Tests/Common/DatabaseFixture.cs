@@ -57,7 +57,7 @@ public class DatabaseFixture : IAsyncLifetime
         await _services.InitializeDatabaseAsync(isDevelopment: true);
 
         // The other companies exist before the second startup: the startup seeds only Ithinka (Faz 8: a new company
-        // starts empty), gives the others the five empty question sets they lack (B6-1) and writes nothing new for
+        // starts empty), gives the others the three empty question sets they lack (B6-1) and writes nothing new for
         // Ithinka. Deneme's test copy of the seed sets is written first, so the startup finds its sets complete.
         DenemeId = await AddTenantAsync(TestTenants.DenemeCode, TestTenants.DenemeName, isActive: true);
         InactiveTenantId = await AddTenantAsync("pasif-sirket", "Pasif Şirket", isActive: false);

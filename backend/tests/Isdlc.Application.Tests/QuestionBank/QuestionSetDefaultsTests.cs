@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Isdlc.Application.Tests.QuestionBank;
 
 /// <summary>
-/// The five empty question set types of every company (Faz 8 · B6-1): what the startup gives a company opened before B6
+/// The three empty question set types of every company (Faz 8 · B6-1): what the startup gives a company opened before B6
 /// and what TenantService gives a new one. Contract: docs/question-bank-api.md → B6-1.
 /// </summary>
 [Collection("Database")]
@@ -37,25 +37,21 @@ public class QuestionSetDefaultsTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task AddMissing_CompanyWithoutSets_AddsTheFiveWithOptionsAndBandsButNoQuestions()
+    public async Task AddMissing_CompanyWithoutSets_AddsTheThreeWithOptionsAndBandsButNoQuestions()
     {
         var tenantId = await CreateBareTenantAsync();
 
-        Assert.Equal(5, await AddMissingAsync(tenantId));
+        Assert.Equal(3, await AddMissingAsync(tenantId));
 
         await using var scope = database.CreateScope(tenantId);
         var db = scope.ServiceProvider.GetRequiredService<IsdlcDbContext>();
         var sets = await db.QuestionSets.Include(s => s.Options).Include(s => s.Questions).ToDictionaryAsync(s => s.Code);
 
-        Assert.Equal(["customer-fit", "internal-approval", "level", "request-analysis", "risk-analysis"], sets.Keys.Order());
+        Assert.Equal(["internal-approval", "request-analysis", "risk-analysis"], sets.Keys.Order());
         Assert.All(sets.Values, s => Assert.Empty(s.Questions));
         // The company's own sets: the startup sync of the seed files never follows them.
         Assert.All(sets.Values, s => Assert.Null(s.TemplateCode));
 
-        Assert.Equal(AnswerMode.QuestionOptions, sets["level"].AnswerMode);
-        Assert.Empty(sets["level"].Options);
-        Assert.NotNull(sets["level"].Bands);
-        Assert.NotNull(sets["customer-fit"].Bands);
         Assert.NotNull(sets["risk-analysis"].Bands);
 
         // Shared options keep their meanings: the summaries and results read them.
@@ -85,13 +81,13 @@ public class QuestionSetDefaultsTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Startup_CompanyOpenedBeforeB6_HasTheFiveSets()
+    public async Task Startup_CompanyOpenedBeforeB6_HasTheThreeSets()
     {
         // The fixture opened the inactive company before its second startup, with no sets of its own.
         await using var scope = database.CreateScope(database.InactiveTenantId);
         var db = scope.ServiceProvider.GetRequiredService<IsdlcDbContext>();
 
-        Assert.Equal(5, await db.QuestionSets.CountAsync());
+        Assert.Equal(3, await db.QuestionSets.CountAsync());
         Assert.Equal(0, await db.Questions.CountAsync());
     }
 }

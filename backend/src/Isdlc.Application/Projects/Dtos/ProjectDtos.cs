@@ -21,7 +21,6 @@ public record ProjectListItemDto(
     ProjectStatus Status,
     WorkItemProgressDto WorkItems,
     UserSummaryDto? Owner, // Sorumlu
-    int? Level,
     ProjectPriority? Priority,
     DateOnly RequestDate,
     DateOnly? DueDate)
@@ -74,7 +73,6 @@ public record ProjectDto(
     ProjectKind Kind,
     ProjectStatus Status,
     UserSummaryDto? Owner, // Sorumlu
-    int? Level,
     ProjectPriority? Priority,
     DateOnly RequestDate,
     DateOnly? DueDate,
@@ -89,7 +87,7 @@ public record ProjectDto(
 
 /// <summary>
 /// POST /api/v1/projects — a new request always starts UnderReview (Değerlendirmede).
-/// Status, priority and level are not here: the status endpoints and Assessment own them.
+/// Status and priority are not here: the status endpoints own them.
 /// </summary>
 public record CreateProjectDto : IValidatableObject
 {
@@ -186,7 +184,7 @@ public record CreateProjectDto : IValidatableObject
 
 /// <summary>
 /// PUT /api/v1/projects/{projectId} — the same fields and rules as a new request.
-/// Proje No, status, current step, priority and level never change here. Source and RequiresOffer change only
+/// Proje No, status and priority never change here. Source and RequiresOffer change only
 /// until the record reaches the first step that depends on them (409 afterwards).
 /// </summary>
 public record UpdateProjectDto : CreateProjectDto;

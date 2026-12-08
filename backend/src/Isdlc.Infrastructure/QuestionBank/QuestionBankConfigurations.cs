@@ -57,7 +57,6 @@ public class QuestionOptionConfiguration : IEntityTypeConfiguration<QuestionOpti
         builder.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
 
         builder.HasOne(x => x.QuestionSet).WithMany(s => s.Options).HasForeignKey(x => x.QuestionSetId);
-        builder.HasOne(x => x.Question).WithMany(q => q.Options).HasForeignKey(x => x.QuestionId);
     }
 }
 

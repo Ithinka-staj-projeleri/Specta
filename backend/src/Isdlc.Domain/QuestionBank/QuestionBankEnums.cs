@@ -1,15 +1,5 @@
 namespace Isdlc.Domain.QuestionBank;
 
-/// <summary>Where a set's options live (docs/question-bank-api.md → Kavramlar).</summary>
-public enum AnswerMode
-{
-    /// <summary>One list of options for the whole set (request analysis, risk analysis, internal approval).</summary>
-    SharedOptions,
-
-    /// <summary>Every question has its own options with points (level).</summary>
-    QuestionOptions,
-}
-
 public enum QuestionRequirement
 {
     /// <summary>Zorunlu: the form is complete only when it has an answer.</summary>

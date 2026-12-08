@@ -2,7 +2,7 @@
     <div>
         <h2>Soru Setleri</h2>
         <p class="hint">
-            Formlarda listelenen sorular: seviye belirleme, müşteri uygunluk anketi, talep analizi, risk analizi ve iç onay.
+            Formlarda listelenen sorular: talep analizi, risk analizi ve iç onay.
             Soru silinmez, pasife alınır; pasif soru yeni formlarda görünmez, verilmiş cevapları kalır.
         </p>
     </div>
@@ -47,7 +47,6 @@
                     <th>No</th>
                     <th>Soru</th>
                     <th>Alt kategori</th>
-                    @if (isLevel()) { <th>Bölüm</th> }
                     <th class="num">Cevap</th>
                     <th>Durum</th>
                     <th></th>
@@ -65,10 +64,8 @@
                         @if (q.group || q.topic) { <span class="group">{{ q.group }}{{ q.group && q.topic ? ' · ' : '' }}{{ q.topic }}</span> }
                         {{ q.text }}
                         @if (q.requirement) { <span class="muted">({{ requirementLabels[q.requirement] }})</span> }
-                        @if (ownOptions()) { <span class="options">{{ q.options.length }} seçenek</span> }
                     </td>
                     <td>{{ q.subcategory ? subcategoryLabels[q.subcategory] : 'Tümü' }}</td>
-                    @if (isLevel()) { <td>{{ q.section }}</td> }
                     <td class="num">{{ q.answerCount }}</td>
                     <td class="status">
                         @if (q.isActive) { <app-status-badge label="Aktif" tone="ok" /> } @else { <app-status-badge label="Pasif" /> }
@@ -136,7 +133,7 @@
                 <input type="number" [name]="'min-' + bi + '-' + ri" [(ngModel)]="r.min" aria-label="En az" />
                 <span>–</span>
                 <input type="number" [name]="'max-' + bi + '-' + ri" [(ngModel)]="r.max" aria-label="En çok" />
-                <span class="result">→ {{ bandResultLabel(v.set.code, r.result) }}{{ r.priority ? ' (' + r.priority + ')' : '' }}</span>
+                <span class="result">→ {{ r.result }}{{ r.priority ? ' (' + r.priority + ')' : '' }}</span>
             </div>
             }
         </div>
@@ -156,6 +153,6 @@
 }
 
 @if (editing() !== undefined) {
-<app-question-form [question]="editing() ?? null" [setCode]="setCode()!" [answerMode]="view.value()!.set.answerMode"
+<app-question-form [question]="editing() ?? null" [setCode]="setCode()!"
     [saving]="busy()" [serverErrors]="errors()" (saved)="saveQuestion($event)" (cancelled)="editing.set(undefined)" />
 }

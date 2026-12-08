@@ -23,7 +23,7 @@ public interface IProjectService
 
     /// <summary>
     /// Updates the basic information. 404 when the project does not exist, 409 when it is not active.
-    /// Status, current step, priority and level are owned by Process and Assessment and never change here.
+    /// Status and priority are owned by the status endpoints and never change here.
     /// </summary>
     Task<ProjectDto> UpdateAsync(int projectId, UpdateProjectDto request, CancellationToken cancellationToken);
 }

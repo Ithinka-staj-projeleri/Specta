@@ -1,4 +1,3 @@
-using Isdlc.Application.Assessment;
 using Isdlc.Application.Audit;
 using Isdlc.Application.Common.Exceptions;
 using Isdlc.Application.Common.Interfaces;
@@ -6,7 +5,6 @@ using Isdlc.Application.Common.Models;
 using Isdlc.Application.Dashboard.Dtos;
 using Isdlc.Application.OpenIssues.Dtos;
 using Isdlc.Application.Projects;
-using Isdlc.Application.QuestionBank;
 using Isdlc.Application.Risks;
 using Isdlc.Application.WorkItems;
 using Isdlc.Domain.OpenIssues;
@@ -96,8 +94,6 @@ public class DashboardService(
             overdueOpenIssues,
             await RecentActivityAsync(projects, cancellationToken),
             highRisks,
-            await LevelsAsync(projects, cancellationToken),
-            await AcceptanceQueueAsync(projects, cancellationToken),
             // The whole team, whatever the scope: the load of a person does not depend on whose projects are shown.
             await teamWorkload.GetAsync(cancellationToken));
     }
@@ -139,78 +135,6 @@ public class DashboardService(
             .ToListAsync(cancellationToken);
 
         return new DashboardListDto<HighRiskDto>(totalCount, items);
-    }
-
-    /// <summary>Open records by applied level; a record without a level is "not set" (decision 12).</summary>
-    private static async Task<LevelCountsDto> LevelsAsync(IQueryable<Project> projects, CancellationToken cancellationToken)
-    {
-        var counts = await projects
-            .Where(p => OpenStatuses.Contains(p.Status))
-            .GroupBy(p => p.Level)
-            .Select(g => new { Level = g.Key, Count = g.Count() })
-            .ToListAsync(cancellationToken);
-
-        int CountOf(int? level) => counts.SingleOrDefault(c => c.Level == level)?.Count ?? 0;
-
-        // A level outside 1–3 cannot be applied (Assessment); if one ever appears it is not counted as "not set".
-        return new LevelCountsDto(CountOf(1), CountOf(2), CountOf(3), CountOf(null));
-    }
-
-    /// <summary>
-    /// External requests under review with their customer fit survey (decision 13, docs/assessment-api.md → Gösterge
-    /// paneli). The rating comes from CustomerFitRules and the form's bands, so it matches the Seviye &amp; Uygunluk tab.
-    /// Longest waiting (oldest) first. Empty when the company has no customer fit survey.
-    /// </summary>
-    private async Task<DashboardListDto<AcceptanceQueueItemDto>> AcceptanceQueueAsync(
-        IQueryable<Project> projects, CancellationToken cancellationToken)
-    {
-        var survey = await dbContext.QuestionSets
-            .AsNoTracking()
-            .Where(s => s.Code == CustomerFitRules.SetCode)
-            .Select(s => new { s.Id, s.Bands })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (survey is null)
-        {
-            return new DashboardListDto<AcceptanceQueueItemDto>(0, []);
-        }
-
-        var requests = projects.Where(p => p.Status == ProjectStatus.UnderReview
-            && p.Source == RequestSource.External && p.ParentProjectId == null);
-        var totalCount = await requests.CountAsync(cancellationToken);
-
-        var listed = await dbContext.Questions
-            .Where(q => q.QuestionSetId == survey.Id)
-            .Where(QuestionnaireRules.ListedIn(RequestSource.External))
-            .CountAsync(cancellationToken);
-        var bands = ScoreBands.Parse(survey.Bands);
-
-        var rows = await requests
-            .OrderBy(p => p.CreatedAt)
-            // Proje No is a plain number kept as text: shorter first, so 9 comes before 14.
-            .ThenBy(p => p.Code.Length)
-            .ThenBy(p => p.Code)
-            .Take(ListSize)
-            .Select(p => new
-            {
-                Project = new DashboardProjectDto(p.Id, p.Code, p.Name),
-                p.CreatedAt,
-                // Answered questions of the survey and the points of their chosen options.
-                Points = dbContext.QuestionAnswers
-                    .Where(a => a.ProjectId == p.Id && a.Questionnaire.QuestionSetId == survey.Id && a.Option != null)
-                    .Where(a => a.Question.IsActive && a.Question.Subcategory == RequestSource.External)
-                    .Select(a => a.Option!.Points ?? 0)
-                    .ToList(),
-            })
-            .ToListAsync(cancellationToken);
-
-        var items = rows.Select(x =>
-        {
-            var score = x.Points.Sum();
-            var rating = listed > 0 && x.Points.Count == listed ? CustomerFitRules.RatingOf(bands, score) : null;
-            return new AcceptanceQueueItemDto(x.Project, score, rating, x.Points.Count, listed, x.CreatedAt);
-        }).ToList();
-
-        return new DashboardListDto<AcceptanceQueueItemDto>(totalCount, items);
     }
 
     /// <summary>

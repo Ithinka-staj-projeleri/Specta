@@ -20,7 +20,6 @@ namespace Isdlc.Application.Tests.QuestionBank;
 [Collection("Database")]
 public class QuestionnaireCrossTests(DatabaseFixture database)
 {
-    private const string Level = "level";
     private const string RequestAnalysis = "request-analysis";
     private const string Risk = "risk-analysis";
     private const string InternalApproval = "internal-approval";
@@ -86,9 +85,6 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
     [InlineData(RequestAnalysis, RequestSource.Internal, 63, 33, 30)]
     [InlineData(RequestAnalysis, RequestSource.External, 69, 38, 31)]
     [InlineData(RequestAnalysis, RequestSource.Affiliated, 63, 33, 30)]
-    [InlineData(Level, RequestSource.Internal, 24, 0, 0)]
-    [InlineData(Level, RequestSource.External, 26, 0, 0)]
-    [InlineData(Level, RequestSource.Affiliated, 24, 0, 0)]
     [InlineData(Risk, RequestSource.Internal, 45, 31, 14)]
     [InlineData(Risk, RequestSource.External, 46, 31, 15)]
     [InlineData(Risk, RequestSource.Affiliated, 45, 30, 15)]
@@ -124,19 +120,10 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
         Assert.Equal(["risk-present", "uncertain"],
             (await ListAsync(Risk, RequestSource.Internal))[0].Options.Where(o => o.IsScored).Select(o => o.Code));
 
-        foreach (var set in new[] { Level, RequestAnalysis, InternalApproval })
+        foreach (var set in new[] { RequestAnalysis, InternalApproval })
         {
             Assert.DoesNotContain((await ListAsync(set, RequestSource.Internal)).SelectMany(q => q.Options), o => o.IsScored);
         }
-    }
-
-    [Fact]
-    public async Task ListQuestions_LevelOptions_HaveNoMeaningAndAreOwnedByEachQuestion()
-    {
-        var questions = await ListAsync(Level, RequestSource.Internal);
-
-        Assert.All(questions.SelectMany(q => q.Options), o => Assert.Null(o.Meaning));
-        Assert.Equal(questions.Count * 5, questions.SelectMany(q => q.Options).Select(o => o.Id).Distinct().Count());
     }
 
     // ---- Reading a project's form ----
@@ -159,10 +146,10 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
     {
         var projectId = await CreateProjectAsync();
 
-        var form = await GetAsync(projectId, Level);
+        var form = await GetAsync(projectId, InternalApproval);
 
-        Assert.Equal(24, form.Summary.Listed);
-        Assert.Equal(24, form.Summary.RequiredUnanswered);
+        Assert.Equal(39, form.Summary.Listed);
+        Assert.Equal(39, form.Summary.RequiredUnanswered);
     }
 
     [Fact]
@@ -288,13 +275,14 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task SaveAnswer_LevelOptionOfAnotherLevelQuestion_Throws400()
+    public async Task SaveAnswer_OptionOfAnotherSet_Throws400()
     {
         var projectId = await CreateProjectAsync();
-        var questions = (await GetAsync(projectId, Level)).Questions.Select(i => i.Question).ToList();
+        var question = (await GetAsync(projectId, Risk)).Questions[0].Question;
+        var otherSetsOption = (await GetAsync(projectId, InternalApproval)).Questions[0].Question.Options[0];
 
         var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
-            AnswerAsync(projectId, Level, questions[0].Id, new SaveAnswerDto { OptionId = questions[1].Options[0].Id }));
+            AnswerAsync(projectId, Risk, question.Id, new SaveAnswerDto { OptionId = otherSetsOption.Id }));
         Assert.Equal("Seçilen cevap bu soruya ait değil.", ex.Message);
     }
 
@@ -311,7 +299,7 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
             new SaveAnswerDto { OptionId = OptionId(question, "risk-present"), Note = "ERP dokümanı yok." });
 
         Assert.Equal(0, (await GetAsync(otherProjectId, Risk)).Summary.Answered);
-        foreach (var set in new[] { Level, RequestAnalysis, InternalApproval })
+        foreach (var set in new[] { RequestAnalysis, InternalApproval })
         {
             Assert.Equal(0, (await GetAsync(projectId, set)).Summary.Answered);
         }
@@ -331,10 +319,10 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
     public async Task SaveAnswer_ProjectNotActive_Throws409(ProjectStatus status)
     {
         var projectId = await TestProjects.CreateAsync(database, status);
-        var question = (await GetAsync(projectId, Level)).Questions[0].Question;
+        var question = (await GetAsync(projectId, InternalApproval)).Questions[0].Question;
 
         var ex = await Assert.ThrowsAsync<ConflictException>(() =>
-            AnswerAsync(projectId, Level, question.Id, new SaveAnswerDto { OptionId = question.Options[0].Id }));
+            AnswerAsync(projectId, InternalApproval, question.Id, new SaveAnswerDto { OptionId = question.Options[0].Id }));
         Assert.Equal(ProjectAccess.NotWritableMessage, ex.Message);
     }
 
@@ -342,10 +330,10 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
     public async Task SaveAnswer_UnknownProjectOrSet_Throws404()
     {
         var projectId = await CreateProjectAsync();
-        var question = (await GetAsync(projectId, Level)).Questions[0].Question;
+        var question = (await GetAsync(projectId, InternalApproval)).Questions[0].Question;
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            AnswerAsync(int.MaxValue, Level, question.Id, new SaveAnswerDto { OptionId = question.Options[0].Id }));
+            AnswerAsync(int.MaxValue, InternalApproval, question.Id, new SaveAnswerDto { OptionId = question.Options[0].Id }));
         await Assert.ThrowsAsync<NotFoundException>(() =>
             AnswerAsync(projectId, "no-such-set", question.Id, new SaveAnswerDto { OptionId = question.Options[0].Id }));
     }
@@ -356,7 +344,7 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
         var projectId = await TestProjects.CreateAsync(database, ProjectStatus.Closed);
 
         await Assert.ThrowsAsync<ConflictException>(() =>
-            SaveHeaderAsync(projectId, Level, new SaveQuestionnaireDto { Subcategory = RequestSource.Internal }));
+            SaveHeaderAsync(projectId, InternalApproval, new SaveQuestionnaireDto { Subcategory = RequestSource.Internal }));
     }
 
     [Fact]
@@ -365,7 +353,7 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
         var projectId = await CreateProjectAsync();
 
         await Assert.ThrowsAsync<ForbiddenException>(() => AsAsync(null,
-            s => s.SaveAsync(projectId, Level, new SaveQuestionnaireDto { Subcategory = RequestSource.Internal }, default)));
+            s => s.SaveAsync(projectId, InternalApproval, new SaveQuestionnaireDto { Subcategory = RequestSource.Internal }, default)));
 
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
@@ -407,16 +395,16 @@ public class QuestionnaireCrossTests(DatabaseFixture database)
     public async Task Save_SubcategoryBeforeAnyAnswer_CreatesTheForm_AndItsOwnQuestionsCanBeAnswered()
     {
         var projectId = await CreateProjectAsync(); // internal request
-        var externalOnly = (await ListAsync(Level, RequestSource.External))
-            .ExceptBy((await ListAsync(Level, RequestSource.Internal)).Select(q => q.Id), q => q.Id)
+        var externalOnly = (await ListAsync(RequestAnalysis, RequestSource.External))
+            .ExceptBy((await ListAsync(RequestAnalysis, RequestSource.Internal)).Select(q => q.Id), q => q.Id)
             .First();
 
-        var header = await SaveHeaderAsync(projectId, Level, new SaveQuestionnaireDto { Subcategory = RequestSource.External });
-        var form = await AnswerAsync(projectId, Level, externalOnly.Id, new SaveAnswerDto { OptionId = externalOnly.Options[0].Id });
+        var header = await SaveHeaderAsync(projectId, RequestAnalysis, new SaveQuestionnaireDto { Subcategory = RequestSource.External });
+        var form = await AnswerAsync(projectId, RequestAnalysis, externalOnly.Id, new SaveAnswerDto { OptionId = externalOnly.Options[0].Id });
 
         Assert.Equal(RequestSource.External, header.Subcategory);
-        Assert.Equal(26, header.Summary.Listed);
+        Assert.Equal(69, header.Summary.Listed);
         Assert.Equal(1, form.Summary.Answered);
-        Assert.Equal(RequestSource.External, (await GetAsync(projectId, Level)).Subcategory); // the form no longer follows the project
+        Assert.Equal(RequestSource.External, (await GetAsync(projectId, RequestAnalysis)).Subcategory); // the form no longer follows the project
     }
 }

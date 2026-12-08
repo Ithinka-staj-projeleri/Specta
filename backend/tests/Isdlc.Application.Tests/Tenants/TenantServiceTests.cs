@@ -92,7 +92,7 @@ public class TenantServiceTests(DatabaseFixture database)
         // The request goes back to working as nobody's company.
         Assert.Null(contextAfter);
 
-        // Faz 8, karar 15: nothing is copied; the company sets up its own work, questions and labels. B6-1: the five
+        // Faz 8, karar 15: nothing is copied; the company sets up its own work, questions and labels. B6-1: the three
         // question set types are there, without questions.
         var (sets, questions, labels, templates, admin) = await InCompanyAsync(tenant.Id, async db => (
             await db.QuestionSets.OrderBy(s => s.Code).Select(s => s.Code).ToListAsync(),
@@ -100,7 +100,7 @@ public class TenantServiceTests(DatabaseFixture database)
             await db.Labels.CountAsync(),
             await db.ProjectTemplates.CountAsync(),
             await db.Users.SingleAsync()));
-        Assert.Equal(["customer-fit", "internal-approval", "level", "request-analysis", "risk-analysis"], sets);
+        Assert.Equal(["internal-approval", "request-analysis", "risk-analysis"], sets);
         Assert.Equal((0, 0, 0), (questions, labels, templates));
         Assert.Equal((request.Admin!.Email, true, true), (admin.Email, admin.IsTenantAdmin, admin.MustChangePassword));
         // The administrator account starts with no permission (karar 4); it gives itself some if it also works in the flow.

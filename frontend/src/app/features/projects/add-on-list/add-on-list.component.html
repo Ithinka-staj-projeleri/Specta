@@ -1,6 +1,6 @@
 <div class="toolbar">
   <p class="note">
-    Bu projeye bağlı ek geliştirmeler. Her biri kendi süreci, seviyesi, riskleri ve dokümanlarıyla ayrı bir kayıttır.
+    Bu projeye bağlı ek geliştirmeler. Her biri kendi süreci, riskleri ve dokümanlarıyla ayrı bir kayıttır.
   </p>
   @if (canAdd()) {
     <a class="button primary" routerLink="/requests/new" [queryParams]="{ parentProjectId: projectId() }">
@@ -28,7 +28,6 @@
           <th>Ek geliştirme</th>
           <th>Görevler</th>
           <th>Durum</th>
-          <th>Seviye</th>
           <th>Sorumlu</th>
         </tr>
       </thead>
@@ -47,7 +46,6 @@
               }
             </td>
             <td><app-status-badge [label]="statusLabels[item.status]" [tone]="statusTones[item.status]" /></td>
-            <td>{{ item.level ?? '—' }}</td>
             <td>{{ item.owner?.fullName ?? 'Atanmadı' }}</td>
           </tr>
         }

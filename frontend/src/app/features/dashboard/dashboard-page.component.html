@@ -180,10 +180,6 @@
     <!-- ---- Statuses and work items ---- -->
     <section class="card panel">
       <h3>Durumlara göre kayıtlar</h3>
-      <p class="levels small" aria-label="Seviyeye göre açık kayıtlar">
-        <b>Seviye 1:</b> {{ d.levels.level1 }} · <b>Seviye 2:</b> {{ d.levels.level2 }} ·
-        <b>Seviye 3:</b> {{ d.levels.level3 }} · <b>Belirlenmedi:</b> {{ d.levels.notSet }}
-      </p>
       <ol class="stages">
         @for (row of d.statuses; track row.status) {
           <li [class.request]="row.status === 'UnderReview'" [class.zero]="row.count === 0">
@@ -201,78 +197,40 @@
       </p>
     </section>
 
-    <!-- ---- High risks and acceptance queue ---- -->
-    <div class="columns">
-      <section class="card panel">
-        <h3>Yüksek riskler <span class="count">{{ d.highRisks.totalCount }}</span></h3>
-        @if (d.highRisks.items.length === 0) {
-          <p class="empty">Yüksek risk yok.</p>
-        } @else {
-          <ul class="rows">
-            @for (risk of d.highRisks.items; track risk.id) {
-              <li>
-                <a [routerLink]="['/projects', risk.project.id]" [queryParams]="{ tab: 'risks' }">
-                  <span class="main">
-                    <span class="code">{{ risk.project.code }} · {{ risk.code }}</span>
-                    <b>{{ risk.title }}</b>
-                    <span class="muted small">
-                      Sorumlu: {{ risk.owner.fullName }} · {{ riskStatusLabels[risk.status] }}
-                    </span>
+    <!-- ---- High risks ---- -->
+    <section class="card panel">
+      <h3>Yüksek riskler <span class="count">{{ d.highRisks.totalCount }}</span></h3>
+      @if (d.highRisks.items.length === 0) {
+        <p class="empty">Yüksek risk yok.</p>
+      } @else {
+        <ul class="rows">
+          @for (risk of d.highRisks.items; track risk.id) {
+            <li>
+              <a [routerLink]="['/projects', risk.project.id]" [queryParams]="{ tab: 'risks' }">
+                <span class="main">
+                  <span class="code">{{ risk.project.code }} · {{ risk.code }}</span>
+                  <b>{{ risk.title }}</b>
+                  <span class="muted small">
+                    Sorumlu: {{ risk.owner.fullName }} · {{ riskStatusLabels[risk.status] }}
                   </span>
-                  <span class="side">
-                    <app-status-badge
-                      [label]="risk.score + ' · ' + severityLabels[severityOf(risk.score)]"
-                      [tone]="severityTones[severityOf(risk.score)]"
-                    />
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
-          @if (d.highRisks.totalCount > d.highRisks.items.length) {
-            <p class="more muted small">
-              İlk {{ d.highRisks.items.length }} risk gösteriliyor (toplam {{ d.highRisks.totalCount }}).
-            </p>
+                </span>
+                <span class="side">
+                  <app-status-badge
+                    [label]="risk.score + ' · ' + severityLabels[severityOf(risk.score)]"
+                    [tone]="severityTones[severityOf(risk.score)]"
+                  />
+                </span>
+              </a>
+            </li>
           }
+        </ul>
+        @if (d.highRisks.totalCount > d.highRisks.items.length) {
+          <p class="more muted small">
+            İlk {{ d.highRisks.items.length }} risk gösteriliyor (toplam {{ d.highRisks.totalCount }}).
+          </p>
         }
-      </section>
-
-      <section class="card panel">
-        <h3>Uygunluk kararı bekleyen talepler <span class="count">{{ d.acceptanceQueue.totalCount }}</span></h3>
-        @if (d.acceptanceQueue.items.length === 0) {
-          <p class="empty">Uygunluk kararı bekleyen talep yok.</p>
-        } @else {
-          <ul class="rows">
-            @for (item of d.acceptanceQueue.items; track item.project.id) {
-              <li>
-                <a [routerLink]="['/projects', item.project.id]" [queryParams]="{ tab: 'assessment' }">
-                  <span class="main">
-                    <span class="code">{{ item.project.code }}</span>
-                    <b>{{ item.project.name }}</b>
-                    <span class="muted small">Müşteri uygunluğu</span>
-                  </span>
-                  <span class="side">
-                    @if (item.rating; as rating) {
-                      <span class="small muted">{{ item.score }} / 100</span>
-                      <app-status-badge [label]="fitLabels[rating]" [tone]="fitTones[rating]" />
-                    } @else {
-                      <span class="small muted">
-                        Anket eksik ({{ item.answeredCount }}/{{ item.questionCount }})
-                      </span>
-                    }
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
-          @if (d.acceptanceQueue.totalCount > d.acceptanceQueue.items.length) {
-            <p class="more muted small">
-              İlk {{ d.acceptanceQueue.items.length }} talep gösteriliyor (toplam {{ d.acceptanceQueue.totalCount }}).
-            </p>
-          }
-        }
-      </section>
-    </div>
+      }
+    </section>
 
     <!-- ---- Overdue issues and recent activity ---- -->
     <div class="columns">

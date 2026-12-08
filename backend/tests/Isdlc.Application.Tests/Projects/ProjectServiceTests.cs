@@ -97,7 +97,7 @@ public class ProjectServiceTests(DatabaseFixture database)
     // ---- Create ----
 
     [Fact]
-    public async Task Create_AsAnalyst_StartsUnderReviewWithoutPriorityOrLevel()
+    public async Task Create_AsAnalyst_StartsUnderReviewWithoutPriority()
     {
         var analyst = await NewUserAsync(Permission.Analysis, fullName: "Test Analist");
 
@@ -107,7 +107,6 @@ public class ProjectServiceTests(DatabaseFixture database)
         Assert.Equal((ProjectStatus.UnderReview, ProjectStatusCategory.Waiting), (project.Status, project.StatusCategory));
         Assert.Equal(ProjectKind.Request, project.Kind);
         Assert.Null(project.Priority);
-        Assert.Null(project.Level);
         Assert.Matches("^[1-9][0-9]*$", project.Code);
         // CreatedBy is not checked here: AuditableEntityInterceptor takes the user from the fixture's DI container
         // (Elif Yılmaz), not from the TestUser given to the service. In the API both are the signed-in user.

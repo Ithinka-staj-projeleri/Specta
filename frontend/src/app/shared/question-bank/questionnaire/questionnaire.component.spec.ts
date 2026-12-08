@@ -9,7 +9,7 @@ const URL = '/api/v1/projects/7/questionnaires/risk-analysis';
 function form(change: Partial<Questionnaire> = {}): Questionnaire {
   return {
     projectId: 7,
-    set: { code: 'risk-analysis', name: 'Risk Analiz Formu', sourceDocument: 'ISDLC-Form-Analiz-014', version: '2.0', answerMode: 'SharedOptions' },
+    set: { code: 'risk-analysis', name: 'Risk Analiz Formu', sourceDocument: 'ISDLC-Form-Analiz-014', version: '2.0' },
     subcategory: 'Internal',
     participants: null,
     assessedOn: null,
@@ -22,8 +22,8 @@ function form(change: Partial<Questionnaire> = {}): Questionnaire {
         text: 'Kapsam yazılı mı?', requirement: 'Required', expectedInfo: null, riskDescription: 'Kapsam belirsiz kalabilir.',
         suggestedAction: null, reference: null,
         options: [
-          { id: 1, code: 'risk-present', label: 'Risk Var', points: null, meaning: 'Negative', isScored: true, requiresNote: true },
-          { id: 3, code: 'no-risk', label: 'Risk Yok', points: null, meaning: 'Complete', isScored: false, requiresNote: false },
+          { id: 1, code: 'risk-present', label: 'Risk Var', meaning: 'Negative', isScored: true, requiresNote: true },
+          { id: 3, code: 'no-risk', label: 'Risk Yok', meaning: 'Complete', isScored: false, requiresNote: false },
         ],
       },
       answer: null,
@@ -32,7 +32,6 @@ function form(change: Partial<Questionnaire> = {}): Questionnaire {
       listed: 1, answered: 0, requiredUnanswered: 1, isComplete: false, missingNote: 0,
       byMeaning: { complete: 0, partial: 0, open: 0, negative: 0, notApplicable: 0 },
     },
-    result: null,
     ...change,
   };
 }

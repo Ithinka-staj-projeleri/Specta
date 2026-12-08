@@ -1,11 +1,9 @@
-using Isdlc.Application.Assessment;
 using Isdlc.Application.Common.Exceptions;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.Dashboard;
 using Isdlc.Application.Dashboard.Dtos;
 using Isdlc.Application.Risks;
 using Isdlc.Application.Tests.Common;
-using Isdlc.Domain.Assessment;
 using Isdlc.Domain.Identity;
 using Isdlc.Domain.OpenIssues;
 using Isdlc.Domain.Projects;
@@ -419,89 +417,7 @@ public class DashboardServiceTests(DatabaseFixture database)
         Assert.Equal(RiskStatus.Monitoring, dashboard.HighRisks.Items[1].Status);
     }
 
-    // ---- Levels (decision 12) ----
-
-    [Fact]
-    public async Task Levels_Mine_CountsOpenRecordsByAppliedLevel()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        await SetLevelAsync(await NewProjectAsync(ownerId: analyst, status: ProjectStatus.UnderReview), 1);
-        await SetLevelAsync(await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Planned), 2);
-        await SetLevelAsync(await NewProjectAsync(ownerId: analyst), 2);
-        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.UnderReview);                       // not set yet
-        await SetLevelAsync(await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Closed), 3);    // not open
-
-        var dashboard = await AsAsync(analyst);
-
-        Assert.Equal(new LevelCountsDto(1, 2, 0, 1), dashboard.Levels);
-        var levels = dashboard.Levels;
-        Assert.Equal(
-            dashboard.Summary.WaitingRequests + dashboard.Summary.ActiveProjects,
-            levels.Level1 + levels.Level2 + levels.Level3 + levels.NotSet);
-    }
-
-    // ---- Customer fit queue (decision 13, docs/assessment-api.md → Gösterge paneli) ----
-
-    [Fact]
-    public async Task AcceptanceQueue_Mine_ExternalRequestsUnderReview_WithRatingOnceFullyAnswered()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var notAnswered = await ExternalRequestAsync(analyst);
-        var fit = await ExternalRequestAsync(analyst);
-        var conditional = await ExternalRequestAsync(analyst);
-        var partly = await ExternalRequestAsync(analyst);
-        var accepted = await NewProjectAsync(analyst, status: ProjectStatus.Active, source: RequestSource.External);
-        var internalRequest = await NewProjectAsync(analyst, status: ProjectStatus.UnderReview);
-        await AnswerFitAsync(fit, q => TestQuestionnaires.Points(q, 9));
-        await AnswerFitAsync(conditional, q => TestQuestionnaires.Points(q, 7));
-        var answeredFive = 0;
-        await AnswerFitAsync(partly, q => answeredFive++ < 5 ? TestQuestionnaires.Points(q, 10) : null);
-        await AnswerFitAsync(accepted, q => TestQuestionnaires.Points(q, 10));
-
-        var dashboard = await AsAsync(analyst);
-
-        // Oldest request first: the order they were opened in.
-        Assert.Equal(4, dashboard.AcceptanceQueue.TotalCount);
-        Assert.Equal([notAnswered, fit, conditional, partly], dashboard.AcceptanceQueue.Items.Select(x => x.Project.Id));
-        Assert.DoesNotContain(dashboard.AcceptanceQueue.Items, x => x.Project.Id == internalRequest);
-        var items = dashboard.AcceptanceQueue.Items;
-
-        Assert.Equal((0, 10, 0, (CustomerFitRating?)null),
-            (items[0].AnsweredCount, items[0].QuestionCount, items[0].Score, items[0].Rating));
-        Assert.Equal((10, 90, (CustomerFitRating?)CustomerFitRating.Fit),
-            (items[1].AnsweredCount, items[1].Score, items[1].Rating));
-        Assert.Equal((70, (CustomerFitRating?)CustomerFitRating.ConditionallyFit), (items[2].Score, items[2].Rating));
-        Assert.Equal((5, 50, (CustomerFitRating?)null), (items[3].AnsweredCount, items[3].Score, items[3].Rating));
-    }
-
-    [Fact]
-    public async Task AcceptanceQueue_MatchesTheSurveyResult()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var projectId = await ExternalRequestAsync(analyst);
-        var points = new Queue<int>([10, 2, 8, 0, 5, 6, 9, 3, 7, 4]); // 54
-        await AnswerFitAsync(projectId, q => TestQuestionnaires.Points(q, points.Dequeue()));
-
-        var dashboard = await AsAsync(analyst);
-
-        // The dashboard and the Seviye & Uygunluk tab use the same rules and bands, so they always show the same result.
-        var item = Assert.Single(dashboard.AcceptanceQueue.Items, x => x.Project.Id == projectId);
-        Assert.Equal((54, (CustomerFitRating?)CustomerFitRating.Risky), (item.Score, item.Rating));
-    }
-
     // ---- Helpers ----
-
-    private Task<int> ExternalRequestAsync(int analystId) =>
-        NewProjectAsync(analystId, status: ProjectStatus.UnderReview, source: RequestSource.External);
-
-    private async Task SetLevelAsync(int projectId, int level)
-    {
-        await using var scope = database.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-        project.Level = level;
-        await db.SaveChangesAsync();
-    }
 
     private async Task SetDueAsync(int workItemId, DateOnly due)
     {
@@ -529,7 +445,4 @@ public class DashboardServiceTests(DatabaseFixture database)
         });
         await db.SaveChangesAsync();
     }
-
-    private Task AnswerFitAsync(int projectId, Func<Domain.QuestionBank.Question, Domain.QuestionBank.QuestionOption?> choose) =>
-        TestQuestionnaires.AnswerAsync(database, projectId, CustomerFitRules.SetCode, RequestSource.External, choose);
 }

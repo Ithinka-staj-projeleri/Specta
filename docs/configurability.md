@@ -78,7 +78,7 @@ Aşağıdaki alt bölümler A2'nin uyguladığı altı yetkili düzeni anlatır;
 - Enum veritabanında metin olarak tutulur (AGENTS.md Bölüm 8). Ekrandaki adlar tek yerde: `PermissionNames.ToDisplayName()`
   (bugünkü `UserRoleNames`'in yerini alır). Frontend'de karşılığı `shared/models/permission.ts`.
 - **Akış dışındaki işler yetki istemez** (karar 2a). Şirketin her aktif kullanıcısı risk, açık konu, tutanak, gereksinim,
-  doküman, seviye ve uygunluk formları, panel, arama ve yapay zekâ yardımcılarını (e-postadan taslak hariç) kullanır.
+  doküman, soru formları, panel, arama ve yapay zekâ yardımcılarını (e-postadan taslak hariç) kullanır.
   Bunlarda bugün unvana bakan bir kural varsa kaldırılır.
 
 ### Veri modeli

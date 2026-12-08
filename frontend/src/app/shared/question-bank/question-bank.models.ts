@@ -5,9 +5,6 @@ import { UserSummary } from '../models/user-summary';
 /** The question's subcategory: the project's request source. */
 export type Subcategory = 'Internal' | 'External' | 'Affiliated';
 
-/** SharedOptions: the set's options for every question; QuestionOptions: each question has its own (level). */
-export type AnswerMode = 'SharedOptions' | 'QuestionOptions';
-
 export type QuestionRequirement = 'Required' | 'Conditional';
 
 /** What an option means, whatever its label on the form says. */
@@ -18,14 +15,12 @@ export interface QuestionSet {
   name: string;
   sourceDocument: string;
   version: string;
-  answerMode: AnswerMode;
 }
 
 export interface QuestionOption {
   id: number;
   code: string;
   label: string;
-  points: number | null;
   meaning: OptionMeaning | null;
   /** Risk analysis "Risk Var" / "Belirsiz": probability and severity are entered. */
   isScored: boolean;
@@ -87,8 +82,6 @@ export interface Questionnaire {
   approvedOn: string | null;
   questions: QuestionnaireItem[];
   summary: QuestionnaireSummary;
-  /** The form's own result (level, ratio, risk summary); filled by each form's own work. */
-  result: unknown;
 }
 
 export interface SaveQuestionnaire {

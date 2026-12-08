@@ -31,7 +31,7 @@ public class Question : ITenantOwned
     /// <summary>The form's list order.</summary>
     public int Order { get; set; }
 
-    /// <summary>"1-Temel" (request analysis), "1" / "2" (level: document / research level).</summary>
+    /// <summary>"1-Temel" (request analysis).</summary>
     public string? Section { get; set; }
 
     /// <summary>Question / risk / control group.</summary>
@@ -42,7 +42,7 @@ public class Question : ITenantOwned
 
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Null when the form has no "Zorunluluk" column (level, internal approval).</summary>
+    /// <summary>Null when the form has no "Zorunluluk" column (internal approval).</summary>
     public QuestionRequirement? Requirement { get; set; }
 
     /// <summary>"Beklenen Bilgi / Çıktı" (request analysis).</summary>
@@ -57,7 +57,4 @@ public class Question : ITenantOwned
     public string? Reference { get; set; }
 
     public bool IsActive { get; set; } = true;
-
-    /// <summary>Options of this question only (level); empty for sets with shared options.</summary>
-    public List<QuestionOption> Options { get; set; } = [];
 }

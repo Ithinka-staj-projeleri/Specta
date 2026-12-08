@@ -15,7 +15,7 @@ namespace Isdlc.Application.QuestionBank;
 /// </summary>
 public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserService currentUser) : IQuestionSetEditService
 {
-    // Bands are stored camelCase (the seed file's shape) and read case-insensitively, as ScoreBands does.
+    // Bands are stored camelCase (the seed file's shape) and read case-insensitively.
     private static readonly JsonSerializerOptions BandsJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -53,13 +53,11 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
             .OrderBy(q => q.Order)
             .ThenBy(q => q.No)
             .ToListAsync(cancellationToken);
-        var optionsOf = options.Where(o => o.QuestionId != null).ToLookup(o => o.QuestionId!.Value);
 
         return new QuestionSetEditDto(
-            new QuestionSetDto(set.Code, set.Name, set.SourceDocument, set.Version, set.AnswerMode),
+            new QuestionSetDto(set.Code, set.Name, set.SourceDocument, set.Version),
             set.IsCustomized,
             options
-                .Where(o => o.QuestionId == null)
                 .Select(o => new SharedOptionEditDto(
                     o.Id, Code(o.Key, prefix), o.Label, o.Meaning, o.IsScored, o.RequiresNote, byOption.GetValueOrDefault(o.Id)))
                 .ToList(),
@@ -68,10 +66,7 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
                 .Select(q => new QuestionEditDto(
                     q.Id, Code(q.Key, prefix), q.No, q.Order, q.Subcategory, q.Section, q.Group, q.Topic, q.Text, q.Requirement,
                     q.ExpectedInfo, q.RiskDescription, q.SuggestedAction, q.Reference, q.IsActive,
-                    byQuestion.GetValueOrDefault(q.Id),
-                    optionsOf[q.Id]
-                        .Select(o => new QuestionOptionEditDto(o.Id, o.Label, o.Points, byOption.GetValueOrDefault(o.Id)))
-                        .ToList()))
+                    byQuestion.GetValueOrDefault(q.Id)))
                 .ToList());
     }
 
@@ -84,7 +79,7 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
         if (request.SharedOptions is { } sharedOptions)
         {
             var shared = await db.QuestionOptions
-                .Where(o => o.QuestionSetId == set.Id && o.QuestionId == null)
+                .Where(o => o.QuestionSetId == set.Id)
                 .ToDictionaryAsync(o => o.Id, cancellationToken);
             foreach (var given in sharedOptions)
             {
@@ -110,7 +105,6 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
     {
         RequireTenantAdmin();
         var set = await LoadSetAsync(setCode, cancellationToken);
-        Validate(set, request);
 
         var questions = db.Questions.Where(q => q.QuestionSetId == set.Id);
         var no = (await questions.MaxAsync(q => (int?)q.No, cancellationToken) ?? 0) + 1;
@@ -124,7 +118,6 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
         };
         Apply(set, question, request);
         db.Questions.Add(question);
-        SetOptions(set, question, request.Options ?? [], new Dictionary<int, QuestionOption>());
 
         return await SaveAsync(set, cancellationToken);
     }
@@ -135,16 +128,9 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
         RequireTenantAdmin();
         var set = await LoadSetAsync(setCode, cancellationToken);
         var question = await db.Questions
-            .Include(q => q.Options)
             .SingleOrDefaultAsync(q => q.Id == questionId && q.QuestionSetId == set.Id, cancellationToken)
             ?? throw new NotFoundException("Soru bulunamadı.");
-        Validate(set, request);
         Apply(set, question, request);
-
-        if (set.AnswerMode == AnswerMode.QuestionOptions)
-        {
-            await ReplaceOptionsAsync(set, question, request.Options ?? [], cancellationToken);
-        }
 
         return await SaveAsync(set, cancellationToken);
     }
@@ -192,15 +178,6 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
         return await GetAsync(set.Code, cancellationToken);
     }
 
-    private static void Validate(QuestionSet set, SaveQuestionDto request)
-    {
-        var errors = QuestionSetEditRules.QuestionErrors(set.Code, set.AnswerMode, request);
-        if (errors.Count > 0)
-        {
-            throw new FieldValidationException(errors);
-        }
-    }
-
     private static void Apply(QuestionSet set, Question question, SaveQuestionDto request)
     {
         question.Subcategory = request.Subcategory;
@@ -214,66 +191,6 @@ public class QuestionSetEditService(IApplicationDbContext db, ICurrentUserServic
         question.SuggestedAction = QuestionSetEditRules.Clean(request.SuggestedAction);
         question.Reference = QuestionSetEditRules.Clean(request.Reference);
         question.IsActive = request.IsActive;
-    }
-
-    /// <summary>
-    /// The question's options become the given list, in its order: listed ones are updated, new ones (no Id) added, the
-    /// rest removed. An option with answers cannot be removed (409); the question can be deactivated instead.
-    /// </summary>
-    private async Task ReplaceOptionsAsync(
-        QuestionSet set, Question question, List<QuestionOptionInputDto> given, CancellationToken cancellationToken)
-    {
-        var current = question.Options.ToDictionary(o => o.Id);
-        if (given.Any(o => o.Id is { } id && !current.ContainsKey(id)))
-        {
-            throw QuestionSetEditRules.Field("options", QuestionSetEditRules.UnknownOptionMessage);
-        }
-
-        var keptIds = given.Where(o => o.Id is not null).Select(o => o.Id!.Value).ToHashSet();
-        var removed = current.Values.Where(o => !keptIds.Contains(o.Id)).ToList();
-        if (removed.Count > 0)
-        {
-            var removedIds = removed.Select(o => o.Id).ToList();
-            if (await db.QuestionAnswers.AnyAsync(a => a.OptionId != null && removedIds.Contains(a.OptionId.Value), cancellationToken))
-            {
-                throw new ConflictException(QuestionSetEditRules.OptionInUseMessage);
-            }
-
-            // Reference data nobody answered with: nothing points at it, so it goes.
-            foreach (var option in removed)
-            {
-                question.Options.Remove(option);
-                db.QuestionOptions.Remove(option);
-            }
-        }
-
-        SetOptions(set, question, given, current);
-    }
-
-    /// <summary>
-    /// Labels, points and order from the list; an option without Id is added with a key after the highest the question's
-    /// options ever had, so a removed option's key is never reused.
-    /// </summary>
-    private void SetOptions(
-        QuestionSet set, Question question, List<QuestionOptionInputDto> given, IReadOnlyDictionary<int, QuestionOption> current)
-    {
-        var keys = current.Values.Select(o => o.Key).ToList();
-        for (var i = 0; i < given.Count; i++)
-        {
-            var input = given[i];
-            if (input.Id is not { } id || !current.TryGetValue(id, out var option))
-            {
-                var key = $"{question.Key}/{QuestionSetEditRules.NextOptionNumber(question.Key, keys)}";
-                keys.Add(key);
-                option = new QuestionOption { QuestionSetId = set.Id, Question = question, Key = key };
-                question.Options.Add(option);
-                db.QuestionOptions.Add(option);
-            }
-
-            option.Label = input.Label.Trim();
-            option.Points = input.Points;
-            option.Order = i + 1;
-        }
     }
 
     private static IReadOnlyList<BandEditDto> ReadBands(string? json) =>

@@ -6,8 +6,8 @@ Durum: Faz 4–7'de yazıldı ve denendi; **Faz 8 ile baştan yazıldı** (B11: 
 üç yetki). Faz 8 hâli henüz ekranda baştan sona denenmedi; ekran metinleri koddan alındı (en alttaki "Denendi").
 
 Anlatılacak hikâye: *"Bir talep sisteme girdiği andan itibaren yapılacak iş görevlerle görünür: kim neyi yapıyor, ne neyi
-bekliyor, neyin onayı gerekiyor. Şirket bunu kendi şablonlarıyla kuruyor. Seviye, uygunluk, riskler, toplantılar ve açık
-konular projenin içinde. Yapay zekâ öneri hazırlıyor, kaydı kişi yapıyor. Aynı uygulamayı başka bir şirket de kendi
+bekliyor, neyin onayı gerekiyor. Şirket bunu kendi şablonlarıyla kuruyor. Riskler, toplantılar ve açık konular
+projenin içinde. Yapay zekâ öneri hazırlıyor, kaydı kişi yapıyor. Aynı uygulamayı başka bir şirket de kendi
 kullanıcıları, etiketleri, soruları ve şablonlarıyla kullanabiliyor; iki şirket birbirinin hiçbir kaydını görmüyor."*
 
 ## Hazırlık (demodan önce)
@@ -30,7 +30,7 @@ geçici parolası demo sırasında ekranda üretilir.
 
 | Kişi | Şirket · yetki | Ne yapar |
 | --- | --- | --- |
-| Elif Yılmaz (`elif.yilmaz@isdlc.local`) | Ithinka · Analiz | Talebi e-postadan ve şablondan açar; uygunluk, seviye, görevler, tutanak, açık konu, risk |
+| Elif Yılmaz (`elif.yilmaz@isdlc.local`) | Ithinka · Analiz | Talebi e-postadan ve şablondan açar; görevler, tutanak, açık konu, risk |
 | Mert Kaya (`mert.kaya@isdlc.local`) | Ithinka · Şirket Yöneticisi (bütün yetkiler) | Projeyi şablon olarak kaydeder; "Onay gerekir" işaretli görevi tamamlar ("onayınızı bekliyor" bildirimiyle gelir) |
 | Ayşe Demir (`ayse.demir@isdlc.local`) | Ithinka · Proje Yönetimi | Aşama ekler, görevleri birbirine bağlar |
 | Can Öztürk | Ithinka · yetkisi yok (ekip üyesi) | Görevlerin ve toplantı aksiyonunun sorumlusu; profili ve iş yükü gösterilir |
@@ -49,7 +49,7 @@ Pencere 1 → Elif.
 | # | Ekran | Yapılacak | Görülmesi gereken |
 | --- | --- | --- | --- |
 | 1.1 | Giriş | Elif olarak giriş yap | Üst barda "Specta · Ithinka" ve "Elif Yılmaz" |
-| 1.2 | Gösterge Paneli | Göster | "Merhaba, Elif"; **Bana atanan görevler**, **Bana atanan açık konular**, **Ekip iş yükü** (kişi başına açık konu ve açık görev), **Durumlara göre kayıtlar**, **Yüksek riskler**, **Uygunluk kararı bekleyen talepler**, **Son hareketler** |
+| 1.2 | Gösterge Paneli | Göster | "Merhaba, Elif"; **Bana atanan görevler**, **Bana atanan açık konular**, **Ekip iş yükü** (kişi başına açık konu ve açık görev), **Durumlara göre kayıtlar**, **Yüksek riskler**, **Son hareketler** |
 | 1.3 | Menü → Projeler | Sekmeleri göster | Talepler ve projeler tek listede: **Talepler** (Değerlendirmede), **Aktif** (Planlandı, Devam Ediyor), **Tümü**. Her satırda görev ilerlemesi |
 | 1.4 | Proje **14 · Saha Servis Mobil Uygulaması** → **Görevler** | Listeyi "Aşamaya göre" grupla; sonra **Pano** | Beş aşama (Analiz, Tasarım, Geliştirme, Test ve Kabul, Canlıya Geçiş); görevlerde etiketler, sorumlu baş harfleri, "Onay" rozeti; beklediği görev bitmemiş görevlerde kırmızı kilit. Panoda her durum bir sütun |
 
@@ -82,19 +82,13 @@ gizlenir. Şablon seçilince proje boş değil, işin iskeletiyle başlıyor."*
 
 *Yedek:* Yapay zekâ "servis yoğun" derse formu elle doldur (alanlar 3.1'deki gibi). Uygulamanın geri kalanı etkilenmez.
 
-### 4. Uygunluk, seviye ve karar (4 dk)
+### 4. Karar (1 dk)
 
 | # | Ekran | Yapılacak | Görülmesi gereken |
 | --- | --- | --- | --- |
-| 4.1 | **Seviye & Uygunluk** → Müşteri uygunluğu | 10 soruya 0–10 puan ver (8, 7, 8, 6, 5, 7, 8, 8, 6, 7) | **70 / 100 · Şartlı uygun**. Sonuç bir öneridir; kararı kişi verir |
-| 4.2 | Seviye belirleme | 26 soruda her birinin ortadaki seçeneğini seç | **Doküman seviyesi: Seviye 2**, **Araştırma süresi: 5 gün** |
-| 4.3 | **Seviyeyi projeye uygula** | — | Projede Seviye 2 · 5 gün; Genel Bilgiler'de de Seviye 2 |
-| 4.4 | Proje başlığındaki **Durum** → Yeni durum: *Planlandı* | Kaydet | Durum **Planlandı**; proje Projeler → Aktif sekmesine geçer |
+| 4.1 | Proje başlığındaki **Durum** → Yeni durum: *Planlandı* | Kaydet | Durum **Planlandı**; proje Projeler → Aktif sekmesine geçer |
 
-*Anlatım: "Uygunluk ve seviye şirketin kendi formlarındaki sorulardan, eşikleri de form tanımından hesaplanıyor. Talebin
-kabulü bir durum değişikliği: kim yaptı, ne zaman yaptı kayıtta."*
-
-*Not:* Bir cevap kaydedilirken butonlar bir an kilitlenir; çok hızlı tıklanırsa ikinci tıklama alınmaz. Sakin sırayla seç.
+*Anlatım: "Talebin kabulü bir durum değişikliği: kim yaptı, ne zaman yaptı kayıtta."*
 
 ### 5. Görevlerle çalışma (8 dk)
 
@@ -249,7 +243,6 @@ Barkod okuyucu olarak telefon kamerasının yeterli olacağı varsayılıyor.
 | Yapay zekâ "servis yoğun" diyor | Model sağlayıcısı geçici olarak cevap vermiyor. Bir kez daha dene; olmazsa elle gir |
 | Giriş yapılamıyor | Test parolası tanımlı mı (README); veritabanı sıfırlandıysa API'yi parola tanımlıyken yeniden başlat |
 | İkinci şirkette giriş "E-posta veya parola hatalı" diyor | Geçici parola yanlış kopyalandı. 9.2'deki mesaj parolayı bir kez gösterir; mesajı kapatmadan kopyala |
-| Seviye / uygunluk cevabı işaretlenmedi | Önceki tıklama kaydedilirken butonlar kilitliydi; bir saniye bekleyip tekrar tıkla |
 | Zilde bildirim görünmüyor | Zil dakikada bir yenilenir; sayfayı yenile. Kimse kendi işlemi için bildirim almaz |
 | Örnek projelerin görevleri yok | Veritabanı sıfırlanmadan eski verilerle açılmış; örnek projeler yalnızca hiç proje yokken yüklenir (Hazırlık 1) |
 | Şablon listesinde 3.2'de şablon çıkmıyor | 2. bölüm atlandı ya da şablon pasif; Mert ile 2.1'i yap |

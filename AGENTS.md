@@ -40,7 +40,6 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Giriş ve kullanıcı/rol yönetimi | `Identity` | Kullanıcı girişi, roller |
 | Talepler ve projeler | `Projects` | Talep kaydı, tek proje listesi, proje detayı, projenin durumu ve Talep Ret / Erteleme Formu |
 | Görevler (Faz 8) | `WorkItems` | Projede aşama ve görev, sorumlular, etiketler, bekleme bağlantıları, görev ekleri, proje şablonları (bkz. [docs/work-items.md](docs/work-items.md)) |
-| Seviye ve uygunluk | `Assessment` | Seviye belirleme formu, müşteri uygunluk anketi (Faz 4 · B2) |
 | Gereksinimler | `Requirements` | Gereksinim / User Story kayıtları |
 | Risk yönetimi | `Risks` | Risk kaydı, olasılık × etki skoru |
 | Açık konular | `OpenIssues` | Soru, aksiyon, karar, değişiklik talebi kayıtları |
@@ -177,10 +176,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Yapay zekâ kullanım kaydı (Faz 7, A9) | `AiUsage`; şirketin modeli `Tenant.AiModel` |
 | Ek geliştirme (devam eden projeye ek modül / geliştirme) ve ait olduğu proje | `Project` (`RequestType.AdditionalModule`, `Project.ParentProjectId`; kodu `14 / EG-01`) |
 | Oluşturan / güncelleyen bilgisi | `AuditableEntity` (`CreatedAt`, `CreatedById`, `UpdatedAt`, `UpdatedById`) |
-| Seviye | `Level` (`Project.Level`, 1–3; yalnızca `Assessment` uygular) |
-| Seviye belirleme formu / sonucu | Soru seti `level` (`Questionnaire`); `LevelResultDto` (doküman seviyesi 1–3 ve araştırma süresi; saklanmaz, hesaplanır). Uygulanınca `Project.Level`, `Project.ResearchDays` |
-| Müşteri uygunluk anketi / sonucu | Soru seti `customer-fit` (yalnızca dış talep); `CustomerFitRating` (`Fit`, `ConditionallyFit`, `Risky`, `NotFit`; saklanmaz, hesaplanır) |
-| Formun eşikleri | `QuestionSet.Bands` (seed dosyasındaki `bands`), `ScoreBands`; eşikler koda yazılmaz |
+| Formun eşikleri | `QuestionSet.Bands` (seed dosyasındaki `bands`; bugün risk analizinin dereceleri); eşikler koda yazılmaz |
 | Gereksinim (User Story dahil) | `Requirement` |
 | Gereksinim türü / önceliği / durumu | `RequirementType` (`Business`, `Functional`, `NonFunctional`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
 | Kabul ölçütleri | `AcceptanceCriteria` |
@@ -202,9 +198,9 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Talep Analizi'nden aktarılan kayıt / görüşme yöntemi | `OpenIssue.SourceQuestionAnswerId` / `Questionnaire.Method` |
 | Bildirim | `Notification` (alıcı başına bir satır; `ReadAt` okunma zamanı). Modüller yalnızca `INotificationService` ile gönderir |
 | Denetim kaydı | `AuditLog` |
-| Soru bankası: soru seti / soru / seçenek | `QuestionSet` (`level`, `request-analysis`, `risk-analysis`, `internal-approval`) / `Question` / `QuestionOption` |
+| Soru bankası: soru seti / soru / seçenek | `QuestionSet` (`request-analysis`, `risk-analysis`, `internal-approval`) / `Question` / `QuestionOption` (setin ortak seçeneği) |
 | Formu olan proje / alt kategori (soru listesi seçimi) | Yalnızca talep projeleri (`QuestionnaireRules.HasForms`; Faz 8 · B6-6'da iş tipi `WorkType` kalktı) / `Subcategory` (= `RequestSource`) |
-| Şirketin beş soru seti (soru olmadan, ortak seçenek ve eşiklerle) | `IQuestionSetDefaults` (yeni şirkette ve açılışta eksik olana; bkz. [docs/question-bank-api.md](docs/question-bank-api.md) → B6-1) |
+| Şirketin üç soru seti (soru olmadan, ortak seçenek ve eşiklerle) | `IQuestionSetDefaults` (yeni şirkette ve açılışta eksik olana; bkz. [docs/question-bank-api.md](docs/question-bank-api.md) → B6-1) |
 | Soru seti düzenleme (Şirket Yöneticisi) / düzenleme görünümü | `IQuestionSetEditService`, `QuestionSetEditRules` / `QuestionSetEditDto` (`GET /question-sets/{setCode}/edit`; bkz. [docs/question-bank-api.md](docs/question-bank-api.md) → B6-7) |
 | Projede doldurulan form / cevap | `Questionnaire` / `QuestionAnswer` |
 | Zorunlu / duruma bağlı soru | `QuestionRequirement` (`Required`, `Conditional`) |
@@ -351,7 +347,7 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
   değiştirmez; kendi kaydını oluşturup onunla çalışır.
 - Ortak yardımcılar (`tests/Isdlc.Application.Tests/Common/`):
   - `TestProjects.CreateAsync(database)`: yeni, `Devam Ediyor` durumunda bir proje; seed kullanıcılarının e-postaları da burada.
-    İsteğe bağlı olarak durum, kaynak, seviye, tür (`ProjectKind`) ve şirket verilir:
+    İsteğe bağlı olarak durum, kaynak, tür (`ProjectKind`) ve şirket verilir:
     `TestProjects.CreateAsync(database, ProjectStatus.UnderReview, tenantId: database.DenemeId)`. Durumu sonradan değiştirmek
     için `TestProjects.SetStatusAsync`.
   - `TestWorkItems`: görev (`CreateAsync`, kodu `GRV-001`'den sırayla), bekleme bağlantısı (`LinkAsync`), aşama

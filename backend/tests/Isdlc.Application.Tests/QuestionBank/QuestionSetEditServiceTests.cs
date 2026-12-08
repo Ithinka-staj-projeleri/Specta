@@ -21,12 +21,11 @@ namespace Isdlc.Application.Tests.QuestionBank;
 [Collection("Database")]
 public class QuestionSetEditServiceTests(DatabaseFixture database)
 {
-    private const string Level = "level";
     private const string Risk = "risk-analysis";
 
     private sealed record Company(int TenantId, int AdminId);
 
-    /// <summary>A company with the five empty sets (or, seeded, a copy of the seed files) and its administrator.</summary>
+    /// <summary>A company with the three empty sets (or, seeded, a copy of the seed files) and its administrator.</summary>
     private async Task<Company> NewCompanyAsync(bool seeded = false)
     {
         int tenantId;
@@ -78,23 +77,14 @@ public class QuestionSetEditServiceTests(DatabaseFixture database)
         return await action(service);
     }
 
-    private static SaveQuestionDto LevelQuestion(string text = "Kapsam belli mi?", string section = "1", params int[] points) => new()
-    {
-        Text = text,
-        Section = section,
-        Options = (points.Length == 0 ? [0, 5, 10] : points)
-            .Select(p => new QuestionOptionInputDto { Label = $"{p} puan", Points = p })
-            .ToList(),
-    };
+    private static SaveQuestionDto Question(string text = "Kapsam belli mi?") => new() { Text = text };
 
-    private static SaveQuestionDto Edited(QuestionEditDto question, IEnumerable<QuestionOptionInputDto>? options = null, bool? isActive = null) => new()
+    private static SaveQuestionDto Edited(QuestionEditDto question, bool? isActive = null) => new()
     {
         Text = question.Text,
         Section = question.Section,
         Subcategory = question.Subcategory,
         IsActive = isActive ?? question.IsActive,
-        Options = (options ?? question.Options.Select(o => new QuestionOptionInputDto { Id = o.Id, Label = o.Label, Points = o.Points }))
-            .ToList(),
     };
 
     // ---- Who ----
@@ -105,10 +95,10 @@ public class QuestionSetEditServiceTests(DatabaseFixture database)
         var company = await NewCompanyAsync();
 
         var error = await Assert.ThrowsAsync<ForbiddenException>(() =>
-            EditAsync(company, s => s.GetAsync(Level, default), isTenantAdmin: false));
+            EditAsync(company, s => s.GetAsync(Risk, default), isTenantAdmin: false));
         Assert.Equal("Bu işlem için şirket yöneticisi olmalısınız.", error.Message);
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion(), default), isTenantAdmin: false));
+            EditAsync(company, s => s.AddQuestionAsync(Risk, Question(), default), isTenantAdmin: false));
     }
 
     [Fact]
@@ -138,18 +128,17 @@ public class QuestionSetEditServiceTests(DatabaseFixture database)
     // ---- Questions ----
 
     [Fact]
-    public async Task AddQuestion_TakesTheNextNumberACustomKeyAndItsOptions()
+    public async Task AddQuestion_TakesTheNextNumberAndACustomKey()
     {
         var company = await NewCompanyAsync();
 
-        await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion("Birinci?"), default));
-        var view = await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion("İkinci?", "2", 1, 2, 3, 4), default));
+        await EditAsync(company, s => s.AddQuestionAsync(Risk, Question("Birinci?"), default));
+        var view = await EditAsync(company, s => s.AddQuestionAsync(Risk, Question("İkinci?"), default));
 
         Assert.True(view.IsCustomized);
         Assert.Equal(
-            [("custom/001", 1, 1, "Birinci?", 3), ("custom/002", 2, 2, "İkinci?", 4)],
-            view.Questions.Select(q => (q.Code, q.No, q.Order, q.Text, q.Options.Count)));
-        Assert.Equal([1, 2, 3, 4], view.Questions[1].Options.Select(o => o.Points!.Value));
+            [("custom/001", 1, 1, "Birinci?"), ("custom/002", 2, 2, "İkinci?")],
+            view.Questions.Select(q => (q.Code, q.No, q.Order, q.Text)));
     }
 
     [Fact]
@@ -171,26 +160,6 @@ public class QuestionSetEditServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task AddQuestion_LevelWithoutSection_IsAFieldError()
-    {
-        var company = await NewCompanyAsync();
-
-        var error = await Assert.ThrowsAsync<FieldValidationException>(() =>
-            EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion(section: "3"), default)));
-        Assert.Equal(["Bölüm 1 ya da 2 olmalıdır."], error.Errors["section"]);
-    }
-
-    [Fact]
-    public async Task AddQuestion_OptionsInASharedSet_AreAFieldError()
-    {
-        var company = await NewCompanyAsync();
-
-        var error = await Assert.ThrowsAsync<FieldValidationException>(() =>
-            EditAsync(company, s => s.AddQuestionAsync(Risk, LevelQuestion(), default)));
-        Assert.Equal(["Bu sette seçenekler ortaktır; soruya seçenek eklenmez."], error.Errors["options"]);
-    }
-
-    [Fact]
     public async Task AddQuestion_TopicOutsideRiskAnalysis_IsNotKept()
     {
         var company = await NewCompanyAsync();
@@ -205,71 +174,40 @@ public class QuestionSetEditServiceTests(DatabaseFixture database)
     public async Task UpdateQuestion_Deactivated_IsNoLongerListed_ButKept()
     {
         var company = await NewCompanyAsync();
-        var question = (await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion(), default))).Questions[0];
+        var question = (await EditAsync(company, s => s.AddQuestionAsync(Risk, Question(), default))).Questions[0];
 
-        var view = await EditAsync(company, s => s.UpdateQuestionAsync(Level, question.Id, Edited(question, isActive: false), default));
+        var view = await EditAsync(company, s => s.UpdateQuestionAsync(Risk, question.Id, Edited(question, isActive: false), default));
         var projectId = await TestProjects.CreateAsync(database, tenantId: company.TenantId);
-        var form = await FormsAsync(company, s => s.GetAsync(projectId, Level, default));
+        var form = await FormsAsync(company, s => s.GetAsync(projectId, Risk, default));
 
         Assert.False(Assert.Single(view.Questions).IsActive);
         Assert.Empty(form.Questions);
     }
 
     [Fact]
-    public async Task UpdateQuestion_Options_UpdatedAddedRemovedAndOrdered()
+    public async Task Get_AnsweredQuestion_CountsTheAnswersOfTheQuestionAndTheOption()
     {
         var company = await NewCompanyAsync();
-        var question = (await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion(points: [0, 5, 10]), default))).Questions[0];
-        var (zero, five) = (question.Options[0], question.Options[1]);
-
-        var view = await EditAsync(company, s => s.UpdateQuestionAsync(Level, question.Id, Edited(question,
-        [
-            new QuestionOptionInputDto { Id = five.Id, Label = "Orta", Points = 6 },
-            new QuestionOptionInputDto { Label = "Yeni", Points = 20 },
-            new QuestionOptionInputDto { Id = zero.Id, Label = "Yok", Points = 0 },
-        ]), default));
-
-        var options = Assert.Single(view.Questions).Options;
-        Assert.Equal([("Orta", 6), ("Yeni", 20), ("Yok", 0)], options.Select(o => (o.Label, o.Points!.Value)));
-        Assert.Equal(five.Id, options[0].Id);
-        Assert.Equal(zero.Id, options[2].Id);
-    }
-
-    [Fact]
-    public async Task UpdateQuestion_RemovingAnAnsweredOption_IsAConflict()
-    {
-        var company = await NewCompanyAsync();
-        var question = (await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion(points: [0, 5, 10]), default))).Questions[0];
+        var view = await EditAsync(company, s => s.AddQuestionAsync(Risk, Question(), default));
+        var (question, noRisk) = (view.Questions[0], view.SharedOptions.Single(o => o.Code == "no-risk"));
         var projectId = await TestProjects.CreateAsync(database, tenantId: company.TenantId);
         await FormsAsync(company, s => s.SaveAnswerAsync(
-            projectId, Level, question.Id, new SaveAnswerDto { OptionId = question.Options[1].Id }, default));
+            projectId, Risk, question.Id, new SaveAnswerDto { OptionId = noRisk.Id }, default));
 
-        var view = await EditAsync(company, s => s.GetAsync(Level, default));
+        view = await EditAsync(company, s => s.GetAsync(Risk, default));
+
         Assert.Equal(1, view.Questions[0].AnswerCount);
-        Assert.Equal([0, 1, 0], view.Questions[0].Options.Select(o => o.AnswerCount));
-
-        var error = await Assert.ThrowsAsync<ConflictException>(() => EditAsync(company, s => s.UpdateQuestionAsync(
-            Level, question.Id, Edited(question, question.Options.Where((_, i) => i != 1)
-                .Select(o => new QuestionOptionInputDto { Id = o.Id, Label = o.Label, Points = o.Points })), default)));
-        Assert.Equal("Bu seçenek cevaplarda kullanılıyor; kaldırılamaz. Soruyu pasife alabilirsiniz.", error.Message);
-
-        // An option nobody chose goes; a new point value changes the result, which is never stored.
-        view = await EditAsync(company, s => s.UpdateQuestionAsync(Level, question.Id, Edited(question,
-        [
-            new QuestionOptionInputDto { Id = question.Options[1].Id, Label = "Beş", Points = 50 },
-            new QuestionOptionInputDto { Id = question.Options[2].Id, Label = "On", Points = 10 },
-        ]), default));
-        Assert.Equal(2, view.Questions[0].Options.Count);
+        Assert.Equal([0, 0, 1, 0], view.SharedOptions.Select(o => o.AnswerCount));
     }
 
     [Fact]
     public async Task UpdateQuestion_QuestionOfAnotherSet_IsNotFound()
     {
         var company = await NewCompanyAsync();
-        var question = (await EditAsync(company, s => s.AddQuestionAsync(Level, LevelQuestion(), default))).Questions[0];
+        var question = (await EditAsync(company, s => s.AddQuestionAsync(Risk, Question(), default))).Questions[0];
 
         var error = await Assert.ThrowsAsync<NotFoundException>(() =>
-            EditAsync(company, s => s.UpdateQuestionAsync("customer-fit", question.Id, Edited(question), default)));
+            EditAsync(company, s => s.UpdateQuestionAsync("request-analysis", question.Id, Edited(question), default)));
         Assert.Equal("Soru bulunamadı.", error.Message);
     }
 
@@ -278,11 +216,11 @@ public class QuestionSetEditServiceTests(DatabaseFixture database)
     {
         var owner = await NewCompanyAsync();
         var other = await NewCompanyAsync();
-        var question = (await EditAsync(owner, s => s.AddQuestionAsync(Level, LevelQuestion(), default))).Questions[0];
+        var question = (await EditAsync(owner, s => s.AddQuestionAsync(Risk, Question(), default))).Questions[0];
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            EditAsync(other, s => s.UpdateQuestionAsync(Level, question.Id, Edited(question), default)));
-        Assert.Empty((await EditAsync(other, s => s.GetAsync(Level, default))).Questions);
+            EditAsync(other, s => s.UpdateQuestionAsync(Risk, question.Id, Edited(question), default)));
+        Assert.Empty((await EditAsync(other, s => s.GetAsync(Risk, default))).Questions);
     }
 
     // ---- Order ----
@@ -350,14 +288,14 @@ public class QuestionSetEditServiceTests(DatabaseFixture database)
         var company = await NewCompanyAsync();
 
         var error = await Assert.ThrowsAsync<FieldValidationException>(() => EditAsync(company, s => s.UpdateSetAsync(
-            "customer-fit", new UpdateQuestionSetDto
+            Risk, new UpdateQuestionSetDto
             {
-                Bands = [new BandInputDto { Ranges = [new() { Min = 0, Max = 49 }, new() { Min = 51, Max = 69 },
-                    new() { Min = 70, Max = 84 }, new() { Min = 85, Max = 100 }] }],
+                Bands = [new BandInputDto { Ranges = [new() { Min = 1, Max = 1 }, new() { Min = 3, Max = 3 },
+                    new() { Min = 4, Max = 5 }, new() { Min = 6, Max = 8 }, new() { Min = 9, Max = 9 }] }],
             }, default)));
 
         Assert.Equal(["Aralıklar boşluksuz ve çakışmasız olmalıdır."], error.Errors["bands"]);
-        Assert.False((await EditAsync(company, s => s.GetAsync("customer-fit", default))).IsCustomized);
+        Assert.False((await EditAsync(company, s => s.GetAsync(Risk, default))).IsCustomized);
     }
 
     [Fact]

@@ -9,7 +9,6 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
 import { projectLink, recordIdOf } from '../../../shared/models/record-link';
 import { DateOnlyPipe } from '../../../shared/pipes/date-only.pipe';
 import { LocalDatePipe } from '../../../shared/pipes/local-date-pipe';
-import { ProjectAssessmentComponent } from '../../assessment/project-assessment/project-assessment.component';
 import { AuditLogComponent } from '../../audit/audit-log/audit-log.component';
 import { ProjectTimelineComponent } from '../../audit/project-timeline/project-timeline.component';
 import { MeetingListComponent } from '../../meetings/meeting-list/meeting-list.component';
@@ -40,7 +39,6 @@ type DetailTab =
   | 'timeline'
   | 'request-analysis'
   | 'add-ons'
-  | 'assessment'
   | 'requirements'
   | 'risks'
   | 'open-issues'
@@ -66,7 +64,6 @@ type DetailTab =
     MeetingListComponent,
     RequirementListComponent,
     RiskListComponent,
-    ProjectAssessmentComponent,
     AuditLogComponent,
     ProjectTimelineComponent,
     AddOnListComponent,
@@ -95,7 +92,6 @@ export class ProjectDetailComponent {
     { key: 'timeline', label: 'Zaman Çizelgesi' },
     { key: 'request-analysis', label: 'Talep Analizi' },
     { key: 'add-ons', label: 'Ek Geliştirmeler' },
-    { key: 'assessment', label: 'Seviye & Uygunluk' },
     { key: 'requirements', label: 'Gereksinimler' },
     { key: 'risks', label: 'Riskler' },
     { key: 'open-issues', label: 'Açık Konular' },

@@ -118,7 +118,6 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
                 RequesterContact = seed.RequesterContact,
                 Notes = seed.Notes,
                 OwnerId = owner?.Id,
-                Level = seed.Level,
                 Priority = seed.Priority,
                 Status = seed.Status,
                 ParentProject = parent,

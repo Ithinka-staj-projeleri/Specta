@@ -15,7 +15,6 @@ public record QuestionSetFile(
     string Name,
     string SourceDocument,
     string Version,
-    AnswerMode AnswerMode,
     List<SharedOptionSeed> Options,
     List<BandSeed>? Bands,
     List<QuestionSeed> Questions)
@@ -53,16 +52,13 @@ public record QuestionSetFile(
         $"{Code}/{q.WorkType}/{(q.Subcategory is { } s ? s.ToString().ToLowerInvariant() : "all")}/{q.No:000}";
 
     public string SharedOptionKey(SharedOptionSeed o) => $"{Code}/{o.Code}";
-
-    public static string QuestionOptionKey(string questionKey, int position) => $"{questionKey}/{position}";
 }
 
 /// <summary>An option shared by every question of the set ("Yanıtlandı", "Risk Var").</summary>
 public record SharedOptionSeed(string Code, string Label, OptionMeaning Meaning, bool IsScored, bool RequiresNote);
 
 /// <summary>
-/// One question; Options only for sets whose questions have their own options (level). WorkType is only part of the
-/// permanent key: the work type itself is gone (Faz 8 · B6-6), the keys of seeded questions stay as they were.
+/// One question. WorkType is only part of the permanent key: the work type itself is gone (Faz 8 · B6-6), the keys of seeded questions stay as they were.
 /// </summary>
 public record QuestionSeed(
     string WorkType,
@@ -77,10 +73,7 @@ public record QuestionSeed(
     string? ExpectedInfo = null,
     string? RiskDescription = null,
     string? SuggestedAction = null,
-    string? Reference = null,
-    List<QuestionOptionSeed>? Options = null);
-
-public record QuestionOptionSeed(string Label, int Points);
+    string? Reference = null);
 
 /// <summary>The form's own thresholds for one section (null section = the whole form).</summary>
 public record BandSeed(string? Section, string Title, List<BandRangeSeed> Ranges);

@@ -25,8 +25,8 @@ JSON alanları camelCase, doğrulama hataları `errors.<alanAdı>` altında Tür
 
 - Yeni talep **`UnderReview`** (Değerlendirmede) açılır; akış ve adım yoktur. İsteğe bağlı `templateId` verilirse şirketin
   proje şablonunun aşama ve görevleri projeye eklenir ([work-items.md](work-items.md) → 3.8).
-- `Status` yalnızca proje durumu uçlarıyla değişir (aşağıda); `Level`'i **yalnızca `Assessment`** değiştirir.
-  `PUT /projects/{id}` ikisini de almaz.
+- `Status` yalnızca proje durumu uçlarıyla değişir (aşağıda); `PUT /projects/{id}` onu almaz. Seviye (`Level`) `Assessment`
+  modülüyle birlikte kalktı.
 - `Priority` hiçbir uçla değişmez: eskiden akış verirdi. Açık konular 4.
 
 ## Talep Kayıt Formu'na uyum (Faz 4, D1)
@@ -133,7 +133,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "statusCategory": "Started",                      // saklanmaz, durumdan (karar 17a)
   "workItems": { "total": 14, "completed": 5 },     // görevler; İptal Edildi ve Mükerrer sayılmaz
   "owner": { "id": 1, "fullName": "Elif Yılmaz" },  // Sorumlu; atanmadıysa null
-  "level": 3,           // seviye belirlenmediyse null
   "priority": "High",   // verilmediyse null (Faz 8'de değiştiren uç yok; Açık konular 4)
   "requestDate": "2026-09-01",
   "dueDate": "2027-02-07"
@@ -299,7 +298,6 @@ Ekran: `features/projects/project-summary`.
 | Zaman Çizelgesi | `features/audit/project-timeline` | Dide |
 | Talep Analizi | `features/request-analysis` | Dide (Faz 4 · E3) |
 | Ek Geliştirmeler (yalnızca yeni yazılım projesinde) | `features/projects/add-on-list` | Dide (D3) |
-| Seviye & Uygunluk | `features/assessment` | Modül sahibi |
 | Gereksinimler, Riskler | Faz 2–3 | Modül sahibi |
 | Açık Konular, Toplantı Tutanakları | `features/open-issues`, `features/meetings` | Erva |
 | Kayıt Geçmişi | `features/audit/audit-log` | Modül sahibi |

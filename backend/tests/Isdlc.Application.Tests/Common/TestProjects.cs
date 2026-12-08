@@ -25,7 +25,7 @@ public static class TestProjects
     /// </summary>
     public static async Task<int> CreateAsync(
         DatabaseFixture database, ProjectStatus status = ProjectStatus.Active,
-        RequestSource source = RequestSource.Internal, int? level = null, ProjectKind kind = ProjectKind.Request,
+        RequestSource source = RequestSource.Internal, ProjectKind kind = ProjectKind.Request,
         int? tenantId = null)
     {
         await using var scope = Scope(database, tenantId);
@@ -46,7 +46,6 @@ public static class TestProjects
             OwnerId = tenantId is null
                 ? await UserIdAsync(database, Analyst)
                 : await FirstUserIdAsync(db, Permission.Analysis),
-            Level = level,
             Status = status,
             RequestDate = new DateOnly(2026, 11, 1),
         };

@@ -10,7 +10,7 @@ public class QuestionBankService(IApplicationDbContext dbContext) : IQuestionBan
         await dbContext.QuestionSets
             .AsNoTracking()
             .OrderBy(s => s.Id)
-            .Select(s => new QuestionSetDto(s.Code, s.Name, s.SourceDocument, s.Version, s.AnswerMode))
+            .Select(s => new QuestionSetDto(s.Code, s.Name, s.SourceDocument, s.Version))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<QuestionDto>> ListQuestionsAsync(

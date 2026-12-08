@@ -3,7 +3,7 @@ using Isdlc.Domain.Common;
 namespace Isdlc.Domain.QuestionBank;
 
 /// <summary>
-/// One of the company's forms (level, request analysis, risk analysis, internal approval).
+/// One of the company's forms (request analysis, risk analysis, internal approval).
 /// Reference data: loaded from Seed/question-sets/{code}.json, never changed by users, not audited.
 /// Rules: docs/question-bank-api.md
 /// </summary>
@@ -15,7 +15,7 @@ public class QuestionSet : ITenantOwned
 
     public int TenantId { get; set; }
 
-    /// <summary>"level", "request-analysis", "risk-analysis", "internal-approval".</summary>
+    /// <summary>"request-analysis", "risk-analysis", "internal-approval".</summary>
     public string Code { get; set; } = string.Empty;
 
     /// <summary>The template (Seed/ file code) this copy came from; empty for a record the company added itself.</summary>
@@ -31,18 +31,14 @@ public class QuestionSet : ITenantOwned
 
     public string Version { get; set; } = string.Empty;
 
-    public AnswerMode AnswerMode { get; set; }
-
     /// <summary>
-    /// The form's own thresholds as JSON (level ranges, risk degrees); read by the form's rule class, not here.
+    /// The form's own thresholds as JSON (risk degrees); read by the form's rule class, not here.
     /// Null for forms without thresholds.
     /// </summary>
     public string? Bands { get; set; }
 
     public List<Question> Questions { get; set; } = [];
 
-    /// <summary>
-    /// Every option of the set: the shared ones (QuestionId null) and the question-specific ones (level).
-    /// </summary>
+    /// <summary>The options every question of the set is answered with.</summary>
     public List<QuestionOption> Options { get; set; } = [];
 }

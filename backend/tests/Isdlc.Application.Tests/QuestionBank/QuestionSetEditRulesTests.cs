@@ -1,85 +1,23 @@
 using Isdlc.Application.Common.Exceptions;
 using Isdlc.Application.QuestionBank;
 using Isdlc.Application.QuestionBank.Dtos;
-using Isdlc.Domain.QuestionBank;
 
 namespace Isdlc.Application.Tests.QuestionBank;
 
 /// <summary>The pure rules of editing a question set (docs/question-bank-api.md → B6-2 – B6-4, B6-8).</summary>
 public class QuestionSetEditRulesTests
 {
-    private static List<QuestionOptionInputDto> Options(int count) =>
-        Enumerable.Range(1, count).Select(i => new QuestionOptionInputDto { Label = $"S{i}", Points = i }).ToList();
-
-    private static SaveQuestionDto Question(string? section = null, int options = 0) =>
-        new() { Text = "Soru?", Section = section, Options = options == 0 ? null : Options(options) };
-
     // ---- Questions ----
-
-    [Theory]
-    [InlineData("1", true)]
-    [InlineData(" 2 ", true)]
-    [InlineData("3", false)]
-    [InlineData(null, false)]
-    public void QuestionErrors_LevelSection_MustBe1Or2(string? section, bool valid)
-    {
-        var errors = QuestionSetEditRules.QuestionErrors("level", AnswerMode.QuestionOptions, Question(section, options: 3));
-
-        Assert.Equal(valid, !errors.ContainsKey("section"));
-        if (!valid)
-        {
-            Assert.Equal([QuestionSetEditRules.SectionMessage], errors["section"]);
-        }
-    }
-
-    [Fact]
-    public void QuestionErrors_SectionOfAnotherSet_IsFree() =>
-        Assert.Empty(QuestionSetEditRules.QuestionErrors("customer-fit", AnswerMode.QuestionOptions, Question("Genel", options: 2)));
-
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(1, false)]
-    [InlineData(2, true)]
-    [InlineData(11, true)] // the customer fit survey's questions have 11 (0–10 points)
-    [InlineData(20, true)]
-    [InlineData(21, false)]
-    public void QuestionErrors_OwnOptions_TwoToTwenty(int count, bool valid)
-    {
-        var errors = QuestionSetEditRules.QuestionErrors("customer-fit", AnswerMode.QuestionOptions, Question(options: count));
-
-        Assert.Equal(valid, !errors.ContainsKey("options"));
-        if (!valid)
-        {
-            Assert.Equal([QuestionSetEditRules.OptionCountMessage], errors["options"]);
-        }
-    }
-
-    [Fact]
-    public void QuestionErrors_OptionsInASharedSet_AreRefused()
-    {
-        var errors = QuestionSetEditRules.QuestionErrors("risk-analysis", AnswerMode.SharedOptions, Question(options: 2));
-
-        Assert.Equal([QuestionSetEditRules.SharedOptionsMessage], errors["options"]);
-        Assert.Empty(QuestionSetEditRules.QuestionErrors("risk-analysis", AnswerMode.SharedOptions, Question()));
-    }
 
     [Fact]
     public void CustomKey_IsSetCustomAndNumber() =>
-        Assert.Equal("level/custom/007", QuestionSetEditRules.CustomKey("level", 7));
+        Assert.Equal("risk-analysis/custom/007", QuestionSetEditRules.CustomKey("risk-analysis", 7));
 
     [Theory]
     [InlineData("risk-analysis", true)]
     [InlineData("request-analysis", false)]
     public void HasTopic_OnlyRiskAnalysis(string set, bool hasTopic) =>
         Assert.Equal(hasTopic, QuestionSetEditRules.HasTopic(set));
-
-    [Fact]
-    public void NextOptionNumber_AfterTheHighestEver_IgnoringOtherQuestions()
-    {
-        Assert.Equal(1, QuestionSetEditRules.NextOptionNumber("level/custom/001", []));
-        Assert.Equal(6, QuestionSetEditRules.NextOptionNumber(
-            "level/custom/001", ["level/custom/001/2", "level/custom/001/5", "level/custom/0011/9", "level/custom/002/8"]));
-    }
 
     // ---- Bands ----
 

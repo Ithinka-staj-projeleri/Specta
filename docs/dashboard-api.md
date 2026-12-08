@@ -3,7 +3,7 @@
 Gösterge paneli: giriş yapan kullanıcıya bekleyen işlerini ve projelerin genel durumunu gösteren ana sayfa.
 Yeni tablo yoktur; mevcut kayıtlardan (`Project`, `StepRecord`, `OpenIssue`) hesaplanır.
 Durum: **onaylandı** (10 Kasım 2026); API ve ekran uygulandı. Risk ve seviye göstergeleri **onaylandı**
-(aşağıda "Ek: risk ve seviye göstergeleri"). Faz 5 · F2 eklemeleri (aşağıda "Faz 5: bu hafta ve ekip iş yükü") uygulandı. Sorumlu: Dide.
+(aşağıda "Ek: risk ve seviye göstergeleri"); seviye dağılımı ve uygunluk kuyruğu `Assessment` modülüyle kalktı. Faz 5 · F2 eklemeleri (aşağıda "Faz 5: bu hafta ve ekip iş yükü") uygulandı. Sorumlu: Dide.
 
 Uç nokta AGENTS.md'deki ortak kurallara uyar: `/api/v1/` öneki, enum'lar metin, tarihler UTC / ISO 8601
 (`DateOnly` alanları `2026-11-10` biçiminde), hatalar `ProblemDetails`, JSON alanları camelCase.
@@ -137,6 +137,8 @@ Liste boşsa kısa bir mesaj gösterilir ("Bekleyen adımınız yok."). Mobilde 
 
 Risks (#91–#93) ve Assessment (#96–#98) gelince eklenen göstergeler. Durum: **onaylandı** (#104).
 Mevcut alanlar değişmez; `DashboardDto`'ya yeni alanlar eklenir (ekran ve testler bozulmaz).
+Seviye ve uygunluk göstergeleri (karar 12, 13) `Assessment` modülüyle birlikte kalktı: `levels` ve `acceptanceQueue` alanları
+artık dönmez, panelde seviye özeti ve "Uygunluk kararı bekleyen talepler" yoktur.
 
 ### Kararlar
 
@@ -144,9 +146,9 @@ Mevcut alanlar değişmez; `DashboardDto`'ya yeni alanlar eklenir (ekran ve test
 | --- | --- | --- |
 | 10 | "Yüksek risk" nedir? | Kapanmamış (`Open`, `Monitoring`) ve seviyesi **Yüksek** olan risk: skor (olasılık × etki) 15 ve üstü. Eşik ve hesap Risks'teki `RiskRules`'tan alınır, panelde ayrıca yazılmaz; böylece Riskler sekmesiyle hep aynı sonucu verir |
 | 11 | Hangi projelerin riskleri sayılır? | Yalnızca **aktif** projeler (kapanmış projenin riski panelde uyarı vermez); `scope=mine` iken kullanıcının projeleri |
-| 12 | Seviye dağılımı neyi sayar? | Aktif kayıtları (talep + proje) `Project.Level`'e göre: Seviye 1 / 2 / 3 / **Belirlenmedi**. "Belirlenmedi" sayısı 2.4'te seviyesi uygulanmamış işleri gösterir |
-| 13 | "Uygunluk kararı bekleyen talepler" nedir? | Faz 4 · B2: mevcut adımı **4** (müşteri uygunluğu; yalnızca dış talepler bu adıma gelir) olan aktif talepler. Her satırda müşteri uygunluk anketinin puanı ve sonucu ya da "Anket eksik" yazar. Sonuç `CustomerFitRules` ve formun eşiklerinden hesaplanır, sekmeyle aynıdır. İş analisti 4. adımdaki kararı buradan görür. (Faz 1'deki 6 ölçütlü kabul puanlaması kalktı.) |
-| 14 | Kişiye özel mi? | Hayır; ikisi de genel bölümdür ve `scope`'a uyar. Kişiye özel karşılıkları zaten "Bana bekleyen adımlar"dadır (3.1 analistin, 3.2 yöneticinin listesinde) |
+| ~~12~~ | ~~Seviye dağılımı neyi sayar?~~ Kalktı | Aktif kayıtları (talep + proje) `Project.Level`'e göre: Seviye 1 / 2 / 3 / **Belirlenmedi**. "Belirlenmedi" sayısı 2.4'te seviyesi uygulanmamış işleri gösterir |
+| ~~13~~ | ~~"Uygunluk kararı bekleyen talepler" nedir?~~ Kalktı | Faz 4 · B2: mevcut adımı **4** (müşteri uygunluğu; yalnızca dış talepler bu adıma gelir) olan aktif talepler. Her satırda müşteri uygunluk anketinin puanı ve sonucu ya da "Anket eksik" yazar. Sonuç `CustomerFitRules` ve formun eşiklerinden hesaplanır, sekmeyle aynıdır. İş analisti 4. adımdaki kararı buradan görür. (Faz 1'deki 6 ölçütlü kabul puanlaması kalktı.) |
+| 14 | Kişiye özel mi? | Hayır; genel bölümdür ve `scope`'a uyar. Kişiye özel karşılıkları zaten "Bana bekleyen adımlar"dadır (3.1 analistin, 3.2 yöneticinin listesinde) |
 
 ### DTO'ya eklenenler
 
@@ -170,25 +172,6 @@ Mevcut alanlar değişmez; `DashboardDto`'ya yeni alanlar eklenir (ekran ve test
         "owner": { "id": 3, "fullName": "Ayşe Demir" }
       }
     ]
-  },
-
-  // ---- Seviyeye göre aktif kayıtlar (karar 12) ----
-  "levels": { "level1": 2, "level2": 3, "level3": 1, "notSet": 4 },
-
-  // ---- Kabul kararı bekleyen talepler (karar 13; en uzun bekleyen önce) ----
-  "acceptanceQueue": {
-    "totalCount": 2,
-    "items": [
-      {
-        "project": { "id": 7, "code": "ISDLC-2026-021", "name": "Saha Ekibi Stok Takibi" },
-        "stepCode": "4",
-        "score": 78,                      // müşteri uygunluk anketinin puanı (0–100)
-        "rating": "ConditionallyFit",     // CustomerFitRating; anket eksikse null
-        "answeredCount": 10,              // cevaplanan soru sayısı
-        "questionCount": 10,              // anketin soru sayısı
-        "waitingSince": "2026-11-08T09:00:00Z"
-      }
-    ]
   }
 }
 ```
@@ -196,22 +179,16 @@ Mevcut alanlar değişmez; `DashboardDto`'ya yeni alanlar eklenir (ekran ve test
 | Alan | Kural |
 | --- | --- |
 | `summary.highRisks`, `highRisks` | Karar 10 ve 11. Liste en fazla 10 satır |
-| `levels` | Karar 12. Toplamı, aktif kayıtların toplamına (`waitingRequests + activeProjects`) eşittir |
-| `acceptanceQueue` | Karar 13. `waitingSince`: "Bana bekleyen adımlar"daki ile aynı (son süreç kaydı, yoksa talebin açılışı). En fazla 10 satır |
 
 ### Ekrana eklenenler
 
 - **Özet kartları:** yedinci kart **"Yüksek riskler"**; sayı 0'dan büyükse kırmızı kenarlı.
-- **Yeni iki sütun** (aşama çubuklarının altında):
-  - Sol: **Yüksek riskler**: proje, risk kodu ve tanımı, skor rozeti (ör. "20 · Yüksek"), sorumlu → satır projenin **Riskler** sekmesini açar.
-  - Sağ: **Uygunluk kararı bekleyen talepler** (Faz 4 · B2): proje, adım (4), puan ve sonuç rozeti (Uygun · Şartlı uygun · Riskli · Uygun değil)
-    ya da "Anket eksik (6/10)" → satır projenin **Seviye & Uygunluk** sekmesini açar.
-- **Seviye dağılımı:** aşama çubuklarının yanında küçük bir özet: "Seviye 1: 2 · Seviye 2: 3 · Seviye 3: 1 · Belirlenmedi: 4".
+- **Yüksek riskler** (aşama çubuklarının altında, tam genişlik): proje, risk kodu ve tanımı, skor rozeti (ör. "20 · Yüksek"),
+  sorumlu → satır projenin **Riskler** sekmesini açar.
 
 ### Testler
 
-Yüksek risk eşiği (14 sayılmaz, 15 sayılır), kapanmış risk ve kapanmış proje sayılmaz, `scope=mine`, seviye dağılımının
-toplamı, kabul kuyruğunda yalnızca 3.1 / 3.2, eksik puanlamada öneri boş, tam puanlamada öneri `AssessmentRules` ile aynı.
+Yüksek risk eşiği (14 sayılmaz, 15 sayılır), kapanmış risk ve kapanmış proje sayılmaz, `scope=mine`.
 
 ## Faz 5: bu hafta ve ekip iş yükü (F2)
 

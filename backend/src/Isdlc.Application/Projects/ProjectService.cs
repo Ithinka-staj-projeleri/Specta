@@ -93,7 +93,6 @@ public class ProjectService(
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && !CanceledItems.Contains(w.Status)),
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && w.Status == WorkItemStatus.Done)),
                 p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
-                p.Level,
                 p.Priority,
                 p.RequestDate,
                 p.DueDate))
@@ -408,7 +407,6 @@ public class ProjectService(
             p.Kind,
             p.Status,
             p.Owner != null ? new UserSummaryDto(p.Owner.Id, p.Owner.FullName) : null,
-            p.Level,
             p.Priority,
             p.RequestDate,
             p.DueDate,

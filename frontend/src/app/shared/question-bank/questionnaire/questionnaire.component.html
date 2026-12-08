@@ -49,7 +49,6 @@
     <app-status-badge [label]="f.summary.requiredUnanswered + ' zorunlu soru bekliyor'" tone="warn" />
     }
     <span><b>{{ f.summary.answered }}</b> / {{ f.summary.listed }} cevaplandı</span>
-    @if (f.set.answerMode === 'SharedOptions') {
     <span class="chips">
         @for (o of f.questions[0]?.question?.options ?? []; track o.id) {
         @if (o.meaning) {
@@ -57,7 +56,6 @@
         }
         }
     </span>
-    }
     @if (f.summary.missingNote > 0) {
     <span class="warn">{{ f.summary.missingNote }} cevapta açıklama eksik</span>
     }
@@ -122,8 +120,7 @@
             <button type="button" class="option" [class.on]="chosen?.id === o.id" [attr.data-meaning]="o.meaning"
                 [attr.aria-pressed]="chosen?.id === o.id" [disabled]="readOnly() || isSaving(q.id)"
                 (click)="choose(item, o.id)">
-                <!-- The survey's options are the points themselves ("7"), so the points are not repeated there. -->
-                {{ o.label }}@if (o.points !== null && o.label !== '' + o.points) {<span class="points"> · {{ o.points }}</span>}
+                {{ o.label }}
             </button>
             }
         </div>

@@ -49,7 +49,7 @@ export class ProjectService {
 
   /**
    * Updates the basic information of a project that takes records (409 otherwise).
-   * Status, priority and level are not sent: the status endpoints and Assessment own them.
+   * Status and priority are not sent: the status endpoints own them.
    */
   update(projectId: number, input: ProjectInput): Observable<Project> {
     return this._http.put<Project>(`${this._baseUrl}/${projectId}`, input, { context: showsFieldErrors() });

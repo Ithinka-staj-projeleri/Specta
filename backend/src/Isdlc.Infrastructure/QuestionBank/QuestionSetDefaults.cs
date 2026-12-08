@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Isdlc.Infrastructure.QuestionBank;
 
 /// <summary>
-/// The five set types, empty, from Seed/question-sets: what a set is (name, answer mode, shared options with their meanings,
+/// The three set types, empty, from Seed/question-sets: what a set is (name, answer mode, shared options with their meanings,
 /// bands) comes from the file; its questions do not (Faz 8 · B6-1). The copies are the company's own (no TemplateCode), so
 /// the startup sync never touches them.
 /// </summary>
@@ -25,7 +25,6 @@ public class QuestionSetDefaults(IsdlcDbContext db) : IQuestionSetDefaults
                 Name = file.Name,
                 SourceDocument = file.SourceDocument,
                 Version = file.Version,
-                AnswerMode = file.AnswerMode,
                 Bands = file.BandsJson(),
                 Options = file.Options
                     .Select((o, i) => new QuestionOption

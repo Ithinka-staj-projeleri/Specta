@@ -34,7 +34,6 @@ export interface ProjectListItem {
   workItems: WorkItemProgress;
   /** Sorumlu: the one person who answers for the project. */
   owner: UserSummary | null;
-  level: number | null;
   priority: ProjectPriority | null;
   /** Talep tarihi; date only, e.g. "2026-11-05". */
   requestDate: string;
@@ -73,7 +72,7 @@ export interface Project extends Omit<ProjectListItem, 'workItems'> {
 
 /**
  * What the request form sends (POST /api/v1/projects, later also PUT).
- * Status, priority and level are not here: the status endpoints and Assessment own them.
+ * Status and priority are not here: the status endpoints own them.
  */
 export interface ProjectInput {
   name: string;
