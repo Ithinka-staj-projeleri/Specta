@@ -229,6 +229,8 @@ Azure DevOps'ta Task'ın bir User Story'nin altında durması gibi, görev bir g
 - **İlerleme** (`RequirementProgressDto`, saklanmaz): `total` iptal edilen ve mükerrer olmayan görevlerin sayısı, `done`
   bunların Tamamlandı olanları. Gereksinim listesinde "1/3", gereksinim penceresinde "1/3 tamamlandı" ve bir çubuk görünür.
 - Görev listesinde görevin yanında gereksinimin kodu görünür. Liste süzmesi: `?requirementId=7` (`0` = gereksinimsiz).
+- **Göreve dökülmemiş gereksinim:** sayılan görevi olmayan gereksinim. Gereksinim listesinde "Görevi olmayanlar" filtresi
+  (`?withoutWorkItems=true`); gösterge panelinde onaylı olanların sayısı ve listesi (docs/dashboard-api.md).
 - Değişiklik geçmişinde alan gereksinimin koduyla görünür ("Gereksinim: — → GR-003").
 
 ### 3.6 Toplu değişiklik (karar 7d)

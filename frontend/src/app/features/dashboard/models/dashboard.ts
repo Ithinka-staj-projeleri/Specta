@@ -4,6 +4,7 @@ import { ProjectStatus } from '../../../shared/models/project-status';
 import { WorkItemPriority, WorkItemStatus } from '../../work-items/models/work-item';
 import { Permission } from '../../../shared/models/permission';
 import { RiskStatus } from '../../risks/models/risk';
+import { RequirementPriority } from '../../requirements/models/requirement';
 
 // Shapes of the Dashboard API. Contract: docs/dashboard-api.md; Faz 8 changes: docs/work-items.md → 9
 
@@ -33,6 +34,8 @@ export interface DashboardSummary {
   finishedThisYear: FinishedThisYear;
   /** Open high risks (score 15+) on active projects. */
   highRisks: number;
+  /** Approved requirements on open projects with no work item that counts. */
+  unplannedRequirements: number;
 }
 
 /** How many of the counted projects are in a status; every status, empty ones too. */
@@ -110,6 +113,15 @@ export interface HighRisk {
   owner: UserSummary;
 }
 
+/** An approved requirement on an open project that is not turned into work yet. */
+export interface UnplannedRequirement {
+  project: DashboardProject;
+  id: number;
+  code: string;
+  title: string;
+  priority: RequirementPriority;
+}
+
 /** GET /api/v1/dashboard */
 export interface Dashboard {
   scope: DashboardScope;
@@ -125,6 +137,7 @@ export interface Dashboard {
   highRisks: DashboardList<HighRisk>;
   /** Faz 5 · F2: every active user, the busiest first; the same whatever the scope. */
   teamWorkload: TeamMemberWorkload[];
+  unplannedRequirements: DashboardList<UnplannedRequirement>;
 }
 
 /** One team member's open issues and work items on open records (shared with the person profile, F9). */

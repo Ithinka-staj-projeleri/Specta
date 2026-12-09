@@ -7,6 +7,7 @@ using Isdlc.Application.Tests.Common;
 using Isdlc.Domain.Identity;
 using Isdlc.Domain.OpenIssues;
 using Isdlc.Domain.Projects;
+using Isdlc.Domain.Requirements;
 using Isdlc.Domain.Risks;
 using Isdlc.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
@@ -389,6 +390,46 @@ public class DashboardServiceTests(DatabaseFixture database)
     }
 
     // ---- High risks (decisions 10 and 11) ----
+
+    /// <summary>A requirement written straight to the database, with work items of the given statuses under it.</summary>
+    private async Task<string> AddRequirementAsync(
+        int projectId, string code, RequirementStatus status, RequirementPriority priority, params WorkItemStatus[] items)
+    {
+        await using var scope = database.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var requirement = new Requirement { ProjectId = projectId, Code = code, Title = $"Gereksinim {code}", Status = status, Priority = priority };
+        db.Requirements.Add(requirement);
+        await db.SaveChangesAsync();
+        foreach (var itemStatus in items)
+        {
+            var itemId = await TestWorkItems.CreateAsync(database, projectId, $"{code} görevi", itemStatus);
+            await db.WorkItems.Where(w => w.Id == itemId)
+                .ExecuteUpdateAsync(s => s.SetProperty(w => w.RequirementId, requirement.Id));
+        }
+
+        return code;
+    }
+
+    [Fact]
+    public async Task UnplannedRequirements_Mine_ApprovedWithoutCountedWorkItems_OnOpenProjects_MustHaveFirst()
+    {
+        var me = await NewUserAsync(Permission.Analysis);
+        var projectId = await NewProjectAsync(ownerId: me);
+        var closedId = await NewProjectAsync(ownerId: me, status: ProjectStatus.Closed);
+        await AddRequirementAsync(projectId, "GR-001", RequirementStatus.Approved, RequirementPriority.CouldHave);
+        await AddRequirementAsync(projectId, "GR-002", RequirementStatus.Approved, RequirementPriority.MustHave,
+            WorkItemStatus.Canceled, WorkItemStatus.Duplicate);                          // only uncounted items: still unplanned
+        await AddRequirementAsync(projectId, "GR-003", RequirementStatus.Approved, RequirementPriority.MustHave,
+            WorkItemStatus.Todo);                                                        // planned
+        await AddRequirementAsync(projectId, "GR-004", RequirementStatus.Draft, RequirementPriority.MustHave); // not approved
+        await AddRequirementAsync(closedId, "GR-001", RequirementStatus.Approved, RequirementPriority.MustHave); // closed project
+
+        var dashboard = await AsAsync(me);
+
+        Assert.Equal(2, dashboard.Summary.UnplannedRequirements);
+        Assert.Equal(["GR-002", "GR-001"], dashboard.UnplannedRequirements.Items.Select(x => x.Code));
+        Assert.All(dashboard.UnplannedRequirements.Items, x => Assert.Equal(projectId, x.Project.Id));
+    }
 
     [Fact]
     public async Task HighRisks_Mine_OnlyOpenHighRisksOnOpenProjects_HighestScoreFirst()

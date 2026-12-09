@@ -50,6 +50,11 @@
         <b>{{ d.summary.highRisks }}</b>
         <span class="hint">Skor 15 ve üstü, kapanmamış</span>
       </div>
+      <div class="card stat" [class.accent]="d.summary.unplannedRequirements > 0">
+        <span class="label">Göreve dökülmemiş gereksinimler</span>
+        <b>{{ d.summary.unplannedRequirements }}</b>
+        <span class="hint">Onaylı, henüz görevi yok</span>
+      </div>
       <a class="card stat" routerLink="/projects" [queryParams]="{ view: 'all' }">
         <span class="label">Bu yıl kapanan projeler</span>
         <b>{{ finishedTotal() }}</b>
@@ -226,6 +231,40 @@
         @if (d.highRisks.totalCount > d.highRisks.items.length) {
           <p class="more muted small">
             İlk {{ d.highRisks.items.length }} risk gösteriliyor (toplam {{ d.highRisks.totalCount }}).
+          </p>
+        }
+      }
+    </section>
+
+    <!-- ---- Approved requirements not turned into work yet ---- -->
+    <section class="card panel">
+      <h3>Göreve dökülmemiş gereksinimler <span class="count">{{ d.unplannedRequirements.totalCount }}</span></h3>
+      @if (d.unplannedRequirements.items.length === 0) {
+        <p class="empty">Onaylı gereksinimlerin hepsinin görevi var.</p>
+      } @else {
+        <ul class="rows">
+          @for (requirement of d.unplannedRequirements.items; track requirement.id) {
+            <li>
+              <a [routerLink]="['/projects', requirement.project.id]" [queryParams]="{ tab: 'requirements', id: requirement.id }">
+                <span class="main">
+                  <span class="code">{{ requirement.project.code }} · {{ requirement.code }}</span>
+                  <b>{{ requirement.title }}</b>
+                  <span class="muted small">{{ requirement.project.name }}</span>
+                </span>
+                <span class="side">
+                  <app-status-badge
+                    [label]="requirementPriorityLabels[requirement.priority]"
+                    [tone]="requirementPriorityTones[requirement.priority]"
+                  />
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (d.unplannedRequirements.totalCount > d.unplannedRequirements.items.length) {
+          <p class="more muted small">
+            İlk {{ d.unplannedRequirements.items.length }} gereksinim gösteriliyor (toplam {{ d.unplannedRequirements.totalCount }}).
+            Hepsi için projenin Gereksinimler sekmesinde "Görevi olmayanlar" filtresini kullanın.
           </p>
         }
       }

@@ -38,7 +38,7 @@ public record RequirementDto(
     RequirementProgressDto Progress,
     IReadOnlyList<WorkItemLinkDto> WorkItems);
 
-/// <summary>List filters, all optional: ?status=Approved&amp;typeId=3&amp;priority=MustHave&amp;search=mobil</summary>
+/// <summary>List filters, all optional: ?status=Approved&amp;typeId=3&amp;priority=MustHave&amp;search=mobil&amp;withoutWorkItems=true</summary>
 public record RequirementFilter
 {
     public RequirementStatus? Status { get; init; }
@@ -47,6 +47,9 @@ public record RequirementFilter
 
     /// <summary>Text in the code or the title.</summary>
     public string? Search { get; init; }
+
+    /// <summary>Only requirements not turned into work yet: no work item, or only canceled and duplicate ones.</summary>
+    public bool WithoutWorkItems { get; init; }
 }
 
 /// <summary>POST .../requirements — a new record always starts as Draft.</summary>
