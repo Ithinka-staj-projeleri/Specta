@@ -56,6 +56,8 @@ public static class DependencyInjection
         services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();
         services.AddScoped<IAzureDevOpsConnectionService, AzureDevOpsConnectionService>();
+        services.AddScoped<IAzureDevOpsProjectService, AzureDevOpsProjectService>();
+        services.AddScoped<IAzureDevOpsSyncService, AzureDevOpsSyncService>();
 
         // Modules send through INotificationService; the inbox reads and marks the signed-in user's own notifications.
         services.AddScoped<INotificationService, NotificationService>();

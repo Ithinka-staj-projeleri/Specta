@@ -57,6 +57,8 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<AzureDevOpsConnection> AzureDevOpsConnections => Set<AzureDevOpsConnection>();
+    public DbSet<AzureDevOpsProjectLink> AzureDevOpsProjectLinks => Set<AzureDevOpsProjectLink>();
+    public DbSet<AzureDevOpsWorkItemLink> AzureDevOpsWorkItemLinks => Set<AzureDevOpsWorkItemLink>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -32,13 +32,16 @@ public static class DependencyInjection
         services.AddScoped<TenantInterceptor>();
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddScoped<AuditLogInterceptor>();
+        services.AddScoped<AzureDevOpsChangeInterceptor>();
         // Not pooled (AddDbContextPool): the query filters read the scope's ITenantContext.
         services.AddDbContext<IsdlcDbContext>((sp, options) => options
             // Queries that load several collections run as one SQL query (EF Core's default, set explicitly).
             // For a large collection, a query can opt into AsSplitQuery().
             .UseSqlServer(connectionString, sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery))
-            // Order matters: the company is written first, then the audit fields, then the log reads both.
+            // Order matters: Azure DevOps links are added first (docs/azure-devops.md → 5.1), then the company is
+            // written, then the audit fields, then the log reads both.
             .AddInterceptors(
+                sp.GetRequiredService<AzureDevOpsChangeInterceptor>(),
                 sp.GetRequiredService<TenantInterceptor>(),
                 sp.GetRequiredService<AuditableEntityInterceptor>(),
                 sp.GetRequiredService<AuditLogInterceptor>()));
@@ -85,6 +88,15 @@ public static class DependencyInjection
         var http = new HttpClient(HttpAzureDevOpsClient.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
         services.AddSingleton<IAzureDevOpsClient>(sp =>
             new HttpAzureDevOpsClient(http, sp.GetRequiredService<ILogger<HttpAzureDevOpsClient>>()));
+
+        // Sends pending work items every minute (docs/azure-devops.md → 5.2). Runs only under a host (the API); the tests
+        // build a plain service provider, so it never starts there.
+        var syncOptions = configuration.GetSection("AzureDevOps").Get<AzureDevOpsSyncOptions>() ?? new AzureDevOpsSyncOptions();
+        services.AddSingleton(syncOptions);
+        if (syncOptions.Enabled)
+        {
+            services.AddHostedService<AzureDevOpsSyncWorker>();
+        }
     }
 
     /// <summary>The AI service client (ai/). Without Agents:ServiceUrl the AI features are off and the screens hide them.</summary>
