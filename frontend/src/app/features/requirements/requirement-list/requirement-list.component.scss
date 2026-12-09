@@ -21,6 +21,15 @@
   }
 }
 
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 .spacer {
   flex: 1;
 }

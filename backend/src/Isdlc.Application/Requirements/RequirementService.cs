@@ -19,6 +19,13 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
     /// <summary>Work items that do not count in a requirement's progress.</summary>
     private static readonly WorkItemStatus[] NotCounted = [WorkItemStatus.Canceled, WorkItemStatus.Duplicate];
 
+    /// <summary>
+    /// Not turned into work yet: no work item that counts (canceled and duplicate ones do not). The requirement list's
+    /// "Görevi olmayanlar" filter and the dashboard use the same rule (docs/work-items.md → 3.6a).
+    /// </summary>
+    public static readonly Expression<Func<Requirement, bool>> HasNoWorkItems =
+        r => !r.WorkItems.Any(w => !NotCounted.Contains(w.Status));
+
     public async Task<PagedResult<RequirementListItemDto>> ListAsync(
         int projectId, RequirementFilter filter, PageRequest pageRequest, CancellationToken cancellationToken)
     {
@@ -44,6 +51,11 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
         if (OpenIssueRules.Clean(filter.Search) is { } search)
         {
             query = query.Where(x => x.Code.Contains(search) || x.Title.Contains(search));
+        }
+
+        if (filter.WithoutWorkItems)
+        {
+            query = query.Where(HasNoWorkItems);
         }
 
         var totalCount = await query.CountAsync(cancellationToken);

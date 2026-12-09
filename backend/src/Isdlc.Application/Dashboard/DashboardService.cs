@@ -5,10 +5,12 @@ using Isdlc.Application.Common.Models;
 using Isdlc.Application.Dashboard.Dtos;
 using Isdlc.Application.OpenIssues.Dtos;
 using Isdlc.Application.Projects;
+using Isdlc.Application.Requirements;
 using Isdlc.Application.Risks;
 using Isdlc.Application.WorkItems;
 using Isdlc.Domain.OpenIssues;
 using Isdlc.Domain.Projects;
+using Isdlc.Domain.Requirements;
 using Isdlc.Domain.Risks;
 using Isdlc.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +66,7 @@ public class DashboardService(
                 && x.Status != OpenIssueStatus.Closed && x.DueDate != null && x.DueDate < today),
             today, cancellationToken);
         var highRisks = await HighRisksAsync(projects, cancellationToken);
+        var unplannedRequirements = await UnplannedRequirementsAsync(projects, cancellationToken);
 
         var summary = new DashboardSummaryDto(
             WaitingRequests: await projects.CountAsync(p => p.Status == ProjectStatus.UnderReview, cancellationToken),
@@ -73,7 +76,8 @@ public class DashboardService(
             OverdueProjects: await projects.CountAsync(p => OpenStatuses.Contains(p.Status)
                 && p.DueDate != null && p.DueDate < today, cancellationToken),
             FinishedThisYear: await FinishedThisYearAsync(projects, now, cancellationToken),
-            HighRisks: highRisks.TotalCount);
+            HighRisks: highRisks.TotalCount,
+            UnplannedRequirements: unplannedRequirements.TotalCount);
 
         return new DashboardDto(
             scope,
@@ -94,7 +98,43 @@ public class DashboardService(
             await RecentActivityAsync(projects, cancellationToken),
             highRisks,
             // The whole team, whatever the scope: the load of a person does not depend on whose projects are shown.
-            await teamWorkload.GetAsync(cancellationToken));
+            await teamWorkload.GetAsync(cancellationToken),
+            unplannedRequirements);
+    }
+
+    /// <summary>
+    /// Approved requirements on open projects that are not turned into work yet (no work item that counts). Most important
+    /// first (MustHave…), then by project and code.
+    /// </summary>
+    private async Task<DashboardListDto<UnplannedRequirementDto>> UnplannedRequirementsAsync(
+        IQueryable<Project> projects, CancellationToken cancellationToken)
+    {
+        var requirements = dbContext.Requirements
+            .AsNoTracking()
+            .Where(r => projects.Any(p => p.Id == r.ProjectId && OpenStatuses.Contains(p.Status))
+                && r.Status == RequirementStatus.Approved)
+            .Where(RequirementService.HasNoWorkItems);
+
+        var totalCount = await requirements.CountAsync(cancellationToken);
+        var items = await requirements
+            // Enums are stored as text: the MoSCoW order is spelled out, not left to the alphabet.
+            .OrderBy(r => r.Priority == RequirementPriority.MustHave ? 0
+                : r.Priority == RequirementPriority.ShouldHave ? 1
+                : r.Priority == RequirementPriority.CouldHave ? 2 : 3)
+            .ThenBy(r => r.Project.Code.Length)
+            .ThenBy(r => r.Project.Code)
+            .ThenBy(r => r.Code.Length)
+            .ThenBy(r => r.Code)
+            .Take(ListSize)
+            .Select(r => new UnplannedRequirementDto(
+                new DashboardProjectDto(r.Project.Id, r.Project.Code, r.Project.Name),
+                r.Id,
+                r.Code,
+                r.Title,
+                r.Priority))
+            .ToListAsync(cancellationToken);
+
+        return new DashboardListDto<UnplannedRequirementDto>(totalCount, items);
     }
 
     /// <summary>

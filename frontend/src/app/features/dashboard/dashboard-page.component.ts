@@ -10,6 +10,7 @@ import { LocalDatePipe } from '../../shared/pipes/local-date-pipe';
 import { OPEN_ISSUE_TYPE_LABELS } from '../open-issues/models/open-issue';
 import { PROJECT_STATUS_LABELS } from '../../shared/models/project-status';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../work-items/models/work-item';
+import { REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_PRIORITY_TONES } from '../requirements/models/requirement';
 import { RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES, RISK_STATUS_LABELS, severityOf } from '../risks/models/risk';
 import { DashboardService } from './dashboard.service';
 import { DashboardScope } from './models/dashboard';
@@ -37,6 +38,8 @@ export class DashboardPageComponent {
   protected readonly priorityLabels = WORK_ITEM_PRIORITY_LABELS;
   // Labels and colors of the Risks tab, so the dashboard reads the same.
   protected readonly riskStatusLabels = RISK_STATUS_LABELS;
+  protected readonly requirementPriorityLabels = REQUIREMENT_PRIORITY_LABELS;
+  protected readonly requirementPriorityTones = REQUIREMENT_PRIORITY_TONES;
   protected readonly severityLabels = RISK_SEVERITY_LABELS;
   protected readonly severityTones = RISK_SEVERITY_TONES;
   protected readonly severityOf = severityOf;

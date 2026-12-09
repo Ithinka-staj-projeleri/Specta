@@ -86,6 +86,8 @@ export interface RequirementFilter {
   typeId?: number;
   priority?: RequirementPriority;
   search?: string;
+  /** Only requirements not turned into work yet. */
+  withoutWorkItems?: boolean;
 }
 
 /** POST and PUT body. A new record always starts as Draft; the status is changed separately. */
