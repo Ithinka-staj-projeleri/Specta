@@ -48,7 +48,7 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Gösterge paneli | `Dashboard` | Özet göstergeler |
 | Bildirimler | `Notifications` | Uygulama içi bildirimler |
 | Denetim kaydı | `Audit` | Yapılan değişikliklerin kaydı |
-| Genel arama (Faz 5 · F7) | `Search` | Üst bardaki arama: projeler, öneriler ve proje içi kayıtlar (yalnızca okur, tablo yok) |
+| Genel arama (Faz 5 · F7) | `Search` | Üst bardaki arama: projeler ve proje içi kayıtlar (yalnızca okur, tablo yok) |
 | Yapay zekâ yardımcıları | `Agents` | Toplantı notlarından karar ve aksiyon önerisi (ekip onayıyla MVP'ye alındı); metinden risk, risk için puan ve önleyici aksiyon önerisi; e-postadan talep taslağı (Faz 5 · F6); ses kaydından tutanak notları (Faz 5 · F5) |
 | Bilgi Bankası | `KnowledgeBase` | Şirketin belgeleri (.txt, .md, .docx) ve bu belgelerden cevaplanan sorular (bkz. [docs/knowledge-base.md](docs/knowledge-base.md); ekip onayı bekliyor) |
 
@@ -175,7 +175,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Ek geliştirme (devam eden projeye ek modül / geliştirme) ve ait olduğu proje | `Project` (`Project.ParentProjectId` dolu; kodu `14 / EG-01`) |
 | Oluşturan / güncelleyen bilgisi | `AuditableEntity` (`CreatedAt`, `CreatedById`, `UpdatedAt`, `UpdatedById`) |
 | Gereksinim (User Story dahil) | `Requirement` |
-| Gereksinim türü / önceliği / durumu | `RequirementType` (`Business`, `Functional`, `NonFunctional`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
+| Gereksinim türü / önceliği / durumu | `RequirementType` (şirketin tanımladığı liste, Etiketler gibi; `Requirement.TypeId` isteğe bağlı; `/requirement-types`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
 | Kabul ölçütleri | `AcceptanceCriteria` |
 | Risk | `Risk` (`Probability`, `Impact`, `Score`; skor saklanmaz, hesaplanır) |
 | Risk kategorisi / durumu / seviyesi | `RiskCategory`, `RiskStatus` (`Open`, `Monitoring`, `Closed`), `RiskSeverity` (`Low`, `Medium`, `High`) |
@@ -191,8 +191,6 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Tutanaktan aktarılan kayıt | `OpenIssue.SourceMeetingId` |
 | Bildirim | `Notification` (alıcı başına bir satır; `ReadAt` okunma zamanı). Modüller yalnızca `INotificationService` ile gönderir |
 | Denetim kaydı | `AuditLog` |
-| Çalışma dokümanı (mevcut durum, kök neden, çözüm, pilot planı, fayda / maliyet) | `CurrentState`, `RootCause`, `Solution`, `PilotPlan`, `CostBenefit` |
-| Pilot hedefi / gerçekleşen / sonuç | `PilotTarget`, `PilotActual`, `PilotResult` (`Met`, `PartiallyMet`, `NotMet`) |
 | Genel arama / sonuç grubu | `ISearchService` (`GET /search?q=`), `SearchResultDto` / `SearchGroupDto<T>` (her türden en fazla 5 satır ve toplam; bkz. [docs/search-api.md](docs/search-api.md)) |
 | Kayıt bağlantısı ("Bağlantıyı kopyala") | `RecordLink` (`shared/models/record-link.ts`), `app-copy-link-button`; proje içi kayıt `/projects/{id}?tab=risks&id=12` (bkz. [docs/record-links.md](docs/record-links.md)) |
 | Görev / aşama (Faz 8) | `WorkItem` (kodu `GRV-001`) / `Milestone`; modül `WorkItems` (bkz. [docs/work-items.md](docs/work-items.md)) |

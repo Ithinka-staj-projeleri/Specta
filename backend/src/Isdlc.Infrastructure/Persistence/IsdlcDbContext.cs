@@ -37,6 +37,7 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<OpenIssue> OpenIssues => Set<OpenIssue>();
     public DbSet<Meeting> Meetings => Set<Meeting>();
     public DbSet<Requirement> Requirements => Set<Requirement>();
+    public DbSet<RequirementType> RequirementTypes => Set<RequirementType>();
     public DbSet<Risk> Risks => Set<Risk>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<CustomField> CustomFields => Set<CustomField>();

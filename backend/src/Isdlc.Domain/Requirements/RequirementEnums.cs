@@ -1,12 +1,5 @@
 namespace Isdlc.Domain.Requirements;
 
-public enum RequirementType
-{
-    Business,
-    Functional,
-    NonFunctional,
-}
-
 /// <summary>MoSCoW.</summary>
 public enum RequirementPriority
 {

@@ -28,6 +28,8 @@ public static class AuditChangeReader
     public const string WorkItemField = "WorkItemId";
     public const string LabelField = "LabelId";
     public const string MilestoneField = "MilestoneId";
+    /// <summary>A requirement's type (Requirement.TypeId); before RequirementTypes the field was "Type" with an enum value.</summary>
+    public const string RequirementTypeField = "TypeId";
 
     /// <summary>Same on every row of a project's log, so it is left out.</summary>
     private const string ProjectField = "ProjectId";

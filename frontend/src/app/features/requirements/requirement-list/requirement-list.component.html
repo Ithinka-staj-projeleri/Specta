@@ -3,15 +3,17 @@
     Ara
     <input type="search" placeholder="Kod veya başlık" (input)="onSearchInput($any($event.target).value)" />
   </label>
+  @if (types.value()?.length) {
   <label class="field">
     Tür
     <select [ngModel]="type()" (ngModelChange)="setType($event)">
-      <option value="">Tümü</option>
-      @for (t of types; track t) {
-        <option [value]="t">{{ typeLabels[t] }}</option>
+      <option [ngValue]="null">Tümü</option>
+      @for (t of types.value(); track t.id) {
+        <option [ngValue]="t.id">{{ t.name }}</option>
       }
     </select>
   </label>
+  }
   <label class="field">
     Öncelik
     <select [ngModel]="priority()" (ngModelChange)="setPriority($event)">
@@ -68,7 +70,7 @@
             <tr [class.cancelled]="requirement.status === 'Cancelled'">
               <td class="code">{{ requirement.code }}</td>
               <td><b>{{ requirement.title }}</b></td>
-              <td>{{ typeLabels[requirement.type] }}</td>
+              <td>{{ requirement.typeName ?? '—' }}</td>
               <td>
                 <app-status-badge
                   [label]="priorityLabels[requirement.priority]"

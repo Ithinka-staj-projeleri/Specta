@@ -1,16 +1,17 @@
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CopyLinkButtonComponent } from '../../../shared/components/copy-link-button/copy-link-button.component';
 import { recordLinkFrom } from '../../../shared/models/record-link';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import {
-  REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_TYPE_LABELS, Requirement, RequirementPriority, RequirementType,
-  SaveRequirement,
+  REQUIREMENT_PRIORITY_LABELS, Requirement, RequirementPriority, SaveRequirement,
 } from '../models/requirement';
+import { RequirementTypeService } from '../requirement-type.service';
 import { RequirementService } from '../requirement.service';
 
-type Field = 'type' | 'priority' | 'title' | 'description' | 'acceptanceCriteria';
+type Field = 'typeId' | 'priority' | 'title' | 'description' | 'acceptanceCriteria';
 
 const MAX_LENGTHS = { title: 300, description: 4000, acceptanceCriteria: 4000 } as const;
 
@@ -40,19 +41,26 @@ export class RequirementFormComponent implements OnInit {
   readonly saved = output<Requirement>();
   readonly cancelled = output<void>();
 
-  protected readonly typeLabels = REQUIREMENT_TYPE_LABELS;
   protected readonly priorityLabels = REQUIREMENT_PRIORITY_LABELS;
-  protected readonly types = Object.keys(REQUIREMENT_TYPE_LABELS) as RequirementType[];
   protected readonly priorities = Object.keys(REQUIREMENT_PRIORITY_LABELS) as RequirementPriority[];
   protected readonly maxLengths = MAX_LENGTHS;
 
   protected readonly form = this._fb.nonNullable.group({
-    type: this._fb.nonNullable.control<RequirementType>('Functional'),
+    typeId: this._fb.control<number | null>(null),
     priority: this._fb.nonNullable.control<RequirementPriority>('ShouldHave'),
     title: [''],
     description: [''],
     acceptanceCriteria: [''],
   });
+
+  private readonly _typeService = inject(RequirementTypeService);
+  private readonly _allTypes = rxResource({ stream: () => this._typeService.list() });
+  /** The type the record had when it was opened: it stays selectable after being made inactive. */
+  private readonly _savedTypeId = signal<number | null>(null);
+
+  /** The company's active types, plus the record's own type if it was made inactive later. */
+  protected readonly types = computed(() =>
+    (this._allTypes.value() ?? []).filter(t => t.isActive || t.id === this._savedTypeId()));
 
   /** The record's code while editing ("GR-003"). */
   protected readonly code = signal<string | null>(null);
@@ -72,8 +80,9 @@ export class RequirementFormComponent implements OnInit {
     this._requirementService.get(this.projectId(), id).subscribe({
       next: (requirement) => {
         this.code.set(requirement.code);
+        this._savedTypeId.set(requirement.typeId);
         this.form.setValue({
-          type: requirement.type,
+          typeId: requirement.typeId,
           priority: requirement.priority,
           title: requirement.title,
           description: requirement.description ?? '',
@@ -122,7 +131,7 @@ export class RequirementFormComponent implements OnInit {
 
     const value = this.form.getRawValue();
     const body: SaveRequirement = {
-      type: value.type,
+      typeId: value.typeId,
       priority: value.priority,
       title: value.title.trim(),
       description: value.description.trim() || null,

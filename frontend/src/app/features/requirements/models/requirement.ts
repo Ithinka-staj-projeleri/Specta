@@ -3,15 +3,21 @@ import { UserSummary } from '../../../shared/models/user-summary';
 
 // Shapes of the Requirements API. Contract: docs/requirements-documents-api.md
 
-export type RequirementType = 'Business' | 'Functional' | 'NonFunctional';
 export type RequirementPriority = 'MustHave' | 'ShouldHave' | 'CouldHave' | 'WontHave';
 export type RequirementStatus = 'Draft' | 'InReview' | 'Approved' | 'Cancelled';
 
-export const REQUIREMENT_TYPE_LABELS: Record<RequirementType, string> = {
-  Business: 'İş gereksinimi',
-  Functional: 'Fonksiyonel',
-  NonFunctional: 'Fonksiyonel olmayan',
-};
+/** One of the company's requirement types (GET /api/v1/requirement-types). */
+export interface RequirementTypeOption {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface SaveRequirementType {
+  name: string;
+  /** Only when editing. */
+  isActive?: boolean;
+}
 
 /** MoSCoW. */
 export const REQUIREMENT_PRIORITY_LABELS: Record<RequirementPriority, string> = {
@@ -46,7 +52,9 @@ export const REQUIREMENT_STATUS_TONES: Record<RequirementStatus, BadgeTone> = {
 export interface RequirementListItem {
   id: number;
   code: string;
-  type: RequirementType;
+  /** Optional; the type's name is shown even after the type is made inactive. */
+  typeId: number | null;
+  typeName: string | null;
   title: string;
   priority: RequirementPriority;
   status: RequirementStatus;
@@ -65,14 +73,14 @@ export interface Requirement extends RequirementListItem {
 /** List filters; all optional. */
 export interface RequirementFilter {
   status?: RequirementStatus;
-  type?: RequirementType;
+  typeId?: number;
   priority?: RequirementPriority;
   search?: string;
 }
 
 /** POST and PUT body. A new record always starts as Draft; the status is changed separately. */
 export interface SaveRequirement {
-  type: RequirementType;
+  typeId: number | null;
   title: string;
   description: string | null;
   acceptanceCriteria: string | null;

@@ -19,7 +19,10 @@ public class Requirement : AuditableEntity, IAudited, IProjectRecord, ITenantOwn
     /// <summary>"GR-001", increasing within the project.</summary>
     public string Code { get; set; } = string.Empty;
 
-    public RequirementType Type { get; set; }
+    /// <summary>One of the company's requirement types (Gereksinim türleri); optional, a new company has none.</summary>
+    public int? TypeId { get; set; }
+    public RequirementType? Type { get; set; }
+
     public string Title { get; set; } = string.Empty;
 
     /// <summary>Free text; a User Story goes here ("... olarak, ... istiyorum, böylece ...").</summary>

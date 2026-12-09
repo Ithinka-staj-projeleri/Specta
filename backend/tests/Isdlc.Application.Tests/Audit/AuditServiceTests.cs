@@ -76,7 +76,7 @@ public class AuditServiceTests(DatabaseFixture database)
         var requirement = await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).CreateAsync(projectId, new CreateRequirementDto
             {
-                Type = RequirementType.Functional, Title = "Mobil onay", Priority = RequirementPriority.MustHave,
+                Title = "Mobil onay", Priority = RequirementPriority.MustHave,
             }, CancellationToken.None));
         await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).UpdateStatusAsync(projectId, requirement.Id,
@@ -187,7 +187,7 @@ public class AuditServiceTests(DatabaseFixture database)
             await InScopeAsync((db, userId) => new RequirementService(db, new TestUser(userId)).CreateAsync(id,
                 new CreateRequirementDto
                 {
-                    Type = RequirementType.Business, Title = title, Priority = RequirementPriority.CouldHave,
+                    Title = title, Priority = RequirementPriority.CouldHave,
                 }, CancellationToken.None));
         }
 

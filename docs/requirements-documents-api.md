@@ -12,7 +12,7 @@ altında Türkçe. İki modül de projenin alt kaynağıdır (`/api/v1/projects/
 | # | Soru | Öneri |
 | --- | --- | --- |
 | 1 | Gereksinim ile User Story ayrı kayıtlar mı? | **Tek kayıt (`Requirement`).** User Story bir yazım biçimidir; açıklamaya "… olarak, … istiyorum, böylece …" kalıbıyla yazılır. Form bu kalıbı örnek olarak gösterir |
-| 2 | Gereksinim türleri | `Business` (İş gereksinimi), `Functional` (Fonksiyonel), `NonFunctional` (Fonksiyonel olmayan: performans, güvenlik, erişilebilirlik…) |
+| 2 | Gereksinim türleri | **Şirketin kendi listesi** (`RequirementType`, Yönetim → Gereksinim Türleri; `AddRequirementTypes`). Etiketler gibi: Şirket Yöneticisi ekler, adını değiştirir, pasife alır; silinmez. Gereksinimde tür isteğe bağlıdır; yeni şirketin türü yoktur. Eski sabit türler (İş gereksinimi, Fonksiyonel, Fonksiyonel olmayan) onları kullanan şirketlere bu adlarla taşındı |
 | 3 | Gereksinim önceliği | MoSCoW: `MustHave` (Olmazsa olmaz), `ShouldHave` (Olmalı), `CouldHave` (Olabilir), `WontHave` (Bu sürümde yok) |
 | 4 | Gereksinim durumları | `Draft` (Taslak), `InReview` (İncelemede), `Approved` (Onaylandı), `Cancelled` (İptal edildi). Kayıt silinmez; yanlış girilen ya da vazgeçilen gereksinim iptal edilir. Durumlar arasında serbest geçiş (iptal edilen yeniden `Draft` yapılabilir) |
 | 5 | Gereksinim kodu | `GR-001`, proje içinde artan (açık konulardaki `AK-001` ile aynı kural) |
@@ -59,7 +59,8 @@ sayfalama `page`, `pageSize`.
 {
   "id": 7,
   "code": "GR-003",
-  "type": "Functional",
+  "typeId": 3,                 // şirketin türü; türsüzse null
+  "typeName": "Fonksiyonel",   // pasife alınmış olsa da görünür
   "title": "Depo sorumlusu iş emrini mobil cihazdan kapatabilmeli",
   "priority": "MustHave",
   "status": "Approved"
@@ -77,7 +78,7 @@ sayfalama `page`, `pageSize`.
 
 // CreateRequirementDto (POST) ve UpdateRequirementDto (PUT) — aynı alanlar
 {
-  "type": "Functional",
+  "typeId": 3,
   "title": "Depo sorumlusu iş emrini mobil cihazdan kapatabilmeli",
   "description": "Depo sorumlusu olarak ...",
   "acceptanceCriteria": null,
@@ -90,11 +91,20 @@ sayfalama `page`, `pageSize`.
 
 | Alan | Kural |
 | --- | --- |
-| `type`, `priority` | Zorunlu |
+| `typeId` | İsteğe bağlı. Yeni seçilen tür şirketin aktif türü olmalı (`400`, `errors.typeId`); sonradan pasife alınan tür kayıtta kalabilir. Liste filtresi: `?typeId=3` |
+| `priority` | Zorunlu |
 | `title` | Zorunlu, en fazla 300 karakter |
 | `description` | İsteğe bağlı, en fazla 4000 karakter |
 | `acceptanceCriteria` | İsteğe bağlı, en fazla 4000 karakter |
 | `status` | Zorunlu. Yeni kayıt her zaman `Draft` başlar |
+
+### Gereksinim türleri
+
+| Uç nokta | Açıklama | Cevap |
+| --- | --- | --- |
+| `GET /requirement-types?activeOnly=true` | Şirketin türleri, ada göre; `activeOnly` pasifleri çıkarır | `200` `RequirementTypeDto[]` (`id`, `name`, `isActive`) |
+| `POST /requirement-types` | Yeni tür (`{ "name": "User Story" }`, en fazla 50 karakter) | `201`; `403` Şirket Yöneticisi değil; `409` ad şirkette var |
+| `PUT /requirement-types/{id}` | Ad ve aktiflik (`{ "name": "...", "isActive": false }`) | `200`; `403`, `404`, `409` |
 
 ## Dokümanlar
 

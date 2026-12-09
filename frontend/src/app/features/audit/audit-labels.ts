@@ -5,7 +5,7 @@ import {
     PROJECT_PRIORITY_LABELS, REQUEST_TYPE_LABELS,
 } from '../projects/project-labels';
 import {
-    REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS, REQUIREMENT_TYPE_LABELS,
+    REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS,
 } from '../requirements/models/requirement';
 import { RISK_CATEGORY_LABELS, RISK_STATUS_LABELS } from '../risks/models/risk';
 import { REQUEST_DECISION_LABELS } from '../projects/request-decisions/request-decision';
@@ -173,6 +173,7 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
     Requirement: {
         Code: 'Kod',
         Type: 'Gereksinim türü',
+        TypeId: 'Gereksinim türü',
         Title: 'Başlık',
         Description: 'Açıklama',
         AcceptanceCriteria: 'Kabul ölçütleri',
@@ -259,7 +260,10 @@ const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string
             ProjectEvaluation: 'Proje Değerlendirme',
         },
     },
-    Requirement: { Type: REQUIREMENT_TYPE_LABELS, Priority: REQUIREMENT_PRIORITY_LABELS, Status: REQUIREMENT_STATUS_LABELS },
+    Requirement: {
+        // The fixed types before AddRequirementTypes; their old changes stay in the history. TypeId shows the type's name.
+        Type: { Business: 'İş gereksinimi', Functional: 'Fonksiyonel', NonFunctional: 'Fonksiyonel olmayan' },
+        Priority: REQUIREMENT_PRIORITY_LABELS, Status: REQUIREMENT_STATUS_LABELS },
     ProjectDocument: { Status: DOCUMENT_STATUS_LABELS },
     Risk: { Category: RISK_CATEGORY_LABELS, Status: RISK_STATUS_LABELS },
     WorkItem: { Status: WORK_ITEM_STATUS_LABELS, Priority: WORK_ITEM_PRIORITY_LABELS },
