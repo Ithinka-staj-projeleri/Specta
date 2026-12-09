@@ -42,6 +42,12 @@ public class AzureDevOpsConnection : AuditableEntity, ITenantOwned
     /// <summary>When the connection last worked.</summary>
     public DateTime? LastCheckedAt { get; set; }
 
+    /// <summary>
+    /// Start of the last run that read every linked project's changes from Azure; the next run reads the items changed since
+    /// (one minute earlier, for the clocks). Kept here and not on the project link, which is audited.
+    /// </summary>
+    public DateTime? LastPulledAt { get; set; }
+
     /// <summary>The last problem, in Turkish, shown on the settings screen; empty when the connection works.</summary>
     public string? LastError { get; set; }
 }

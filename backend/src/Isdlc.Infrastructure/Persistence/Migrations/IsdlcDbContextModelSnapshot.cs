@@ -377,6 +377,9 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<DateTime?>("LastPulledAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("OrganizationUrl")
                         .IsRequired()
                         .HasMaxLength(200)

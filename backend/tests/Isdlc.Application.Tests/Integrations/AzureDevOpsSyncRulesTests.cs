@@ -131,4 +131,149 @@ public class AzureDevOpsSyncRulesTests
 
         Assert.Equal(["/fields/System.Title", "/fields/System.State"], operations.Keys);
     }
+
+    // ---- Azure → Specta ----
+
+    private static readonly string[] AgileCategories = ["Proposed", "InProgress", "Resolved", "Completed", "Removed"];
+    private static readonly string[] BasicCategories = ["Proposed", "InProgress", "Completed"];
+
+    [Theory]
+    // Proposed: Backlog and Todo stay, anything else goes back to Todo.
+    [InlineData(WorkItemStatus.Backlog, "Proposed", WorkItemStatus.Backlog)]
+    [InlineData(WorkItemStatus.Todo, "Proposed", WorkItemStatus.Todo)]
+    [InlineData(WorkItemStatus.InProgress, "Proposed", WorkItemStatus.Todo)]
+    [InlineData(WorkItemStatus.Done, "Proposed", WorkItemStatus.Todo)]
+    [InlineData(WorkItemStatus.Backlog, "InProgress", WorkItemStatus.InProgress)]
+    [InlineData(WorkItemStatus.InReview, "InProgress", WorkItemStatus.InProgress)]
+    [InlineData(WorkItemStatus.InProgress, "Resolved", WorkItemStatus.InReview)]
+    [InlineData(WorkItemStatus.InReview, "Resolved", WorkItemStatus.InReview)]
+    [InlineData(WorkItemStatus.InProgress, "Completed", WorkItemStatus.Done)]
+    [InlineData(WorkItemStatus.Canceled, "Completed", WorkItemStatus.Done)]
+    [InlineData(WorkItemStatus.Done, "Removed", WorkItemStatus.Canceled)]
+    [InlineData(WorkItemStatus.Duplicate, "Removed", WorkItemStatus.Duplicate)]
+    [InlineData(WorkItemStatus.Canceled, "Removed", WorkItemStatus.Canceled)]
+    public void FromCategory_AgileType(WorkItemStatus current, string category, WorkItemStatus expected)
+    {
+        Assert.Equal(expected, AzureDevOpsSyncRules.FromCategory(current, category, AgileCategories));
+    }
+
+    [Theory]
+    // In Review was sent as In Progress and Canceled / Duplicate as Completed: coming back they stay.
+    [InlineData(WorkItemStatus.InReview, "InProgress", WorkItemStatus.InReview)]
+    [InlineData(WorkItemStatus.InProgress, "InProgress", WorkItemStatus.InProgress)]
+    [InlineData(WorkItemStatus.Canceled, "Completed", WorkItemStatus.Canceled)]
+    [InlineData(WorkItemStatus.Duplicate, "Completed", WorkItemStatus.Duplicate)]
+    [InlineData(WorkItemStatus.Done, "Completed", WorkItemStatus.Done)]
+    [InlineData(WorkItemStatus.Todo, "Completed", WorkItemStatus.Done)]
+    public void FromCategory_BasicType(WorkItemStatus current, string category, WorkItemStatus expected)
+    {
+        Assert.Equal(expected, AzureDevOpsSyncRules.FromCategory(current, category, BasicCategories));
+    }
+
+    [Fact]
+    public void FromCategory_EveryStatusSentAndReadBack_StaysTheSame()
+    {
+        foreach (var type in new[] { FakeAzureDevOpsClient.AgileStory, FakeAzureDevOpsClient.BasicTask })
+        {
+            var categories = type.States.Select(s => s.Category).ToHashSet();
+            foreach (var status in Enum.GetValues<WorkItemStatus>())
+            {
+                var state = AzureDevOpsSyncRules.ToState(status, type.States)!;
+                var category = AzureDevOpsSyncRules.CategoryOf(state, type.States)!;
+
+                Assert.Equal(status, AzureDevOpsSyncRules.FromCategory(status, category, categories));
+            }
+        }
+    }
+
+    [Fact]
+    public void FromCategory_UnknownCategory_ReturnsNull()
+    {
+        Assert.Null(AzureDevOpsSyncRules.FromCategory(WorkItemStatus.Todo, "Kendi kategorimiz", AgileCategories));
+    }
+
+    [Fact]
+    public void CategoryOf_IgnoresCaseAndUnknownStates()
+    {
+        Assert.Equal("Resolved", AzureDevOpsSyncRules.CategoryOf("resolved", FakeAzureDevOpsClient.AgileStory.States));
+        Assert.Null(AzureDevOpsSyncRules.CategoryOf("Yok", FakeAzureDevOpsClient.AgileStory.States));
+    }
+
+    [Theory]
+    [InlineData(1, WorkItemPriority.Urgent)]
+    [InlineData(2, WorkItemPriority.High)]
+    [InlineData(3, WorkItemPriority.Medium)]
+    [InlineData(4, WorkItemPriority.Low)]
+    [InlineData(null, WorkItemPriority.None)]
+    [InlineData(7, WorkItemPriority.None)]
+    public void FromPriority_EveryValue(int? priority, WorkItemPriority expected)
+    {
+        Assert.Equal(expected, AzureDevOpsSyncRules.FromPriority(priority));
+    }
+
+    [Fact]
+    public void AzureWins_OnlyWhenStrictlyLater()
+    {
+        var at = new DateTime(2026, 12, 9, 10, 0, 0, DateTimeKind.Utc);
+
+        Assert.True(AzureDevOpsSyncRules.AzureWins(at, at.AddSeconds(1)));
+        Assert.False(AzureDevOpsSyncRules.AzureWins(at, at));
+        Assert.False(AzureDevOpsSyncRules.AzureWins(at, at.AddSeconds(-1)));
+    }
+
+    [Fact]
+    public void StatusNotApplied_SaysWhy()
+    {
+        Assert.Equal(
+            "Azure'daki durum Specta'ya yazılmadı. Bu görev başlamadan önce şu görevler bitmeli: GRV-003 Kapsam",
+            AzureDevOpsSyncRules.StatusNotApplied("Bu görev başlamadan önce şu görevler bitmeli: GRV-003 Kapsam"));
+    }
+
+    [Fact]
+    public void ReadSnapshot_ReadsAzuresFields()
+    {
+        var item = JsonNode.Parse("""
+            {
+              "id": 42, "rev": 7,
+              "fields": {
+                "System.WorkItemType": "User Story", "System.Title": "Başlık", "System.State": "Active",
+                "Microsoft.VSTS.Common.Priority": 2,
+                "System.AssignedTo": { "displayName": "Ayşe", "uniqueName": "ayse@ornek.com" },
+                "System.ChangedDate": "2026-12-09T08:15:30.123Z"
+              }
+            }
+            """)!;
+
+        var snapshot = HttpAzureDevOpsClient.ReadSnapshot(item);
+
+        Assert.Equal(
+            new AzureDevOpsWorkItemSnapshot(
+                42, 7, "User Story", "Başlık", "Active", 2, "ayse@ornek.com",
+                new DateTime(2026, 12, 9, 8, 15, 30, 123, DateTimeKind.Utc)),
+            snapshot);
+        Assert.Equal(DateTimeKind.Utc, snapshot.ChangedDate.Kind);
+    }
+
+    [Fact]
+    public void ReadSnapshot_EmptyFieldsAreLeftOutByAzure()
+    {
+        var snapshot = HttpAzureDevOpsClient.ReadSnapshot(JsonNode.Parse("""
+            { "id": 1, "rev": 1, "fields": { "System.Title": "T", "System.State": "New",
+              "System.ChangedDate": "2026-12-09T08:00:00Z" } }
+            """)!);
+
+        Assert.Null(snapshot.Priority);
+        Assert.Null(snapshot.AssignedTo);
+    }
+
+    [Fact]
+    public void ChangedSinceQuery_UsesTheProjectAndTheMomentInUtc()
+    {
+        var query = HttpAzureDevOpsClient.ChangedSinceQuery(new DateTime(2026, 12, 9, 8, 5, 9, 500, DateTimeKind.Utc));
+
+        Assert.Equal(
+            "SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project " +
+            "AND [System.ChangedDate] >= '2026-12-09T08:05:09Z' ORDER BY [System.Id]",
+            query);
+    }
 }

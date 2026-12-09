@@ -62,6 +62,20 @@ public record AzureDevOpsWorkItemFields(
 public record AzureDevOpsWorkItem(int Id, int Revision, string? State, string? Url);
 
 /// <summary>
+/// An Azure work item as Specta reads it when pulling. Priority is null when the field is empty or the type has none;
+/// AssignedTo is the person's sign-in address (uniqueName), usually the e-mail. ChangedDate is UTC.
+/// </summary>
+public record AzureDevOpsWorkItemSnapshot(
+    int Id,
+    int Revision,
+    string WorkItemType,
+    string Title,
+    string State,
+    int? Priority,
+    string? AssignedTo,
+    DateTime ChangedDate);
+
+/// <summary>
 /// Calls the Azure DevOps REST API (api-version 7.1). Each call gets the company's organization and token; nothing is kept
 /// between calls. Tests use a fake: they never call Azure. Contract: docs/azure-devops.md → 5, 8.
 /// </summary>
@@ -84,4 +98,12 @@ public interface IAzureDevOpsClient
     Task<AzureDevOpsResult<AzureDevOpsWorkItem>> UpdateWorkItemAsync(
         string organizationUrl, string token, int workItemId, AzureDevOpsWorkItemFields fields,
         CancellationToken cancellationToken);
+
+    /// <summary>Numbers of the project's work items changed at or after <paramref name="changedSince"/> (WIQL).</summary>
+    Task<AzureDevOpsResult<IReadOnlyList<int>>> QueryChangedWorkItemsAsync(
+        string organizationUrl, string token, Guid projectId, DateTime changedSince, CancellationToken cancellationToken);
+
+    /// <summary>The fields Specta pulls, for at most 200 items; items that no longer exist are left out.</summary>
+    Task<AzureDevOpsResult<IReadOnlyList<AzureDevOpsWorkItemSnapshot>>> GetWorkItemsAsync(
+        string organizationUrl, string token, IReadOnlyCollection<int> workItemIds, CancellationToken cancellationToken);
 }

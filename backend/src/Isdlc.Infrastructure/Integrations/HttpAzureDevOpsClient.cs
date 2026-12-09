@@ -112,6 +112,76 @@ public class HttpAzureDevOpsClient(HttpClient http, ILogger<HttpAzureDevOpsClien
         return SendAsync(request, ReadWorkItem, cancellationToken);
     }
 
+    /// <summary>At most this many numbers in one read of work items (Azure's limit).</summary>
+    public const int MaxItemsPerRead = 200;
+
+    private static readonly string[] PulledFields =
+    [
+        "System.Id", "System.Rev", "System.WorkItemType", "System.Title", "System.State", PriorityField,
+        "System.AssignedTo", "System.ChangedDate",
+    ];
+
+    public Task<AzureDevOpsResult<IReadOnlyList<int>>> QueryChangedWorkItemsAsync(
+        string organizationUrl, string token, Guid projectId, DateTime changedSince, CancellationToken cancellationToken)
+    {
+        var baseUrl = BaseUrl(organizationUrl);
+        var request = Request(
+            HttpMethod.Post,
+            $"{baseUrl}/{projectId}/_apis/wit/wiql?timePrecision=true&api-version={ApiVersion}",
+            token);
+        request.Content = JsonContent.Create(new JsonObject { ["query"] = ChangedSinceQuery(changedSince) });
+        return SendAsync(
+            request,
+            body => (IReadOnlyList<int>)(body["workItems"] as JsonArray ?? [])
+                .Select(w => w!["id"]!.GetValue<int>())
+                .ToList(),
+            cancellationToken);
+    }
+
+    /// <summary>The WIQL query of the project's items changed since the given moment (UTC, to the second).</summary>
+    public static string ChangedSinceQuery(DateTime changedSince) =>
+        "SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project " +
+        $"AND [System.ChangedDate] >= '{DateTime.SpecifyKind(changedSince, DateTimeKind.Utc):yyyy-MM-ddTHH:mm:ssZ}' " +
+        "ORDER BY [System.Id]";
+
+    public Task<AzureDevOpsResult<IReadOnlyList<AzureDevOpsWorkItemSnapshot>>> GetWorkItemsAsync(
+        string organizationUrl, string token, IReadOnlyCollection<int> workItemIds, CancellationToken cancellationToken)
+    {
+        if (workItemIds.Count is 0 or > MaxItemsPerRead)
+        {
+            throw new ArgumentOutOfRangeException(nameof(workItemIds), workItemIds.Count, "Between 1 and 200 numbers.");
+        }
+
+        var baseUrl = BaseUrl(organizationUrl);
+        return SendAsync(
+            Request(
+                HttpMethod.Get,
+                $"{baseUrl}/_apis/wit/workitems?ids={string.Join(',', workItemIds)}" +
+                $"&fields={string.Join(',', PulledFields)}&errorPolicy=omit&api-version={ApiVersion}",
+                token),
+            body => (IReadOnlyList<AzureDevOpsWorkItemSnapshot>)Values(body)
+                .Where(w => w is not null)
+                .Select(w => ReadSnapshot(w!))
+                .ToList(),
+            cancellationToken);
+    }
+
+    /// <summary>One item of a work item read (fields as Azure names them; an empty field is left out by Azure).</summary>
+    public static AzureDevOpsWorkItemSnapshot ReadSnapshot(JsonNode item)
+    {
+        var fields = item["fields"] ?? new JsonObject();
+        var assignedTo = fields["System.AssignedTo"];
+        return new AzureDevOpsWorkItemSnapshot(
+            item["id"]!.GetValue<int>(),
+            item["rev"]?.GetValue<int>() ?? fields["System.Rev"]?.GetValue<int>() ?? 0,
+            (string?)fields["System.WorkItemType"] ?? string.Empty,
+            (string?)fields["System.Title"] ?? string.Empty,
+            (string?)fields["System.State"] ?? string.Empty,
+            fields[PriorityField]?.GetValue<int>(),
+            assignedTo is JsonObject person ? (string?)person["uniqueName"] : (string?)assignedTo,
+            fields["System.ChangedDate"]?.GetValue<DateTime>().ToUniversalTime() ?? DateTime.MinValue);
+    }
+
     /// <summary>The JSON Patch document Azure expects for a work item write.</summary>
     public static JsonArray PatchDocument(AzureDevOpsWorkItemFields fields, bool isNew)
     {

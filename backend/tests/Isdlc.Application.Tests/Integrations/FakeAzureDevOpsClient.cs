@@ -26,7 +26,7 @@ public sealed class FakeAzureDevOpsClient(AzureDevOpsCheckResult result = AzureD
         ],
         HasPriority: true);
 
-    public record StoredItem(Guid ProjectId, string Type, AzureDevOpsWorkItemFields Fields, int Revision);
+    public record StoredItem(Guid ProjectId, string Type, AzureDevOpsWorkItemFields Fields, int Revision, DateTime ChangedAt);
 
     public AzureDevOpsCheckResult Result { get; set; } = result;
 
@@ -84,7 +84,7 @@ public sealed class FakeAzureDevOpsClient(AzureDevOpsCheckResult result = AzureD
         }
 
         var id = _nextId++;
-        Items[id] = new StoredItem(projectId, workItemType, fields, 1);
+        Items[id] = new StoredItem(projectId, workItemType, fields, 1, DateTime.UtcNow);
         return Answer(new AzureDevOpsWorkItem(id, 1, fields.State, $"https://dev.azure.com/ornek/_workitems/edit/{id}"));
     }
 
@@ -103,9 +103,53 @@ public sealed class FakeAzureDevOpsClient(AzureDevOpsCheckResult result = AzureD
         }
 
         Updates.Add((workItemId, fields));
-        var stored = item with { Fields = fields, Revision = item.Revision + 1 };
+        var stored = item with { Fields = fields, Revision = item.Revision + 1, ChangedAt = DateTime.UtcNow };
         Items[workItemId] = stored;
         return Answer(new AzureDevOpsWorkItem(workItemId, stored.Revision, fields.State, null));
+    }
+
+    /// <summary>How many times the changed items were asked for.</summary>
+    public int Queries { get; private set; }
+
+    /// <summary>The moments the changed items were asked for since.</summary>
+    public List<DateTime> QueriedSince { get; } = [];
+
+    /// <summary>A person changes the item in Azure: a new revision, changed now unless <paramref name="at"/> is given.</summary>
+    public void ChangeInAzure(int id, Func<AzureDevOpsWorkItemFields, AzureDevOpsWorkItemFields> change, DateTime? at = null)
+    {
+        var item = Items[id];
+        Items[id] = item with
+        {
+            Fields = change(item.Fields), Revision = item.Revision + 1, ChangedAt = at ?? DateTime.UtcNow,
+        };
+    }
+
+    public Task<AzureDevOpsResult<IReadOnlyList<int>>> QueryChangedWorkItemsAsync(
+        string organizationUrl, string token, Guid projectId, DateTime changedSince, CancellationToken cancellationToken)
+    {
+        Queries++;
+        QueriedSince.Add(changedSince);
+        return Answer<IReadOnlyList<int>>(Items
+            .Where(i => i.Value.ProjectId == projectId && i.Value.ChangedAt >= changedSince)
+            .Select(i => i.Key)
+            .Order()
+            .ToList());
+    }
+
+    public Task<AzureDevOpsResult<IReadOnlyList<AzureDevOpsWorkItemSnapshot>>> GetWorkItemsAsync(
+        string organizationUrl, string token, IReadOnlyCollection<int> workItemIds, CancellationToken cancellationToken)
+    {
+        Assert.InRange(workItemIds.Count, 1, 200);
+        return Answer<IReadOnlyList<AzureDevOpsWorkItemSnapshot>>(workItemIds
+            .Where(Items.ContainsKey)
+            .Select(id =>
+            {
+                var item = Items[id];
+                return new AzureDevOpsWorkItemSnapshot(
+                    id, item.Revision, item.Type, item.Fields.Title, item.Fields.State, item.Fields.Priority,
+                    string.IsNullOrEmpty(item.Fields.AssignedTo) ? null : item.Fields.AssignedTo, item.ChangedAt);
+            })
+            .ToList());
     }
 
     private Task<AzureDevOpsResult<T>> Answer<T>(T value)

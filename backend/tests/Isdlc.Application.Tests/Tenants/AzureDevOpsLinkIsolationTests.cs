@@ -83,4 +83,39 @@ public class AzureDevOpsLinkIsolationTests(DatabaseFixture database)
         // Each fake starts numbering at 1000.
         Assert.Equal((await a.WorkItemLinkAsync(itemOfA))!.ExternalId, (await b.WorkItemLinkAsync(itemOfB))!.ExternalId);
     }
+
+    [Fact]
+    public async Task Pull_SameAzureNumberInTwoCompanies_ChangesOnlyTheOwnTask()
+    {
+        var a = await AzureDevOpsTestCompany.OpenAsync(database);
+        var b = await AzureDevOpsTestCompany.OpenAsync(database);
+        await a.LinkAsync();
+        await b.LinkAsync();
+        var (itemOfA, externalOfA) = await a.CreateSentWorkItemAsync("A'nın görevi");
+        var (itemOfB, externalOfB) = await b.CreateSentWorkItemAsync("B'nin görevi");
+        Assert.Equal(externalOfA, externalOfB);
+        a.Azure.ChangeInAzure(externalOfA, f => f with { Title = "A Azure'da değişti", State = "Closed" });
+
+        await a.PullAsync();
+
+        Assert.Equal("A Azure'da değişti", (await a.WorkItemAsync(itemOfA)).Title);
+        var ofB = await b.WorkItemAsync(itemOfB);
+        Assert.Equal("B'nin görevi", ofB.Title);
+        Assert.Equal(Domain.WorkItems.WorkItemStatus.Backlog, ofB.Status);
+    }
+
+    [Fact]
+    public async Task Pull_AssignedToAnotherCompanysUser_IsNotAdded()
+    {
+        var a = await AzureDevOpsTestCompany.OpenAsync(database);
+        var b = await AzureDevOpsTestCompany.OpenAsync(database);
+        await a.LinkAsync();
+        var (itemOfA, externalOfA) = await a.CreateSentWorkItemAsync();
+        a.Azure.ChangeInAzure(externalOfA, f => f with { AssignedTo = b.Member.Email });
+
+        await a.PullAsync();
+
+        Assert.Empty((await a.WorkItemAsync(itemOfA)).Assignees);
+        Assert.Empty(a.Notifications.Sent);
+    }
 }

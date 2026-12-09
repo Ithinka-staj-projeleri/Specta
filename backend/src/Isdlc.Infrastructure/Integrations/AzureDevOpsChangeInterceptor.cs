@@ -10,7 +10,8 @@ namespace Isdlc.Infrastructure.Integrations;
 /// (form, bulk change, template...), so the work item module needs no knowledge of the integration:
 ///   - a new work item in a project linked to Azure DevOps gets a link (pending);
 ///   - a change of the title, status or priority, or an added or removed assignee, raises the link's ChangeCount.
-/// The description is sent only when the item is opened in Azure. Contract: docs/azure-devops.md → 4, 5.1.
+/// The description is sent only when the item is opened in Azure. A change pulled from Azure is not marked (it is saved
+/// together with the link's new revision). Contract: docs/azure-devops.md → 4, 5.1.
 /// Registered first, so TenantInterceptor and AuditableEntityInterceptor fill the links it adds.
 /// </summary>
 public class AzureDevOpsChangeInterceptor : SaveChangesInterceptor
@@ -87,7 +88,9 @@ public class AzureDevOpsChangeInterceptor : SaveChangesInterceptor
                 .Where(l => changedIds.Contains(l.WorkItemId))
                 .ToListAsync(cancellationToken);
 
-            foreach (var link in links)
+            // A save that also writes the link's Azure revision is the pull writing Azure's change into the task
+            // (AzureDevOpsSyncService.PullAsync): that change is not sent back to Azure.
+            foreach (var link in links.Where(l => !context.Entry(l).Property(x => x.ExternalRevision).IsModified))
             {
                 // Only this column is written, so a synchronization saving the same row at the same time loses nothing.
                 context.Entry(link).Property(l => l.ChangeCount).CurrentValue = link.ChangeCount + 1;

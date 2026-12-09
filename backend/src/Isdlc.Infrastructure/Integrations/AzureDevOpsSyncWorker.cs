@@ -19,7 +19,8 @@ public class AzureDevOpsSyncOptions
 }
 
 /// <summary>
-/// Every minute, for every active company with an active connection: sends its pending work items to Azure DevOps.
+/// Every minute, for every active company with an active connection: writes Azure DevOps's changes into the linked tasks,
+/// then sends the tasks changed in Specta.
 /// Each company runs in its own DI scope working as that company (ITenantContext.Use, like the seed) and as the user who
 /// saved the connection; no query filter is skipped. One company's failure never stops the others.
 /// Contract: docs/azure-devops.md → 5.2, 5.3, 9.
@@ -89,13 +90,17 @@ public class AzureDevOpsSyncWorker(
             return;
         }
 
-        var summary = await services.GetRequiredService<IAzureDevOpsSyncService>()
-            .PushPendingAsync(null, null, cancellationToken);
-        if (summary.Pushed > 0 || summary.Failed > 0 || summary.Blocked is not null)
+        // Pull first: a later change in Azure must not be overwritten by sending an earlier one from Specta (4.3).
+        var sync = services.GetRequiredService<IAzureDevOpsSyncService>();
+        var pull = await sync.PullAsync(null, cancellationToken);
+        var push = pull.Blocked is null
+            ? await sync.PushPendingAsync(null, null, cancellationToken)
+            : new AzureDevOpsPushSummary(0, 0, pull.Blocked);
+        if (pull.Pulled > 0 || push.Pushed > 0 || push.Failed > 0 || push.Blocked is not null)
         {
             logger.LogInformation(
-                "Azure DevOps synchronization for tenant {TenantId}: {Pushed} sent, {Failed} failed, stopped: {Blocked}",
-                tenantId, summary.Pushed, summary.Failed, summary.Blocked ?? "-");
+                "Azure DevOps synchronization for tenant {TenantId}: {Pulled} pulled, {Pushed} sent, {Failed} failed, stopped: {Blocked}",
+                tenantId, pull.Pulled, push.Pushed, push.Failed, push.Blocked ?? "-");
         }
     }
 }
