@@ -2,6 +2,9 @@ using Isdlc.Application.Agents;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Infrastructure.Agents;
 using Isdlc.Infrastructure.Identity;
+using Isdlc.Infrastructure.Integrations;
+using Isdlc.Application.Integrations;
+using Microsoft.AspNetCore.DataProtection;
 using Isdlc.Application.Identity;
 using Isdlc.Infrastructure.Persistence;
 using Isdlc.Infrastructure.Persistence.Interceptors;
@@ -51,6 +54,7 @@ public static class DependencyInjection
             configuration["Platform:AdminEmail"], configuration["Platform:AdminPassword"], configuration["Identity:TestPassword"]));
 
         AddAgents(services, configuration);
+        AddIntegrations(services, configuration);
 
         // Uploaded files (work item attachments, docs/work-items.md → Dosya depolama). Empty Storage:RootPath keeps
         // them in App_Data/files next to the running API (ignored by git).
@@ -60,6 +64,27 @@ public static class DependencyInjection
             : storageRoot));
 
         return services;
+    }
+
+    /// <summary>
+    /// Outside systems (docs/azure-devops.md). Their tokens are encrypted with Data Protection; its keys are kept in
+    /// DataProtection:KeysPath (empty: App_Data/keys next to the running API, ignored by git). Losing that folder means the
+    /// saved tokens must be entered again.
+    /// </summary>
+    private static void AddIntegrations(IServiceCollection services, IConfiguration configuration)
+    {
+        var keysPath = configuration["DataProtection:KeysPath"];
+        services.AddDataProtection()
+            .SetApplicationName("Specta")
+            .PersistKeysToFileSystem(new DirectoryInfo(string.IsNullOrWhiteSpace(keysPath)
+                ? Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "keys")
+                : keysPath));
+        services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+
+        // One HttpClient for the app's lifetime; every call carries its own company's address and token.
+        var http = new HttpClient(HttpAzureDevOpsClient.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+        services.AddSingleton<IAzureDevOpsClient>(sp =>
+            new HttpAzureDevOpsClient(http, sp.GetRequiredService<ILogger<HttpAzureDevOpsClient>>()));
     }
 
     /// <summary>The AI service client (ai/). Without Agents:ServiceUrl the AI features are off and the screens hide them.</summary>

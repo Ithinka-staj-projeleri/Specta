@@ -13,6 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Part of the shared framework, not a package: Data Protection encrypts outside systems' tokens (docs/azure-devops.md → 8). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Seed JSON files are embedded so they travel with the DLL. -->
     <EmbeddedResource Include="Seed\**\*.json" />
   </ItemGroup>

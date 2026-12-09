@@ -2,6 +2,7 @@ using Isdlc.Domain.Agents;
 using Isdlc.Domain.Audit;
 using Isdlc.Domain.Chat;
 using Isdlc.Domain.Identity;
+using Isdlc.Domain.Integrations;
 using Isdlc.Domain.KnowledgeBase;
 using Isdlc.Domain.Meetings;
 using Isdlc.Domain.Notifications;
@@ -50,6 +51,7 @@ public interface IApplicationDbContext
     DbSet<Conversation> Conversations { get; }
     DbSet<ConversationMember> ConversationMembers { get; }
     DbSet<ChatMessage> ChatMessages { get; }
+    DbSet<AzureDevOpsConnection> AzureDevOpsConnections { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
