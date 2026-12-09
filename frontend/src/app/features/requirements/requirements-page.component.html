@@ -7,5 +7,5 @@
 </header>
 
 @if (picker.selected(); as project) {
-  <app-requirement-list [projectId]="project.id" [readOnly]="project.status !== 'Active'" />
+  <app-requirement-list [projectId]="project.id" [readOnly]="!takesRecords(project.status)" />
 }
