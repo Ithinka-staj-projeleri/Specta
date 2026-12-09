@@ -210,6 +210,28 @@ public class HttpAgentClient(
             UsageOf(body.Usage));
     }
 
+    public async Task<TemplateGroupResult> GroupTemplateAsync(TemplateGroupRequest request, CancellationToken cancellationToken)
+    {
+        var body = await PostAsync<TemplateGroupServiceResponse>(
+            "v1/template/group",
+            new
+            {
+                flowName = request.FlowName,
+                items = request.Items.Select(i => new { key = i.Key, title = i.Title, isDecision = i.IsDecision }),
+                model = request.Model,
+            },
+            cancellationToken);
+
+        return new TemplateGroupResult(
+            (body.Milestones ?? []).Select(m => new TemplateAgentMilestone(m.Key ?? string.Empty, m.Name ?? string.Empty, m.Description)).ToList(),
+            (body.Assignments ?? [])
+                .Select(a => new TemplateGroupAssignment(a.WorkItemKey ?? string.Empty, a.MilestoneKey, a.RequiresApproval))
+                .ToList(),
+            body.Warnings ?? [],
+            body.Run?.ModelName ?? string.Empty,
+            UsageOf(body.Usage));
+    }
+
     public async Task<MeetingAgentTranscript> TranscribeAsync(Stream recording, CancellationToken cancellationToken)
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, "v1/meeting/transcribe")
@@ -460,6 +482,15 @@ public class HttpAgentClient(
         string? Key, string? MilestoneKey, string? Title, string? Description, string? Priority, bool RequiresApproval);
 
     private record TemplateServiceLink(string? WorkItemKey, string? WaitsForKey);
+
+    private record TemplateGroupServiceResponse(
+        List<TemplateServiceMilestone>? Milestones,
+        List<TemplateGroupServiceAssignment>? Assignments,
+        List<string>? Warnings,
+        ServiceRun? Run,
+        ServiceUsage? Usage);
+
+    private record TemplateGroupServiceAssignment(string? WorkItemKey, string? MilestoneKey, bool RequiresApproval);
 
     private record TranscriptServiceResponse(
         string? Text, int DurationSeconds, string? Language, bool Truncated, string? ModelName, ServiceUsage? Usage);

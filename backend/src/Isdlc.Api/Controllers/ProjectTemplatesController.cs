@@ -1,4 +1,5 @@
 using Isdlc.Api.Common;
+using Isdlc.Application.Agents.Dtos;
 using Isdlc.Application.WorkItems;
 using Isdlc.Application.WorkItems.Dtos;
 using Microsoft.AspNetCore.Mvc;
@@ -9,8 +10,46 @@ namespace Isdlc.Api.Controllers;
 /// The company's project templates: /api/v1/project-templates. Everyone reads; the company administrator writes.
 /// Contract: docs/work-items.md → 4.6
 /// </summary>
-public class ProjectTemplatesController(IProjectTemplateService templateService) : ApiControllerBase
+public class ProjectTemplatesController(
+    IProjectTemplateService templateService, ITemplateImportService importService) : ApiControllerBase
 {
+    private const long MaxEddxRequestBytes = TemplateDraftLimits.MaxFileBytes + 64 * 1024;
+
+    /// <summary>
+    /// The pages of an Edraw flow diagram (.eddx, multipart field "file"), to pick the flow to import. The file is read
+    /// here and not kept. Company administrators only.
+    /// </summary>
+    [HttpPost("eddx/pages")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxEddxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxEddxRequestBytes)]
+    [ProducesResponseType<IReadOnlyList<EddxPageDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<IReadOnlyList<EddxPageDto>> EddxPages(IFormFile? file, CancellationToken cancellationToken)
+    {
+        await using var content = file?.OpenReadStream();
+        return await importService.ListPagesAsync(content, file?.FileName, file?.Length ?? 0, cancellationToken);
+    }
+
+    /// <summary>
+    /// One page of the diagram as a draft for the template editor: its steps, order and links from the file, milestones
+    /// and approvals from the AI service when the company allows it. Nothing is saved. Company administrators only.
+    /// </summary>
+    [HttpPost("eddx/draft")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxEddxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxEddxRequestBytes)]
+    [ProducesResponseType<TemplateDraftDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<TemplateDraftDto> EddxDraft(
+        IFormFile? file, [FromForm] int page, CancellationToken cancellationToken)
+    {
+        await using var content = file?.OpenReadStream();
+        return await importService.DraftAsync(content, file?.FileName, file?.Length ?? 0, page, cancellationToken);
+    }
+
     /// <summary>By name; ?activeOnly=true for the new project form. Not paged: a company has few templates.</summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<ProjectTemplateListItemDto>>(StatusCodes.Status200OK)]

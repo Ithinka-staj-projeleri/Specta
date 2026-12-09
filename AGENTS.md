@@ -205,6 +205,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Onay gerekir | `WorkItem.RequiresApproval` |
 | Görev eki (belge) / dosya depolama | `Attachment` / `IFileStorage`, `LocalFileStorage` |
 | Proje şablonu | `ProjectTemplate` (`Content`: aşamalar, görevler, bağlantılar; JSON) |
+| Akış şemasından şablon (Edraw `.eddx`) | `EddxFlow` (dosyayı okur), `EddxTemplateRules` (sayfayı şablon taslağına çevirir), `ITemplateImportService` (`/project-templates/eddx/…`; aşamaları yapay zekâ önerir, bkz. [docs/work-items.md](docs/work-items.md) → Akış şemasından şablon) |
 | Bilgi Bankası belgesi / durumu / cevabı | `KnowledgeDocument` (`KnowledgeDocumentStatus`: `Indexed`, `Failed`; kurallar `KnowledgeDocumentRules`) / `KnowledgeAnswerDto` (kaydedilmez); servis `IKnowledgeBaseService` (`/knowledge-base`, bkz. [docs/knowledge-base.md](docs/knowledge-base.md)) |
 | Azure DevOps bağlantısı (şirket başına; organizasyon adresi ve şifreli erişim anahtarı) / projenin Azure bağlantısı / görevin Azure karşılığı | `AzureDevOpsConnection` / `AzureDevOpsProjectLink` / `AzureDevOpsWorkItemLink`; eşitleme durumu `AzureDevOpsSyncStatus` (`Pending`, `Synced`, `Failed`, `Paused`; saklanmaz, `AzureDevOpsSyncRules.StatusOf`); Azure çağrıları `IAzureDevOpsClient`, eşitleme `IAzureDevOpsSyncService` ve dakikalık `AzureDevOpsSyncWorker` (bkz. [docs/azure-devops.md](docs/azure-devops.md)) |
 | Dış sistem anahtarının şifrelenmesi | `ISecretProtector` (ASP.NET Core Data Protection) |

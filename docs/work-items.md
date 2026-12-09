@@ -408,6 +408,52 @@ basar (diğer yardımcılarla aynı kural, [ai-vision.md](ai-vision.md)).
 PDF şimdilik okunmaz: metnini çıkarmak bir paket ister (karar bekliyor); PDF'i maskelemeden modele göndermek kişisel bilgi
 gizleme kuralını atlar.
 
+#### Akış şemasından şablon (.eddx)
+
+Şirket Yöneticisi Edraw akış şemasını (`.eddx`) yükler ve şablona çevrilecek sayfayı (akışı) seçer. Adımlar, sıraları ve
+kararlar **dosyadan okunur**, model yorumlamaz. Yapay zekâ açıksa yalnızca görevleri aşamalara ayırır ve onay gerektirenleri
+işaretler. **Hiçbir şey kaydedilmez:** taslak şablon editörünü doldurur, kişi kontrol edip kaydeder. Durum: ekip onayı bekliyor.
+
+| İstek | Açıklama | Başarılı cevap |
+| --- | --- | --- |
+| `POST /project-templates/eddx/pages` | Çok parçalı form, alan `file` (`.eddx`, en fazla 10 MB). Dosyanın sayfaları; dosya saklanmaz | `200` `[{ "number", "name", "stepCount" }]` |
+| `POST /project-templates/eddx/draft` | Alan `file` ve `page` (sayfa numarası). Sayfanın şablon taslağı | `200` `TemplateDraftDto` (metinden taslakla aynı biçim) |
+
+- **Okuma (`EddxFlow`):** `.eddx` bir zip'tir, her akış `pages/pageN.xml`. Metni olan şekil bir kutudur; eşkenar dörtgen
+  (`Diamond`) karar kutusudur. Bağlantı çizgisi (`ConnectLine`) uçlarının yapıştığı şekillerden okunur (`BeginTag` →
+  `EndTag`, `Shape104.XTrans`); okun ucundaki adım kuyruğundakini bekler. Paket yok; DTD kapalı, sayfa başına 30 MB sınırı.
+- **Taslak (`EddxTemplateRules`, model yok):**
+  - **Görevler:** Oklarla bağlı her kutu bir görevdir. Bağlı olmayan kutular (başlık, not, açıklama) alınmaz; sayısı
+    `warnings`'e yazılır.
+  - **Başlangıç ve bitiş kutuları** ("Başla", "Süreç Tamamlandı"…) alınmaz; öncesi ile sonrası doğrudan bağlanır.
+  - **Sıra:** Görevler akış sırasındadır. Bir adım, ona ok gelen bütün adımlardan sonra gelir; aynı anda hazır olanlarda
+    sayfada yukarıdaki, sonra soldaki önce.
+  - **Kararlar:** Karar kutusu bir görev olur; dalları açıklamasına yazılır ("Karar adımı. Evet → …; Hayır → …").
+    Şablonda dallanma yoktur: projede kullanılmayan dalın görevleri İptal Edildi yapılır.
+  - **Geri dönüş okları (döngü):** bağlantıya çevrilmez, sayısı uyarıya yazılır.
+  - **Onay:** Metninde "onay" geçen adım "Onay gerekir" işaretli gelir (yapay zekâ açıksa onun kararı geçerlidir).
+  - **Ad:** Şablon adı sayfanın adıdır; baştaki numara atılır ("4 - TEKLİF" → "TEKLİF").
+  - **Son kontrol:** Sonuç `TemplateDraftRules.Clean`'den geçer.
+- **Aşamalar (yapay zekâ):** `POST /v1/template/group` (istem `ai/isdlc_ai/prompts/template/group.v1.md`).
+  - Servise yalnızca akışın adı ve adımların başlıkları sırayla gider; açıklama, kişi, dosyanın geri kalanı gitmez.
+  - Model en fazla 10 aşama önerir ve her adımın aşamasını ve onayını söyler; adım ekleyemez, silemez, sırayı değiştiremez.
+  - Şirketin iki anahtarı ve token sınırı diğer metin yardımcılarıyla aynıdır. Kullanım `AiUsage`'a `TemplateDraft`
+    olarak yazılır.
+  - Servis kapalıysa, şirket izin vermiyorsa ya da çağrı başarısızsa taslak aşamasız gelir ve nedeni `warnings`'e yazılır;
+    dosyanın akışı hiçbir durumda kaybolmaz.
+- **Ekran:** Şablon editörünün üstünde "Akış şemasından aktar" (`app-template-import`). Yapay zekâ kapalıyken de görünür.
+  - Dosya seçilince akış içeren sayfalar listelenir (kapak ve liste sayfaları gösterilmez).
+  - "Aktar" taslağı editöre koyar: aşama ve görevlerin yerine geçer; şablon adı ve açıklaması yalnızca boşsa doldurulur.
+
+| Durum | Kod | Mesaj |
+| --- | --- | --- |
+| Dosya yok | `400` | "Dosya seçilmelidir." |
+| `.eddx` değil | `400` | "Yalnızca Edraw akış şeması (.eddx) yüklenebilir." |
+| Zip değil ya da bozuk | `400` | "Dosya okunamadı; Edraw (.eddx) akış şeması seçin." |
+| Dosyada sayfa yok / seçilen sayfa yok | `400` | "Dosyada akış sayfası bulunamadı." / "Dosyada bu sayfa yok." |
+| Sayfada oklarla bağlı adım yok | `400` | "Bu sayfada oklarla bağlı adım yok; başka bir sayfa seçin." |
+| Şirket Yöneticisi değil | `403` | "Bu işlem için şirket yöneticisi olmalısınız." |
+
 ### 4.7 Projenin durumu (B8)
 
 | İstek | Açıklama | Başarılı cevap |

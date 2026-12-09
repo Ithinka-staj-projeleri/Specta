@@ -88,6 +88,17 @@ public sealed class FakeAgentClient : IAgentClient
         return Answer(TemplateDraft);
     }
 
+    /// <summary>What the grouping of an .eddx flow answers; by default no milestone and nothing changed.</summary>
+    public TemplateGroupResult TemplateGroup { get; set; } = new([], [], [], "test-model");
+
+    public TemplateGroupRequest? LastTemplateGroupRequest { get; private set; }
+
+    public Task<TemplateGroupResult> GroupTemplateAsync(TemplateGroupRequest request, CancellationToken cancellationToken)
+    {
+        LastTemplateGroupRequest = request;
+        return Answer(TemplateGroup);
+    }
+
     public async Task<MeetingAgentTranscript> TranscribeAsync(Stream recording, CancellationToken cancellationToken)
     {
         using var copy = new MemoryStream();

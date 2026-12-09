@@ -1,7 +1,9 @@
 """Template agent: turns a company's process text (a flow, a process document) into a project template draft.
 
-Task:
+Tasks:
     draft_from_text   milestones, work items in order, which item waits for which; a name and description
+    group             milestones and approvals for a flow whose steps and order come from a diagram (.eddx): the steps
+                      stay as they are, only their milestone and approval are suggested
 
 The agent never saves anything. The template editor shows the draft; the company administrator checks and saves it.
 The model numbers items and milestones; keys (m1, w1...) are given here so the draft matches the template's shape
@@ -49,6 +51,25 @@ class TemplateLlmOutput(BaseModel):
 
 FROM_TEXT = Task("template.from_text", "template/from_text.v1", TemplateLlmOutput)
 
+# A flow from a diagram can be large (the biggest company page has about 300 steps); the editor takes it all.
+MAX_GROUP_ITEMS = 500
+MAX_GROUP_MILESTONES = 10
+
+
+class GroupLlmItem(BaseModel):
+    no: int = Field(description="1-based number of the step in the list")
+    milestone_no: int | None = Field(default=None, description="1-based number of the step's milestone")
+    requires_approval: bool = False
+
+
+class GroupLlmOutput(BaseModel):
+    milestones: list[TemplateLlmMilestone] = Field(default_factory=list)
+    items: list[GroupLlmItem] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+GROUP = Task("template.group", "template/group.v1", GroupLlmOutput)
+
 
 @dataclass
 class TemplateMilestone:
@@ -89,6 +110,28 @@ class TemplateDraftResult:
     run: RunInfo
 
 
+@dataclass
+class FlowStep:
+    key: str
+    title: str
+    is_decision: bool = False
+
+
+@dataclass
+class StepAssignment:
+    work_item_key: str
+    milestone_key: str | None
+    requires_approval: bool
+
+
+@dataclass
+class TemplateGroupResult:
+    milestones: list[TemplateMilestone]
+    assignments: list[StepAssignment]
+    warnings: list[str]
+    run: RunInfo
+
+
 class TemplateAgent:
     def __init__(self, llm: LlmClient):
         self._llm = llm
@@ -97,6 +140,45 @@ class TemplateAgent:
         message = "\n".join(["Şirketin iş akışı / süreç metni:", '"""', source_text.strip(), '"""'])
         task_run = run_task(self._llm, FROM_TEXT, message)
         return TemplateDraftResult(_checked(task_run.output), task_run.info)
+
+
+    def group(self, flow_name: str, steps: list[FlowStep]) -> TemplateGroupResult:
+        lines = [f"Akış: {flow_name.strip() or 'Adsız akış'}", "", "Adımlar (sırasıyla):"]
+        for number, step in enumerate(steps, start=1):
+            mark = "◇ Karar: " if step.is_decision else ""
+            lines.append(f"{number}. {mark}{step.title.strip()}")
+        task_run = run_task(self._llm, GROUP, "\n".join(lines))
+        return _checked_group(task_run.output, steps, task_run.info)
+
+
+def _checked_group(output: GroupLlmOutput, steps: list[FlowStep], run: RunInfo) -> TemplateGroupResult:
+    """Only the given steps, each once; a step the model skipped keeps no milestone and its own approval."""
+    warnings = [w.strip() for w in output.warnings if w and w.strip()]
+
+    milestones: list[TemplateMilestone] = []
+    milestone_key_of: dict[int, str] = {}
+    for number, source in enumerate(output.milestones[:MAX_GROUP_MILESTONES], start=1):
+        name = (source.name or "").strip()[:MAX_NAME].rstrip()
+        if not name:
+            continue
+        key = f"m{len(milestones) + 1}"
+        description = (source.description or "").strip()[:MAX_TEXT].rstrip() or None
+        milestones.append(TemplateMilestone(key, name, description))
+        milestone_key_of[number] = key
+
+    assignments: list[StepAssignment] = []
+    seen: set[int] = set()
+    for item in output.items:
+        if not 1 <= item.no <= len(steps) or item.no in seen:
+            continue
+        seen.add(item.no)
+        milestone_key = milestone_key_of.get(item.milestone_no) if item.milestone_no is not None else None
+        assignments.append(StepAssignment(steps[item.no - 1].key, milestone_key, item.requires_approval))
+
+    missing = len(steps) - len(seen)
+    if missing:
+        warnings.append(f"{missing} adım bir aşamaya konmadı; düzenleyicide aşamasız görünür.")
+    return TemplateGroupResult(milestones, assignments, warnings, run)
 
 
 def _checked(output: TemplateLlmOutput) -> TemplateDraft:

@@ -32,6 +32,12 @@ public interface IAgentClient
     Task<TemplateAgentDraft> DraftTemplateAsync(TemplateAgentRequest request, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Milestones for a flow's work items, read from an .eddx diagram, and which of them need approval. The items, their
+    /// order and links stay as they are. 503 when the service fails.
+    /// </summary>
+    Task<TemplateGroupResult> GroupTemplateAsync(TemplateGroupRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
     /// A meeting recording as text, made on the AI service's machine. BusinessRuleException (400) when the file is not
     /// audio or too large; 503 when the service fails or does not answer in 30 minutes.
     /// </summary>
@@ -220,6 +226,21 @@ public record TemplateAgentWorkItem(
 
 /// <summary>The item with WorkItemKey waits for the one with WaitsForKey.</summary>
 public record TemplateAgentLink(string WorkItemKey, string WaitsForKey);
+
+/// <summary>What the grouping gets: the flow's name and its work items in order (only titles; no people, no dates).</summary>
+public record TemplateGroupRequest(string FlowName, IReadOnlyList<TemplateGroupItem> Items, string? Model = null);
+
+public record TemplateGroupItem(string Key, string Title, bool IsDecision);
+
+/// <summary>Milestones in order and each item's milestone (null: none) and approval; items not named keep theirs.</summary>
+public record TemplateGroupResult(
+    IReadOnlyList<TemplateAgentMilestone> Milestones,
+    IReadOnlyList<TemplateGroupAssignment> Assignments,
+    IReadOnlyList<string> Warnings,
+    string ModelName,
+    AgentUsage? Usage = null);
+
+public record TemplateGroupAssignment(string WorkItemKey, string? MilestoneKey, bool RequiresApproval);
 
 /// <summary>A recording as text: one segment per line; Truncated when it was cut to the notes limit.</summary>
 public record MeetingAgentTranscript(
