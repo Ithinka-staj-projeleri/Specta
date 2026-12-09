@@ -55,7 +55,35 @@ public interface IAgentClient
 
     /// <summary>An answer from the company's indexed passages, with the passages it used. 503 when the service fails.</summary>
     Task<KnowledgeAgentAnswer> AskKnowledgeAsync(KnowledgeAgentQuestion question, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The assistant's answer in a Mesajlar conversation, from the messages, the project and (when asked) the company's
+    /// Bilgi Bankası passages. 503 when the service fails.
+    /// </summary>
+    Task<ChatAgentReply> ReplyInChatAsync(ChatAgentRequest request, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// What the chat assistant gets: the latest messages (oldest first), the project as text (null when the conversation has
+/// none) and whether to look in the company's Bilgi Bankası. TenantId is always the signed-in user's company.
+/// </summary>
+public record ChatAgentRequest(
+    int TenantId,
+    IReadOnlyList<ChatAgentMessage> Messages,
+    string? ProjectContext,
+    bool UseKnowledge,
+    string? Model = null);
+
+/// <summary>One message as the assistant reads it: who wrote it (a person's name, or the assistant) and the text.</summary>
+public record ChatAgentMessage(string Author, bool IsAssistant, string Text);
+
+/// <summary>The answer and the Bilgi Bankası passages it used (empty when it used none).</summary>
+public record ChatAgentReply(
+    string Answer,
+    IReadOnlyList<KnowledgeAgentSource> Sources,
+    IReadOnlyList<string> Warnings,
+    string ModelName,
+    AgentUsage? Usage = null);
 
 /// <summary>A document's text for the index; TenantId is always the signed-in user's company.</summary>
 public record KnowledgeAgentDocument(int TenantId, int DocumentId, string Title, string Text);

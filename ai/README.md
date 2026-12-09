@@ -123,6 +123,7 @@ docker compose --profile ai up -d --build
 | `POST /v1/knowledge/documents` | Bilgi Bankası: belgenin metnini bölümlere ayırıp lokal modelle vektöre çevirir ve şirketin etiketiyle Qdrant'a yazar. Sözleşme: [knowledge-base.md](../docs/knowledge-base.md) |
 | `DELETE /v1/knowledge/tenants/{tenantId}/documents/{documentId}` | Belgeyi arama dizininden çıkarır |
 | `POST /v1/knowledge/ask` | Şirketin en yakın bölümlerini bulur, yalnızca onlardan cevap yazar (yakın bölüm yoksa model çağrılmaz) |
+| `POST /v1/chat/reply` | Mesajlar asistanı: konuşmanın son mesajları, proje bilgisi ve (istenirse) son mesaja en yakın Bilgi Bankası bölümlerinden cevap (tek model çağrısı). Sözleşme: [chat.md](../docs/chat.md) |
 
 Servis yalnızca backend tarafından çağrılır; ISDLC API'sine ve veritabanına bu akışta dokunmaz.
 Model hata verirse Türkçe bir mesajla `503` döner; backend bu mesajı kullanıcıya iletir.

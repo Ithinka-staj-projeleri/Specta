@@ -1,0 +1,83 @@
+@if (conversation(); as c) {
+<header class="head">
+    <button type="button" class="icon" (click)="back()" aria-label="Konuşmalara dön" title="Konuşmalara dön">‹</button>
+    <div class="head-text">
+        <h2>
+            @if (c.kind === 'Assistant') { <span class="tag ai">Asistan</span> }
+            {{ c.title }}
+        </h2>
+        <p class="muted small">
+            @switch (c.kind) {
+            @case ('Project') { {{ c.members.length }} kişi · projede çalışanlar }
+            @case ('Assistant') {
+            @if (c.projectId) { {{ c.projectCode }} · {{ c.projectName }} · } Bilgi Bankası'nı da bilir
+            }
+            @default { Özel konuşma }
+            }
+        </p>
+    </div>
+    @if (c.projectId) {
+    <a class="button small" [routerLink]="['/projects', c.projectId]">Projeye git</a>
+    }
+    <button type="button" class="icon" (click)="panel.close()" aria-label="Mesajları kapat" title="Kapat">×</button>
+</header>
+
+<div class="thread" #thread>
+    @if (hasMore()) {
+    <button type="button" class="button small older" [disabled]="loadingOlder()" (click)="loadOlder()">
+        {{ loadingOlder() ? 'Yükleniyor…' : 'Daha eski mesajlar' }}
+    </button>
+    }
+
+    @for (message of messages(); track message.id; let i = $index) {
+    @if (startsDay(i)) { <div class="day">{{ message.createdAt | date: 'dd.MM.yyyy' }}</div> }
+    <div class="message" [class.mine]="isMine(message)" [class.assistant]="message.authorKind === 'Assistant'">
+        @if (!isMine(message)) {
+        <span class="author">{{ message.authorKind === 'Assistant' ? 'Asistan' : message.sender?.fullName }}</span>
+        }
+        <p class="text">{{ message.text }}</p>
+        <span class="time">{{ message.createdAt | date: 'HH:mm' }}</span>
+    </div>
+    } @empty {
+    <app-empty-state [message]="c.kind === 'Assistant'
+        ? 'Asistana projeyle ya da şirket belgeleriyle ilgili bir soru sorun.'
+        : 'Henüz mesaj yok. İlk mesajı siz yazın.'" />
+    }
+
+    @if (thinking()) { <div class="message assistant thinking"><span class="author">Asistan</span> yazıyor…</div> }
+    @if (replyError() || unanswered()) {
+    <div class="reply-error" role="alert">
+        {{ replyError() ?? 'Asistan bu mesaja henüz cevap vermedi.' }}
+        <button type="button" class="button small" (click)="askAssistant()">Tekrar sor</button>
+    </div>
+    }
+</div>
+
+@if (c.canWrite) {
+<div class="composer">
+    <textarea [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keydown)="onKey($event)" rows="2"
+        [maxlength]="maxMessage" [disabled]="sending()"
+        [placeholder]="c.kind === 'Assistant' ? 'Asistana sorun…' : 'Mesaj yazın…'"></textarea>
+    <button type="button" class="button primary" [disabled]="sending() || !draft().trim()" (click)="send()">
+        Gönder
+    </button>
+</div>
+<p class="composer-hint">
+    Enter gönderir, Shift+Enter yeni satır.
+    @if (c.kind === 'Project' && c.assistantEnabled) { Asistana sormak için <b>&#64;asistan</b> yazın. }
+    @if (c.kind !== 'Direct' && c.assistantEnabled) {
+    Asistana yazılanlar, projenin bilgileri ve son mesajlar yapay zekâ servisine gönderilir; e-posta ve telefon önce gizlenir.
+    }
+    @if (c.kind === 'Assistant' && !c.assistantEnabled) { Yapay zekâ asistanı şu an kapalı; mesajınız kaydedilir ama cevap gelmez. }
+</p>
+} @else {
+<p class="closed">{{ c.cannotWriteReason }}</p>
+}
+} @else {
+<header class="head">
+    <div class="head-text"><h2>Mesajlar</h2></div>
+    <button type="button" class="icon" (click)="panel.close()" aria-label="Mesajları kapat" title="Kapat">×</button>
+</header>
+<app-conversation-list class="list" [items]="items()" [activeId]="null" [activeProjectId]="null" [me]="me()"
+    (pick)="open($event)" (newPerson)="startPerson($event)" (newAssistant)="startAssistant($event)" />
+}

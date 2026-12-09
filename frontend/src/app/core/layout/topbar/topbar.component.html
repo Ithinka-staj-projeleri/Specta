@@ -9,6 +9,7 @@
 @if (auth.isPlatformAdmin()) {
 <span class="user">{{ user.fullName }}</span>
 } @else {
+<app-chat-button />
 <app-notification-bell />
 <a class="user" [routerLink]="['/users', user.id]" title="Profilim">{{ user.fullName }}</a>
 }

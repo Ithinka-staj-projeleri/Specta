@@ -1,0 +1,64 @@
+<div class="list-head">
+    <div class="new">
+        <button type="button" class="button small" (click)="toggle('person')">
+            + Kişi
+        </button>
+        <button type="button" class="button small ai"
+            (click)="toggle('assistant')">
+            + Asistan
+        </button>
+    </div>
+</div>
+
+@if (starting() === 'person') {
+<div class="start">
+    <label class="field">
+        Kime yazacaksınız?
+        <select [ngModel]="pickedUser()" (ngModelChange)="pickedUser.set($event)">
+            <option [ngValue]="null">Kişi seçin</option>
+            @for (user of people(); track user.id) { <option [ngValue]="user.id">{{ user.fullName }}</option> }
+        </select>
+    </label>
+    <button type="button" class="button primary small" [disabled]="!pickedUser()" (click)="startPerson()">Yaz</button>
+</div>
+}
+
+@if (starting() === 'assistant') {
+<div class="start">
+    <label class="field">
+        Hangi proje hakkında? <span class="muted">(isteğe bağlı)</span>
+        <select [ngModel]="pickedProject()" (ngModelChange)="pickedProject.set($event)">
+            <option [ngValue]="null">Proje yok, genel soru</option>
+            @for (project of projects() ?? []; track project.id) {
+            <option [ngValue]="project.id">{{ project.code }} · {{ project.name }}</option>
+            }
+        </select>
+    </label>
+    <button type="button" class="button ai small" (click)="startAssistant()">Başlat</button>
+</div>
+}
+
+@for (group of groups(); track group.kind) {
+<h6>{{ group.title }}</h6>
+@for (item of group.items; track item.kind + ':' + (item.id ?? 'p' + item.projectId)) {
+<button type="button" class="row" [class.on]="isActive(item)" [class.unread]="item.unreadCount > 0"
+    (click)="pick.emit(item)">
+    <span class="row-top">
+        <span class="title">{{ item.title }}</span>
+        @if (item.lastMessageAt) { <span class="time">{{ item.lastMessageAt | date: 'dd.MM HH:mm' }}</span> }
+    </span>
+    <span class="row-bottom">
+        <span class="preview">{{ preview(item) }}</span>
+        @if (item.unreadCount > 0) { <span class="badge">{{ item.unreadCount }}</span> }
+    </span>
+</button>
+} @empty {
+<p class="none">
+    @switch (group.kind) {
+    @case ('Assistant') { Asistanla konuşmak için "+ Asistan". }
+    @case ('Project') { Çalıştığınız bir proje olunca grubu burada görünür. }
+    @default { Birine yazmak için "+ Kişi". }
+    }
+</p>
+}
+}
