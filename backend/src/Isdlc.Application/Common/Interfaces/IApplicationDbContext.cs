@@ -53,6 +53,8 @@ public interface IApplicationDbContext
     DbSet<ConversationMember> ConversationMembers { get; }
     DbSet<ChatMessage> ChatMessages { get; }
     DbSet<AzureDevOpsConnection> AzureDevOpsConnections { get; }
+    DbSet<AzureDevOpsProjectLink> AzureDevOpsProjectLinks { get; }
+    DbSet<AzureDevOpsWorkItemLink> AzureDevOpsWorkItemLinks { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

@@ -27,7 +27,11 @@ var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOp
 builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentUserService, HttpCurrentUserService>();
+builder.Services.AddScoped<HttpCurrentUserService>();
+// One per scope: the request's user, or whom background work runs as (IBackgroundUser, docs/azure-devops.md → 5.3).
+builder.Services.AddScoped<CurrentUserService>();
+builder.Services.AddScoped<ICurrentUserService>(sp => sp.GetRequiredService<CurrentUserService>());
+builder.Services.AddScoped<IBackgroundUser>(sp => sp.GetRequiredService<CurrentUserService>());
 // AccountGateMiddleware keeps whether a user and their company are active for a minute.
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IAccountStatusCache, AccountStatusCache>();

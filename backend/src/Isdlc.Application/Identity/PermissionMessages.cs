@@ -29,6 +29,10 @@ public static class PermissionMessages
     public static string ForMilestones(IReadOnlyList<string> admins) =>
         $"Aşama eklemek ve düzenlemek için «{Permission.ProjectManagement.ToDisplayName()}» yetkisi gerekir. {AskAdmins(admins)}";
 
+    /// <summary>Linking a project to Azure DevOps or removing the link (Faz 9, docs/azure-devops.md → 7).</summary>
+    public static string ForAzureDevOpsLink(IReadOnlyList<string> admins) =>
+        $"Projeyi Azure DevOps'a bağlamak için «{Permission.ProjectManagement.ToDisplayName()}» yetkisi gerekir. {AskAdmins(admins)}";
+
     /// <summary>Moving a project into or out of a status that needs a permission (Faz 8, karar 17b).</summary>
     public static string ForProjectStatus(Permission permission, ProjectStatus from, ProjectStatus to, IReadOnlyList<string> admins) =>
         $"Projeyi «{from.ToDisplayName()}» durumundan «{to.ToDisplayName()}» durumuna almak için «{permission.ToDisplayName()}» yetkisi gerekir. {AskAdmins(admins)}";
