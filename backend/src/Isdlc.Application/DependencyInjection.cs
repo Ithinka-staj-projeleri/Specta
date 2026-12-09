@@ -3,6 +3,7 @@ using Isdlc.Application.Chat;
 using Isdlc.Application.Dashboard;
 using Isdlc.Application.Audit;
 using Isdlc.Application.Identity;
+using Isdlc.Application.Integrations;
 using Isdlc.Application.KnowledgeBase;
 using Isdlc.Application.Meetings;
 using Isdlc.Application.Notifications;
@@ -54,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();
+        services.AddScoped<IAzureDevOpsConnectionService, AzureDevOpsConnectionService>();
 
         // Modules send through INotificationService; the inbox reads and marks the signed-in user's own notifications.
         services.AddScoped<INotificationService, NotificationService>();

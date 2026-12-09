@@ -5,6 +5,7 @@ using Isdlc.Domain.Audit;
 using Isdlc.Domain.Chat;
 using Isdlc.Domain.Common;
 using Isdlc.Domain.Identity;
+using Isdlc.Domain.Integrations;
 using Isdlc.Domain.KnowledgeBase;
 using Isdlc.Domain.Meetings;
 using Isdlc.Domain.Notifications;
@@ -55,6 +56,7 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<AzureDevOpsConnection> AzureDevOpsConnections => Set<AzureDevOpsConnection>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
