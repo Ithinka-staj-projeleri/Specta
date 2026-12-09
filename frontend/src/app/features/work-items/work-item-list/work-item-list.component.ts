@@ -16,6 +16,8 @@ import { WorkItemBoardComponent } from '../work-item-board/work-item-board.compo
 import { SaveAsTemplateComponent } from '../save-as-template/save-as-template.component';
 import { WorkItemFormComponent } from '../work-item-form/work-item-form.component';
 import { WorkItemService } from '../work-item.service';
+import { AzureDevOpsBadgeComponent } from '../../integrations/azure-devops-work-item/azure-devops-badge.component';
+import { AzureDevOpsProjectStore } from '../../integrations/azure-devops-project.store';
 import {
     WorkItemAssigneesComponent, WorkItemAttachmentCountComponent, WorkItemLabelsComponent, WorkItemLockComponent,
     WorkItemPriorityComponent, WorkItemStatusComponent,
@@ -43,6 +45,7 @@ interface Menu {
         FormsModule, EmptyStateComponent, DateOnlyPipe, WorkItemFormComponent, MilestoneManagerComponent,
         WorkItemStatusComponent, WorkItemPriorityComponent, WorkItemLockComponent, WorkItemMenuComponent,
         WorkItemAttachmentCountComponent, WorkItemLabelsComponent, WorkItemAssigneesComponent, WorkItemBoardComponent, SaveAsTemplateComponent,
+        AzureDevOpsBadgeComponent,
     ],
     templateUrl: './work-item-list.component.html',
     styleUrl: './work-item-list.component.scss',
@@ -50,6 +53,8 @@ interface Menu {
 export class WorkItemListComponent {
     private readonly service = inject(WorkItemService);
     private readonly auth = inject(AuthService);
+    /** Azure DevOps state of the project's tasks; only on the project page (docs/azure-devops.md → 10). */
+    private readonly azure = inject(AzureDevOpsProjectStore, { optional: true });
 
     readonly projectId = input.required<number>();
     /** True when the project takes no records: items can be read but not changed. */
@@ -197,6 +202,7 @@ export class WorkItemListComponent {
 
     /** After the form saved or a link changed: the counts and the locks may have changed too. */
     protected reload(): void {
+        this.azure?.reload();
         this.items.reload();
         this.allItems.reload();
         this.milestones.reload();

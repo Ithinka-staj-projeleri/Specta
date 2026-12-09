@@ -16,6 +16,8 @@ import { OpenIssueListComponent } from '../../open-issues/open-issue-list/open-i
 import { RequirementListComponent } from '../../requirements/requirement-list/requirement-list.component';
 import { RiskListComponent } from '../../risks/risk-list/risk-list.component';
 import { WorkItemListComponent } from '../../work-items/work-item-list/work-item-list.component';
+import { AzureDevOpsProjectBarComponent } from '../../integrations/azure-devops-project-bar/azure-devops-project-bar.component';
+import { AzureDevOpsProjectStore } from '../../integrations/azure-devops-project.store';
 import { AddOnListComponent } from '../add-on-list/add-on-list.component';
 import { ProjectSummaryComponent } from '../project-summary/project-summary.component';
 import { ProjectStatusPanelComponent } from '../project-status-panel/project-status-panel.component';
@@ -67,7 +69,10 @@ type DetailTab =
     AddOnListComponent,
     ProjectSummaryComponent,
     WorkItemListComponent,
+    AzureDevOpsProjectBarComponent,
   ],
+  // Shared by the Tasks tab's Azure DevOps bar, the row badges and the task detail (docs/azure-devops.md → 10).
+  providers: [AzureDevOpsProjectStore],
   templateUrl: './project-detail.component.html',
   styleUrl: './project-detail.component.scss',
 })

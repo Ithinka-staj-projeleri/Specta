@@ -46,5 +46,5 @@ public record AzureDevOpsWorkItemLinkDto(
     DateTime? LastSyncedAt,
     string? LastError);
 
-/// <summary>POST /projects/{projectId}/azure-devops/sync. Pulled stays 0 until changes are read from Azure (I4).</summary>
+/// <summary>POST /projects/{projectId}/azure-devops/sync: changes taken from Azure, tasks sent, tasks given up.</summary>
 public record AzureDevOpsSyncResultDto(int Pushed, int Pulled, int Failed);

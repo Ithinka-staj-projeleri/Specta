@@ -1,0 +1,69 @@
+<header class="page-head">
+    <div>
+        <h2>Entegrasyonlar</h2>
+        <p class="hint">Specta'yı şirketinizin kullandığı diğer araçlara bağlayın.</p>
+    </div>
+</header>
+
+@if (connection.error()) {
+<app-empty-state message="Bağlantı bilgisi yüklenemedi. Sayfayı yenileyip tekrar deneyin." />
+} @else if (connection.hasValue()) {
+@let c = connection.value();
+<form class="card" (ngSubmit)="save()" novalidate>
+    <h3>Azure DevOps</h3>
+    <p class="hint intro">
+        Bağlı projelerde açılan görevler Azure Boards'ta da açılır; başlık, durum, öncelik ve sorumlu iki yönde eşitlenir.
+        Eşitleme dakikada bir çalışır.
+    </p>
+
+    @if (c.connected && c.lastError) {
+    <p class="problem" role="alert"><b>Eşitleme durdu:</b> {{ c.lastError }} Bağlantıyı yeniden kaydedince devam eder.</p>
+    }
+
+    <label class="field" [class.invalid]="errorFor('organizationUrl')">
+        <span>Organizasyon adresi</span>
+        <input name="organizationUrl" [(ngModel)]="organizationUrl" (ngModelChange)="changed()" maxlength="200"
+            placeholder="https://dev.azure.com/kurumunuz" autocomplete="off" />
+        @if (errorFor('organizationUrl'); as error) { <span class="error">{{ error }}</span> }
+    </label>
+
+    <label class="field" [class.invalid]="errorFor('token')">
+        <span>Kişisel erişim anahtarı (PAT)</span>
+        <input type="password" name="token" [(ngModel)]="token" (ngModelChange)="changed()" maxlength="500"
+            [placeholder]="c.tokenHint ? 'Kayıtlı: …' + c.tokenHint + ' (değiştirmek için yenisini girin)' : ''"
+            autocomplete="new-password" />
+        @if (errorFor('token'); as error) { <span class="error">{{ error }}</span> }
+        <span class="hint">
+            Anahtarı Azure DevOps'ta User settings → Personal access tokens'tan oluşturun. Yalnızca
+            <b>Work Items (Read &amp; write)</b> ve <b>Project and Team (Read)</b> izinleri yeterlidir; süresi en fazla bir
+            yıl olsun. Anahtar şifrelenerek saklanır ve bir daha gösterilmez.
+        </span>
+    </label>
+
+    <label class="switch">
+        <input type="checkbox" name="isActive" [(ngModel)]="isActive" (ngModelChange)="changed()" />
+        <span>
+            <b>Eşitleme açık</b>
+            <span class="hint">Kapalıyken projelerde Azure DevOps görünmez ve hiçbir şey gönderilmez ya da alınmaz.</span>
+        </span>
+    </label>
+
+    @if (c.connected) {
+    <dl class="facts">
+        @if (c.actor) {
+        <div><dt>Eşitlemeyi yapan</dt><dd>{{ c.actor.fullName }} <span class="hint">(bağlantıyı son kaydeden)</span></dd></div>
+        }
+        <div><dt>Son başarılı bağlantı</dt><dd>{{ c.lastCheckedAt ? (c.lastCheckedAt | localDate) : '—' }}</dd></div>
+    </dl>
+    }
+
+    <div class="actions">
+        @if (savedMessage()) { <span class="ok" role="status">{{ savedMessage() }}</span> }
+        <button type="submit" class="button primary" [disabled]="saving()">
+            {{ saving() ? 'Deneniyor…' : 'Kaydet' }}
+        </button>
+    </div>
+</form>
+} @else {
+<app-empty-state message="Yükleniyor…" />
+}
