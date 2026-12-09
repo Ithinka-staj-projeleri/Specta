@@ -53,6 +53,7 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Yapay zekâ yardımcıları | `Agents` | Toplantı notlarından karar ve aksiyon önerisi (ekip onayıyla MVP'ye alındı); metinden risk, risk için puan ve önleyici aksiyon önerisi; e-postadan talep taslağı (Faz 5 · F6); ses kaydından tutanak notları (Faz 5 · F5) |
 | Mesajlar | `Chat` | Özel konuşma, proje ekibinin grup konuşması ve yapay zekâ asistanıyla konuşma; anlık iletim SignalR ile (bkz. [docs/chat.md](docs/chat.md); ekip onayı bekliyor) |
 | Bilgi Bankası | `KnowledgeBase` | Şirketin belgeleri (.txt, .md, .docx) ve bu belgelerden cevaplanan sorular (bkz. [docs/knowledge-base.md](docs/knowledge-base.md); ekip onayı bekliyor) |
+| Entegrasyonlar (Faz 9) | `Integrations` | Azure DevOps bağlantısı: görevlerin Azure Boards ile iki yönlü eşitlenmesi (bkz. [docs/azure-devops.md](docs/azure-devops.md)) |
 
 **Sonraki sürümlere bırakılanlar:** Test & UAT, Teklif & Maliyet, Kaynak Planlama, Faturalama,
 Proje Devir, Otomasyon, toplantı ve risk yardımcıları dışındaki AI özellikleri (bkz. [docs/ai-vision.md](docs/ai-vision.md)).
@@ -204,6 +205,9 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Görev eki (belge) / dosya depolama | `Attachment` / `IFileStorage`, `LocalFileStorage` |
 | Proje şablonu | `ProjectTemplate` (`Content`: aşamalar, görevler, bağlantılar; JSON) |
 | Bilgi Bankası belgesi / durumu / cevabı | `KnowledgeDocument` (`KnowledgeDocumentStatus`: `Indexed`, `Failed`; kurallar `KnowledgeDocumentRules`) / `KnowledgeAnswerDto` (kaydedilmez); servis `IKnowledgeBaseService` (`/knowledge-base`, bkz. [docs/knowledge-base.md](docs/knowledge-base.md)) |
+| Azure DevOps bağlantısı (şirket başına; organizasyon adresi ve şifreli erişim anahtarı) / projenin Azure bağlantısı / görevin Azure karşılığı | `AzureDevOpsConnection` / `AzureDevOpsProjectLink` / `AzureDevOpsWorkItemLink`; eşitleme durumu `AzureDevOpsSyncStatus` (`Pending`, `Synced`, `Failed`, `Paused`; saklanmaz, `AzureDevOpsSyncRules.StatusOf`); Azure çağrıları `IAzureDevOpsClient`, eşitleme `IAzureDevOpsSyncService` ve dakikalık `AzureDevOpsSyncWorker` (bkz. [docs/azure-devops.md](docs/azure-devops.md)) |
+| Dış sistem anahtarının şifrelenmesi | `ISecretProtector` (ASP.NET Core Data Protection) |
+| Arka plan işinin kimin adına çalıştığı (giriş yapan kullanıcı yokken) | `IBackgroundUser.ActAs(userId, tenantId)`; API'de `CurrentUserService` (`ICurrentUserService`'i de sağlar) |
 | Konuşma / türü / üyesi / mesajı | `Conversation` / `ConversationKind` (`Direct` özel, `Project` proje grubu, `Assistant` asistan) / `ConversationMember` (okunma yeri `LastReadMessageId`; proje grubunda üyelik `ProjectPeople.WorksOn` ile hesaplanır) / `ChatMessage` (`AuthorKind`: `User`, `Assistant`); servis `IChatService`, kurallar `ChatRules`, anlık iletim `IChatNotifier` (bkz. [docs/chat.md](docs/chat.md)) |
 | Yapay zekâ çağrılarının ortak kontrolü (şirket anahtarları, token sınırı, kullanım kaydı) | `AgentGate` (`AgentService` ve `KnowledgeBaseService` kullanır) |
 | Yapay zekâ yardımcısı / önerisi | `Agents` modülü; tutanak önerileri `MeetingSuggestionsDto`, risk önerileri `RiskSuggestionsDto` ve `RiskAssessmentSuggestionDto`, e-postadan talep taslağı `RequestDraftDto`, ses kaydının metni `MeetingTranscriptDto`, metinden şablon taslağı `TemplateDraftDto` (dosyanın metni `DocumentText`) (kaydedilmez, formu doldurur) |
@@ -311,6 +315,10 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
 - **Dosyalar (Faz 8 · B3):** Yüklenen dosyalar `IFileStorage` ile saklanır (bugün `LocalFileStorage`, klasör `Storage:RootPath`, boşsa
   `App_Data/files`; git dışında). Diskteki ad uygulamanın ürettiği anahtardır, kullanıcının dosya adı yola girmez. Dosya yalnızca API
   üzerinden, kayıt şirket filtresinden geçerek indirilir; kaldırılan ekin kaydı ve dosyası saklanır (bkz. [docs/work-items.md](docs/work-items.md) → 6).
+- **Dış sistem anahtarları (Faz 9):** Azure DevOps erişim anahtarı (PAT) gibi anahtarlar repoya ve `appsettings`'e yazılmaz;
+  Şirket Yöneticisi ekrandan girer, `ISecretProtector` ile şifreli saklanır, hiçbir API cevabında, logda ya da denetim kaydında
+  yer almaz (yalnızca son 4 karakteri gösterilir). Data Protection anahtarları `DataProtection:KeysPath` klasöründedir (boşsa
+  `App_Data/keys`; git dışında). Dış sisteme istek yalnızca izin verilen adreslere gider (bkz. [docs/azure-devops.md](docs/azure-devops.md) → 8).
 - **Eşzamanlılık:** `Project.RowVersion` aynı kaydın aynı anda güncellenmesini yakalar ve 409 döner.
 - **Seed (Faz 8 · B8):** Şirketlere şablon kopyalanmaz; yeni şirket boş başlar (etiketlerini ve proje
   şablonlarını kendisi girer). `Isdlc.Infrastructure/Seed/` yalnızca Ithinka'nındır ve her açılışta yalnızca ona uygulanır
