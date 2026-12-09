@@ -61,7 +61,7 @@ public class ProjectSummaryCrossTests(DatabaseFixture database)
     private static Risk Risk(int projectId, string code, int probability, int impact, int ownerUserId,
         RiskStatus status = RiskStatus.Open) => new()
     {
-        ProjectId = projectId, Code = code, Title = $"Risk {code}", Category = RiskCategory.Technical,
+        ProjectId = projectId, Code = code, Title = $"Risk {code}",
         Probability = probability, Impact = impact, OwnerUserId = ownerUserId, Status = status,
     };
 

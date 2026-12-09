@@ -1,4 +1,4 @@
-import { RiskCategory, RiskSeverity } from '../../risks/models/risk';
+import { RiskSeverity } from '../../risks/models/risk';
 
 /**
  * POST /api/v1/projects/{projectId}/risks/suggestions — risks found in a text. Nothing is saved:
@@ -11,11 +11,15 @@ export interface RiskSuggestions {
     modelName: string;
 }
 
-/** Category, probability, impact, score and severity are null when the model gave none (warnings say why). */
+/**
+ * The category is one of the company's active categories. Category, probability, impact, score and severity are null when
+ * the model gave none (warnings say why).
+ */
 export interface SuggestedRisk {
     title: string;
     description: string | null;
-    category: RiskCategory | null;
+    categoryId: number | null;
+    categoryName: string | null;
     probability: number | null;
     impact: number | null;
     score: number | null;

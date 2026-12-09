@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Isdlc.Application.Risks.Dtos;
 using Isdlc.Domain.Risks;
 
@@ -13,7 +13,6 @@ public class RiskDtoValidationTests
     private static CreateRiskDto ValidCreate() => new()
     {
         Title = "ERP servis dokümantasyonu eksik",
-        Category = RiskCategory.Technical,
         Probability = 3,
         Impact = 3,
         OwnerUserId = 1,
@@ -45,7 +44,7 @@ public class RiskDtoValidationTests
         var members = Validate(new CreateRiskDto()).SelectMany(e => e.MemberNames).Order();
 
         Assert.Equal(
-            [nameof(CreateRiskDto.Category), nameof(CreateRiskDto.Impact), nameof(CreateRiskDto.OwnerUserId),
+            [nameof(CreateRiskDto.Impact), nameof(CreateRiskDto.OwnerUserId),
              nameof(CreateRiskDto.Probability), nameof(CreateRiskDto.Title)],
             members);
     }
@@ -108,7 +107,6 @@ public class RiskDtoValidationTests
         var update = new UpdateRiskDto
         {
             Title = create.Title,
-            Category = create.Category,
             Probability = create.Probability,
             Impact = create.Impact,
             OwnerUserId = create.OwnerUserId,

@@ -88,25 +88,12 @@ class MeetingMinutesSuggestion(BaseModel):
         }
 
 
-class RiskCategory(StrEnum):
-    """Same values as RiskCategory in the ISDLC API (docs/risks-api.md)."""
-
-    TECHNICAL = "Technical"
-    SCOPE = "Scope"
-    STAKEHOLDER = "Stakeholder"
-    SCHEDULE = "Schedule"
-    COST = "Cost"
-    DATA = "Data"
-    SECURITY_PRIVACY = "SecurityPrivacy"
-    SUPPLIER = "Supplier"
-
-
 class RiskSuggestion(BaseModel):
     """A risk the agent suggests. Same limits as CreateRiskDto (docs/risks-api.md), plus the evidence and the reason."""
 
     title: str = Field(min_length=1, max_length=300)
     description: str | None = Field(default=None, max_length=2000)
-    category: RiskCategory | None = None
+    category: str | None = Field(default=None, max_length=50, description="One of the company's category names")
     evidence: str | None = Field(default=None, description="Quote from the source text; empty for risks a person typed")
     probability: int | None = Field(default=None, ge=1, le=5)
     impact: int | None = Field(default=None, ge=1, le=5)

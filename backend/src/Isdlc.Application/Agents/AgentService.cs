@@ -172,11 +172,21 @@ public class AgentService(
     {
         var (project, currentStep, model) = await PrepareAsync(projectId, cancellationToken);
 
+        // The agent picks one of the company's own categories; it answers with the name.
+        var categories = await dbContext.RiskCategories
+            .AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.Name)
+            .Select(c => new { c.Id, c.Name })
+            .ToListAsync(cancellationToken);
+
         // [Required] on the DTO guarantees the value.
         var result = await _gate.TrackAsync(
             AiAssistant.RiskSuggestions, projectId, model,
             () => agents.SuggestRisksAsync(
-                new RiskAgentRequest(project.Code, request.SourceText!.Trim(), currentStep, model), cancellationToken),
+                new RiskAgentRequest(
+                    project.Code, request.SourceText!.Trim(), currentStep, categories.Select(c => c.Name).ToList(), model),
+                cancellationToken),
             r => r.Usage,
             cancellationToken);
 
@@ -193,10 +203,13 @@ public class AgentService(
 
             var warnings = item.Warnings.ToList();
             var (probability, impact) = CheckScore(item.Probability, item.Impact, warnings);
+            var category = categories.FirstOrDefault(
+                c => string.Equals(c.Name, item.Category?.Trim(), StringComparison.OrdinalIgnoreCase));
             items.Add(new SuggestedRiskDto(
                 title,
                 OpenIssueRules.Clean(item.Description),
-                Enum.TryParse<RiskCategory>(item.Category, out var category) ? category : null,
+                category?.Id,
+                category?.Name,
                 probability,
                 impact,
                 ScoreOf(probability, impact),

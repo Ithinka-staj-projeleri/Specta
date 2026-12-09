@@ -274,7 +274,7 @@ API sözleşmesi: [risks-api.md](risks-api.md).
 | `Code` | string | `RSK-001`, proje içinde artan |
 | `Title` | string | Risk tanımı; en fazla 300 karakter |
 | `Description` | string? | En fazla 2000 karakter |
-| `Category` | `RiskCategory` | |
+| `CategoryId` | int? (FK → RiskCategory) | Şirketin risk kategorisi; isteğe bağlı (`AddRiskCategories`'tan önce sabit `Category` enum'uydu) |
 | `Probability` | int | Olasılık, 1–5 |
 | `Impact` | int | Etki, 1–5 |
 | `Mitigation` | string? | Önleyici aksiyon; en fazla 2000 karakter |
@@ -286,6 +286,20 @@ API sözleşmesi: [risks-api.md](risks-api.md).
 - **Seviye** (`RiskSeverity`) skordan türetilir: 1–7 `Low`, 8–14 `Medium`, 15–25 `High`. Saklanmaz.
 - Veritabanında `Probability` ve `Impact` için 1–5 kontrolü (check constraint) bulunur.
 - Kapatılan risk yeniden açılabilir (`Open`).
+
+### `RiskCategory` — şirketin risk kategorisi
+
+| Alan | Tür | Not |
+| --- | --- | --- |
+| `Id` | int | |
+| `TenantId` | int | |
+| `Name` | string | En fazla 50; şirkette benzersiz (`TenantId`, `Name`) |
+| `IsActive` | bool | Pasif kategori yeni riske verilemez, verildiği kayıtlarda kalır |
+| + `AuditableEntity` alanları | | Denetim kaydına yazılmaz (proje kaydı değil) |
+
+- Gereksinim türleri gibi şirketin listesidir; Şirket Yöneticisi yönetir, yeni şirket boş başlar. `AddRiskCategories` eski sabit
+  kategorileri kullanan şirketlere Türkçe adlarıyla (Teknik, Kapsam, Paydaş, Takvim, Maliyet, Veri, Güvenlik / Gizlilik, Tedarikçi)
+  taşıdı.
 
 ### Seviye ve müşteri uygunluğu (kaldırıldı)
 
@@ -542,7 +556,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `AuditAction` | `Created` (Oluşturuldu), `Updated` (Güncellendi), `Deleted` (Silindi) |
 | `OpenIssueType` | `Question` (Soru), `Action` (Aksiyon), `Decision` (Karar), `ChangeRequest` (Değişiklik Talebi), `Dependency` (Bağımlılık), `Assumption` (Varsayım) |
 | `OpenIssueStatus` | `Open` (Açık), `InProgress` (Devam ediyor), `Closed` (Kapandı) |
-| `RiskCategory` | `Technical` (Teknik), `Scope` (Kapsam), `Stakeholder` (Paydaş), `Schedule` (Takvim), `Cost` (Maliyet), `Data` (Veri), `SecurityPrivacy` (Güvenlik / Gizlilik), `Supplier` (Tedarikçi) |
 | `RiskStatus` | `Open` (Açık), `Monitoring` (İzleniyor), `Closed` (Kapandı) |
 | `RiskSeverity` | `Low` (Düşük, skor 1–7), `Medium` (Orta, 8–14), `High` (Yüksek, 15–25). Saklanmaz, yalnızca DTO'da ve filtrede |
 | `PilotResult` | *(Faz 4 · E5)* `Met` (Karşılandı), `PartiallyMet` (Kısmen karşılandı), `NotMet` (Karşılanmadı) |

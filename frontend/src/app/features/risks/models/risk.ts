@@ -1,21 +1,21 @@
 import { BadgeTone } from '../../../shared/components/status-badge/status-badge.component';
 import { UserSummary } from '../../../shared/models/user-summary';
 
-export type RiskCategory =
-    | 'Technical' | 'Scope' | 'Stakeholder' | 'Schedule' | 'Cost' | 'Data' | 'SecurityPrivacy' | 'Supplier';
 export type RiskStatus = 'Open' | 'Monitoring' | 'Closed';
 export type RiskSeverity = 'Low' | 'Medium' | 'High';
 
-export const RISK_CATEGORY_LABELS: Record<RiskCategory, string> = {
-    Technical: 'Teknik',
-    Scope: 'Kapsam',
-    Stakeholder: 'Paydaş',
-    Schedule: 'Takvim',
-    Cost: 'Maliyet',
-    Data: 'Veri',
-    SecurityPrivacy: 'Güvenlik / Gizlilik',
-    Supplier: 'Tedarikçi',
-};
+/** One of the company's risk categories (GET /api/v1/risk-categories). */
+export interface RiskCategoryOption {
+    id: number;
+    name: string;
+    isActive: boolean;
+}
+
+export interface SaveRiskCategory {
+    name: string;
+    /** Only when editing. */
+    isActive?: boolean;
+}
 
 export const RISK_STATUS_LABELS: Record<RiskStatus, string> = {
     Open: 'Açık',
@@ -51,7 +51,9 @@ export interface RiskListItem {
     id: number;
     code: string;
     title: string;
-    category: RiskCategory;
+    /** Optional; one of the company's categories. */
+    categoryId: number | null;
+    categoryName: string | null;
     probability: number;
     impact: number;
     score: number;
@@ -72,7 +74,7 @@ export interface Risk extends RiskListItem {
 /** probability and impact go together: a cell of the heat map. */
 export interface RiskFilter {
     status?: RiskStatus;
-    category?: RiskCategory;
+    categoryId?: number;
     severity?: RiskSeverity;
     probability?: number;
     impact?: number;
@@ -94,7 +96,7 @@ export interface RiskMatrix {
 export interface SaveRisk {
     title: string;
     description: string | null;
-    category: RiskCategory;
+    categoryId: number | null;
     probability: number;
     impact: number;
     mitigation: string | null;

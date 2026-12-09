@@ -143,6 +143,7 @@ public class AuditService(IApplicationDbContext dbContext) : IAuditService
         var labelIds = IdsOf(name => name == AuditChangeReader.LabelField);
         var milestoneIds = IdsOf(name => name == AuditChangeReader.MilestoneField);
         var requirementTypeIds = IdsOf(name => name == AuditChangeReader.RequirementTypeField);
+        var riskCategoryIds = IdsOf(name => name == AuditChangeReader.RiskCategoryField);
         var workItemIds = IdsOf(AuditChangeReader.WorkItemFields.Contains);
 
         return new ReferenceNames(
@@ -156,6 +157,8 @@ public class AuditService(IApplicationDbContext dbContext) : IAuditService
                 .Where(m => milestoneIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name, cancellationToken),
             RequirementTypes: requirementTypeIds.Count == 0 ? [] : await dbContext.RequirementTypes.AsNoTracking()
                 .Where(t => requirementTypeIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken),
+            RiskCategories: riskCategoryIds.Count == 0 ? [] : await dbContext.RiskCategories.AsNoTracking()
+                .Where(c => riskCategoryIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken),
             WorkItems: workItemIds.Count == 0 ? [] : await dbContext.WorkItems.AsNoTracking()
                 .Where(w => workItemIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Code, cancellationToken));
     }
@@ -233,6 +236,7 @@ public class AuditService(IApplicationDbContext dbContext) : IAuditService
         Dictionary<int, string> Labels,
         Dictionary<int, string> Milestones,
         Dictionary<int, string> RequirementTypes,
+        Dictionary<int, string> RiskCategories,
         Dictionary<int, string> WorkItems)
     {
         /// <summary>The value as people read it: a name or code for a reference field, otherwise unchanged.</summary>
@@ -257,6 +261,7 @@ public class AuditService(IApplicationDbContext dbContext) : IAuditService
                 AuditChangeReader.LabelField => Labels,
                 AuditChangeReader.MilestoneField => Milestones,
                 AuditChangeReader.RequirementTypeField => RequirementTypes,
+                AuditChangeReader.RiskCategoryField => RiskCategories,
                 _ when AuditChangeReader.WorkItemFields.Contains(field) => WorkItems,
                 _ => null,
             };
@@ -269,6 +274,6 @@ public class AuditService(IApplicationDbContext dbContext) : IAuditService
             || AuditChangeReader.WorkItemFields.Contains(field)
             || field is AuditChangeReader.StepField or AuditChangeReader.MeetingField or AuditChangeReader.DocumentTypeField
                 or AuditChangeReader.LabelField or AuditChangeReader.MilestoneField
-                or AuditChangeReader.RequirementTypeField;
+                or AuditChangeReader.RequirementTypeField or AuditChangeReader.RiskCategoryField;
     }
 }

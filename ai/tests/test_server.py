@@ -38,7 +38,7 @@ def identified(*risks):
 RISK = {
     "title": "ERP test ortamı geç gelirse entegrasyon testleri gecikir.",
     "description": None,
-    "category": "Technical",
+    "category": "Teknik",
     "evidence": "ERP entegrasyonu için test ortamı henüz yok.",
 }
 ASSESSED = json.dumps({"items": [{"risk_no": 1, "probability": 4, "impact": 4, "reason": "Erişim tarihi belirsiz."}]},
@@ -49,14 +49,14 @@ MITIGATED = json.dumps({"items": [{"risk_no": 1, "mitigation": "Müşteri BT'den
 
 def test_riskSuggestions_ReturnsScoredRisksInCamelCase():
     response = client(identified(RISK), ASSESSED, MITIGATED).post(
-        "/v1/risk/suggestions", json={"projectCode": "ISDLC-2026-014", "sourceText": NOTES, "currentStep": "4.8"})
+        "/v1/risk/suggestions", json={"projectCode": "ISDLC-2026-014", "sourceText": NOTES, "currentStep": "4.8", "categories": ["Teknik"]})
 
     assert response.status_code == 200
     body = response.json()
     assert body["invalidCount"] == 0
     assert [run["task"] for run in body["runs"]] == ["risk.identify", "risk.assess", "risk.mitigate"]
     item = body["items"][0]
-    assert item["category"] == "Technical"
+    assert item["category"] == "Teknik"
     assert (item["probability"], item["impact"]) == (4, 4)
     assert item["assessmentReason"] == "Erişim tarihi belirsiz."
     assert item["mitigation"] == "Müşteri BT'den yazılı termin alınır."

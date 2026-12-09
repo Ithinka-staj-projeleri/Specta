@@ -27,6 +27,7 @@ public class RiskConfiguration : IEntityTypeConfiguration<Risk>
 
         builder.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId);
         builder.HasOne(x => x.OwnerUser).WithMany().HasForeignKey(x => x.OwnerUserId);
+        builder.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId);
 
         builder.ConfigureAuditFields();
     }

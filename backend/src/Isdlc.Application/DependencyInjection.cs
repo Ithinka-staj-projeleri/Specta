@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<IMilestoneService, MilestoneService>();
         services.AddScoped<ILabelService, LabelService>();
         services.AddScoped<IRequirementTypeService, RequirementTypeService>();
+        services.AddScoped<IRiskCategoryService, RiskCategoryService>();
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();

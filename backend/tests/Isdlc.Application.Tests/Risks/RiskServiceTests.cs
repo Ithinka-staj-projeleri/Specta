@@ -1,4 +1,4 @@
-using Isdlc.Application.Common.Exceptions;
+﻿using Isdlc.Application.Common.Exceptions;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.Common.Models;
 using Isdlc.Application.Risks;
@@ -44,11 +44,11 @@ public class RiskServiceTests(DatabaseFixture database)
         int probability = 3,
         int impact = 3,
         string title = "ERP servis dokümantasyonu eksik",
-        RiskCategory category = RiskCategory.Technical) => new()
+        int? categoryId = null) => new()
     {
         Title = title,
         Description = "Servislerin girdi/çıktı tanımları güncel değil.",
-        Category = category,
+        CategoryId = categoryId,
         Probability = probability,
         Impact = impact,
         Mitigation = "Servis sahibiyle teknik çalıştay",
@@ -64,7 +64,7 @@ public class RiskServiceTests(DatabaseFixture database)
     {
         Title = risk.Title,
         Description = risk.Description,
-        Category = risk.Category,
+        CategoryId = risk.CategoryId,
         Probability = probability ?? risk.Probability,
         Impact = impact ?? risk.Impact,
         Mitigation = risk.Mitigation,
@@ -73,12 +73,22 @@ public class RiskServiceTests(DatabaseFixture database)
     };
 
     /// <summary>Created by the analyst, who is also the owner, so no "assigned to you" notification.</summary>
-    private async Task<RiskDto> CreateAsync(int projectId, int probability = 3, int impact = 3,
-        RiskCategory category = RiskCategory.Technical)
+    private async Task<RiskDto> CreateAsync(int projectId, int probability = 3, int impact = 3, int? categoryId = null)
     {
         var analystId = await AnalystIdAsync();
         return (await AsAsync(TestProjects.Analyst, s => s.CreateAsync(
-            projectId, NewRisk(analystId, probability, impact, category: category), CancellationToken.None))).Result;
+            projectId, NewRisk(analystId, probability, impact, categoryId: categoryId), CancellationToken.None))).Result;
+    }
+
+    /// <summary>A risk category of the given company (Ithinka by default), written straight to the database.</summary>
+    private async Task<int> CreateCategoryAsync(bool isActive = true, int? tenantId = null)
+    {
+        await using var scope = tenantId is { } id ? database.CreateScope(id) : database.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var category = new RiskCategory { Name = RiskCategoryServiceTests.UniqueName(), IsActive = isActive };
+        db.RiskCategories.Add(category);
+        await db.SaveChangesAsync(CancellationToken.None);
+        return category.Id;
     }
 
     private async Task<RiskDto> UpdateAsync(int projectId, RiskDto risk, UpdateRiskDto request) =>
@@ -387,15 +397,68 @@ public class RiskServiceTests(DatabaseFixture database)
     public async Task List_FilterByStatusAndCategory_ReturnsOnlyMatches()
     {
         var projectId = await TestProjects.CreateAsync(database);
-        var technical = await CreateAsync(projectId, category: RiskCategory.Technical);
-        var schedule = await CreateAsync(projectId, category: RiskCategory.Schedule);
+        var technicalId = await CreateCategoryAsync();
+        var technical = await CreateAsync(projectId, categoryId: technicalId);
+        var schedule = await CreateAsync(projectId, categoryId: await CreateCategoryAsync());
         await UpdateAsync(projectId, schedule, Edit(schedule, status: RiskStatus.Monitoring));
 
         var byStatus = await ListAsync(projectId, new RiskFilter { Status = RiskStatus.Monitoring });
-        var byCategory = await ListAsync(projectId, new RiskFilter { Category = RiskCategory.Technical });
+        var byCategory = await ListAsync(projectId, new RiskFilter { CategoryId = technicalId });
 
         Assert.Equal(schedule.Code, Assert.Single(byStatus.Items).Code);
-        Assert.Equal(technical.Code, Assert.Single(byCategory.Items).Code);
+        var item = Assert.Single(byCategory.Items);
+        Assert.Equal(technical.Code, item.Code);
+        Assert.NotNull(item.CategoryName);
+    }
+
+    // ---- Category ----
+
+    [Fact]
+    public async Task Create_WithoutCategory_HasNoCategory()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+
+        var created = await CreateAsync(projectId);
+
+        Assert.Null(created.CategoryId);
+        Assert.Null(created.CategoryName);
+    }
+
+    [Fact]
+    public async Task Create_InactiveCategory_IsAFieldError()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var categoryId = await CreateCategoryAsync(isActive: false);
+
+        var error = await Assert.ThrowsAsync<FieldValidationException>(() => CreateAsync(projectId, categoryId: categoryId));
+        Assert.Contains("categoryId", error.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Create_AnotherCompanysCategory_IsAFieldError()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var categoryId = await CreateCategoryAsync(tenantId: database.DenemeId);
+
+        await Assert.ThrowsAsync<FieldValidationException>(() => CreateAsync(projectId, categoryId: categoryId));
+    }
+
+    [Fact]
+    public async Task Update_CategoryMadeInactiveLater_MayStay()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var categoryId = await CreateCategoryAsync();
+        var created = await CreateAsync(projectId, categoryId: categoryId);
+        await using (var scope = database.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            (await db.RiskCategories.SingleAsync(c => c.Id == categoryId)).IsActive = false;
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+
+        var updated = await UpdateAsync(projectId, created, Edit(created, probability: 4));
+
+        Assert.Equal(categoryId, updated.CategoryId);
     }
 
     [Theory]

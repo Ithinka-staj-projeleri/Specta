@@ -142,14 +142,18 @@ public record MeetingAgentItem(
     string Evidence,
     IReadOnlyList<string> Warnings);
 
-/// <summary>What the risk agent gets: only the project code, the current step and the text.</summary>
-public record RiskAgentRequest(string ProjectCode, string SourceText, string? CurrentStep, string? Model = null);
+/// <summary>
+/// What the risk agent gets: only the project code, the current step, the text and the names of the company's active
+/// risk categories (the agent picks one of them, or none when the list is empty).
+/// </summary>
+public record RiskAgentRequest(
+    string ProjectCode, string SourceText, string? CurrentStep, IReadOnlyList<string> Categories, string? Model = null);
 
 public record RiskAgentResult(
     IReadOnlyList<RiskAgentItem> Items, int InvalidCount, string ModelName, AgentUsage? Usage = null);
 
 /// <summary>
-/// One risk as the agent returns it. Category is a RiskCategory name or null; probability and impact are null
+/// One risk as the agent returns it. Category is one of the category names sent, or null; probability and impact are null
 /// when the model did not score the risk (the warnings say why).
 /// </summary>
 public record RiskAgentItem(
