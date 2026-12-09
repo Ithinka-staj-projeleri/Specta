@@ -617,9 +617,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<int?>("ParentProjectId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -653,8 +650,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
-
-                    b.HasIndex("ParentProjectId");
 
                     b.HasIndex("Status");
 
@@ -1712,11 +1707,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Isdlc.Domain.Projects.Project", "ParentProject")
-                        .WithMany()
-                        .HasForeignKey("ParentProjectId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Isdlc.Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -1727,8 +1717,6 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UpdatedById")
                         .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("ParentProject");
                 });
 
             modelBuilder.Entity("Isdlc.Domain.Projects.ProjectAssignee", b =>

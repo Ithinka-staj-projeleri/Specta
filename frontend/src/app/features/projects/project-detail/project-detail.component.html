@@ -21,11 +21,6 @@
     </div>
 
     <p class="meta">
-      @if (p.parentProject; as parent) {
-        <span>
-          Ek geliştirme · Proje: <a [routerLink]="['/projects', parent.id]"><b>{{ parent.code }} · {{ parent.name }}</b></a>
-        </span>
-      }
       <span>Atananlar: <b>{{ names(p.assignees) }}</b></span>
     </p>
   </header>
@@ -54,9 +49,6 @@
       @case ('timeline') {
         <app-project-timeline [projectId]="p.id" />
       }
-      @case ('add-ons') {
-        <app-add-on-list [projectId]="p.id" [acceptsAddOns]="acceptsAddOns()" />
-      }
       @case ('requirements') {
         <app-requirement-list [projectId]="p.id" [readOnly]="readOnly()" [openId]="recordId()" (recordClosed)="clearRecordId()" />
       }
@@ -83,10 +75,6 @@
           <dl>
             <dt>Başlık</dt>
             <dd>{{ p.code }} · {{ p.name }}</dd>
-            @if (p.parentProject; as parent) {
-              <dt>Ait olduğu proje</dt>
-              <dd><a [routerLink]="['/projects', parent.id]">{{ parent.code }} · {{ parent.name }}</a> (ek geliştirme)</dd>
-            }
             <dt>Açıklama</dt>
             <dd class="description">{{ p.description || '—' }}</dd>
             <dt>Tür</dt>

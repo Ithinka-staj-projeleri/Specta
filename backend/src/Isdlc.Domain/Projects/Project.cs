@@ -35,13 +35,6 @@ public class Project : AuditableEntity, IAudited, ITenantOwned
 
     public ProjectStatus Status { get; set; } = ProjectStatus.UnderReview;
 
-    /// <summary>
-    /// Ek geliştirme: the project this add-on belongs to (a new software project). Empty for every other record.
-    /// Set when the record is opened; never changes.
-    /// </summary>
-    public int? ParentProjectId { get; set; }
-    public Project? ParentProject { get; set; }
-
     public DateOnly? DueDate { get; set; }
 
     /// <summary>

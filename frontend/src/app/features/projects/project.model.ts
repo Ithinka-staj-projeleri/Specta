@@ -11,8 +11,6 @@ export type ProjectPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 /** Tür: what the request is about. */
 export type RequestType = 'Unsure' | 'Bug' | 'Discussion' | 'Feature';
 
-/** Talep / proje or süreç iyileştirme önerisi (Faz 8, karar 16). An add-on is a Request with a parent project. */
-
 /** How far the project's work items are: completed among those not canceled. */
 export interface WorkItemProgress {
   total: number;
@@ -25,8 +23,6 @@ export interface ProjectListItem {
   /** Proje No: a plain number as text, e.g. "14". */
   code: string;
   name: string;
-  /** Set only for an add-on (ek geliştirme); its code is then "14 / EG-01". */
-  parentProject: ParentProject | null;
   status: ProjectStatus;
   statusCategory: ProjectStatusCategory;
   workItems: WorkItemProgress;
@@ -37,13 +33,6 @@ export interface ProjectListItem {
   /** When the request was recorded; UTC date and time, e.g. "2026-11-05T09:00:00Z". */
   createdAt: string;
   dueDate: string | null;
-}
-
-/** The project an add-on (ek geliştirme) belongs to. */
-export interface ParentProject {
-  id: number;
-  code: string;
-  name: string;
 }
 
 /** Project detail (GET /api/v1/projects/{id}). */
@@ -67,8 +56,6 @@ export interface ProjectInput {
   description: string;
   type: RequestType;
   priority: ProjectPriority;
-  /** Ek geliştirme: the project it belongs to; null for a new project. Never changes. */
-  parentProjectId: number | null;
   /** New project only: the project template it starts from (Faz 8 · B7); its milestones and work items are added. */
   templateId?: number | null;
   /** Atananlar: any active users of the company; the whole list on an update. */
@@ -84,10 +71,6 @@ export interface ProjectFilter {
   search?: string;
   /** Projects this person works on: assigned to them, work item assignee or open issue owner. */
   personId?: number;
-  /** Only the add-ons of this project. */
-  parentProjectId?: number;
-  /** Only projects an add-on can be opened on (accepted or closed new software projects). */
-  acceptsAddOns?: boolean;
   page?: number;
   pageSize?: number;
 }

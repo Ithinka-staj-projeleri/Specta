@@ -17,7 +17,6 @@ Tenant       1 ──── * (her tablo)         (Faz 6: TenantId; Tenants tabl
 Tenant       1 ──── * User                (Platform Yöneticisinde TenantId boş)
 User         1 ──── * UserPermission      (Faz 7 · A2: kullanıcının yetkileri)
 Project      1 ──── * ProjectAssignee     (Atananlar; UserId → User)
-Project      1 ──── * Project             (ParentProjectId: ek geliştirme)
 Project      1 ──── * RequestDecision     (Talep Ret / Erteleme Formu)
 Project      1 ──── * Milestone           (Faz 8: aşama)
 Project      1 ──── * WorkItem * ──── 0..1 Milestone   (Faz 8: görev; aşamasız durabilir)
@@ -94,13 +93,12 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | Alan | Tür | Not |
 | --- | --- | --- |
 | `Id` | int | |
-| `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Kaldırılan süreç iyileştirme önerilerinde `SI-001` kalır; ek geliştirmede `14 / EG-01` |
+| `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Kaldırılan süreç iyileştirme önerilerinde `SI-001` kalır; kaldırılan ek geliştirmelerde `14 / EG-01` kalır (`RemoveAddOns`). Bu kodlar sıraya katılmaz |
 | `Name` | string | Başlık |
 | `Description` | string | En fazla 4000; formda isteğe bağlı (boşsa boş metin) |
 | `Type` | `RequestType` | Tür: `Unsure` (Emin değilim), `Bug` (Hata), `Discussion` (Tartışma), `Feature` (Özellik) |
 | `Priority` | `ProjectPriority` | Öncelik: `Low` (Düşük), `Medium` (Normal), `High` (Yüksek), `Urgent` (Acil). Talep formunda sorulur; varsayılan `Medium` |
 | `Status` | `ProjectStatus` | Faz 8: yeni kayıt `UnderReview`; elle değiştirilir, kuralları `ProjectStatusRules` ([work-items.md](work-items.md) → 3.4) |
-| `ParentProjectId` | int? (FK → Project) | Faz 4 (D3). Ek geliştirmenin ait olduğu yeni yazılım projesi; diğer kayıtlarda boş. Doluysa `Code`'u `14 / EG-01` biçimindedir. Sonra değişmez |
 | `DueDate` | DateOnly? | |
 | `CustomValues` | string? (JSON) | Faz 7 · A6. Şirkete özel alanların değerleri, alan anahtarına göre: `{"butce-onayli":true}`. Değer yoksa boş; pasif alanın değeri saklı kalır. Denetim kaydına tek alan olarak yazılır (bkz. `CustomField`) |
 | `RowVersion` | byte[] | EF Core eşzamanlılık belirteci (SQL Server `rowversion`): aynı anda kaydedilen değişikliğin ikincisi 409 alır |
@@ -596,7 +594,7 @@ tablosu boşsa yüklenir. Dosyada parola yoktur; geliştirme ortamında test par
 - `labels`: örnek görevlerin kullandığı etiketler (ad, renk); şirkette aynı adla etiket varsa olduğu gibi kalır.
 - `projects`: her durumdan örnek talep ve projeler. Kullanıcılara `Id` ile değil e-posta ile bağlanır
   (`ownerEmail`). Reddedilen, kaybedilen ve ertelenen projenin `decision`'ı (Talep Ret /
-  Erteleme Formu) vardır; ek geliştirme `parentCode` ile bağlanır ve ana projesinden sonra yazılır.
+  Erteleme Formu) vardır.
 - Projenin isteğe bağlı `milestones`, `workItems` ve `links` listeleri proje şablonu biçimindedir (anahtarlar yalnızca o
   projede geçerlidir); görevde ayrıca `status`, `assignees` (e-posta), `dueDate` ve etiket adları (`labels`) bulunur.
   Görevler dosyadaki sırayla `GRV-001`'den numaralanır.

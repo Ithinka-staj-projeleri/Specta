@@ -73,9 +73,6 @@
             </td>
             <td class="wrap">
               {{ project.name }}
-              @if (project.parentProject; as parent) {
-                <div class="muted small">Ek geliştirme · {{ parent.code }} {{ parent.name }}</div>
-              }
             </td>
             <td>
               @if (progressText(project); as progress) {

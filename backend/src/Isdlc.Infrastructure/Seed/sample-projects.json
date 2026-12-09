@@ -24,7 +24,6 @@
   "projects": [
     {
       "code": "14",
-      "parentCode": null,
       "name": "Saha Servis Mobil Uygulaması",
       "description": "Saha teknisyenlerinin iş emirlerini mobilde alması, fotoğraflı servis formu doldurması ve ERP ile senkronizasyonu.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
@@ -292,7 +291,6 @@
     },
     {
       "code": "15",
-      "parentCode": null,
       "name": "İK İzin Yönetim Modülü",
       "description": "Personel izin talebi, yönetici onayı ve bakiye takibi.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
@@ -423,7 +421,6 @@
     },
     {
       "code": "16",
-      "parentCode": null,
       "name": "B2B Sipariş Portalı",
       "description": "Bayilerin fiyat listesi görüntülemesi, sipariş vermesi ve sipariş durumunu takip etmesi.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
@@ -520,7 +517,6 @@
     },
     {
       "code": "17",
-      "parentCode": null,
       "name": "Depo Barkod Entegrasyonu",
       "description": "El terminali ile mal kabul ve sevkiyat okutmalarının WMS'e aktarılması.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
@@ -596,7 +592,6 @@
     },
     {
       "code": "18",
-      "parentCode": null,
       "name": "Satınalma Onay Akışı",
       "description": "Satınalma taleplerinin tutara göre çok seviyeli onaylanması.",
       "assigneeEmail": null,
@@ -634,7 +629,6 @@
     },
     {
       "code": "9",
-      "parentCode": null,
       "name": "Kalite Doküman Yönetimi",
       "description": "ISO dokümanlarının sürüm ve onay yönetimi.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
@@ -734,7 +728,6 @@
     },
     {
       "code": "11",
-      "parentCode": null,
       "name": "Bayi Puan Kampanyası",
       "description": "Bayi alımlarına göre puan ve ödül yönetimi.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
@@ -751,7 +744,6 @@
     },
     {
       "code": "12",
-      "parentCode": null,
       "name": "Ziyaretçi Kayıt Sistemi",
       "description": "Bina girişinde ziyaretçi kaydı, kart basımı ve ev sahibine bildirim.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
@@ -768,7 +760,6 @@
     },
     {
       "code": "19",
-      "parentCode": null,
       "name": "Kantin Kart Sistemi",
       "description": "Çalışanların kantin harcamalarını personel kartıyla yapması ve aylık bordroya yansıtılması.",
       "assigneeEmail": null,
@@ -799,7 +790,6 @@
     },
     {
       "code": "14 / EG-01",
-      "parentCode": "14",
       "name": "Servis Formuna Müşteri İmzası",
       "description": "Mobil servis formuna, iş bitiminde müşterinin ekrana imza atabileceği bir alan eklenmesi ve imzanın ERP'ye aktarılması.",
       "assigneeEmail": "elif.yilmaz@isdlc.local",

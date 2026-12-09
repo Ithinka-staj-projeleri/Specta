@@ -127,6 +127,8 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
         RequiresOffer: 'Teklif hazırlanacak',
         // Removed in Faz 8 (karar 15e); kept so the history of older projects still reads in Turkish.
         RequiresNda: 'Gizlilik sözleşmesi (NDA)',
+        // Ek geliştirme was removed (RemoveAddOns); kept so the history of older projects still reads in Turkish.
+        ParentProjectId: 'Ait olduğu proje (ek geliştirme)',
         CustomValues: 'Şirkete özel bilgiler',
         // The project's people before Atananlar (ProjectAssignee) took their place; older history still has them.
         OwnerId: 'Sorumlu',

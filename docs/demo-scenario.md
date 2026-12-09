@@ -148,7 +148,6 @@ Pencere 1 → Elif.
 | 8.2 | **Kayıt Geçmişi** | "Görev" süzgecini seç | Görevlerin her değişikliği: eski → yeni değer, kim, ne zaman |
 | 8.3 | Üst bardaki arama (Ctrl+K) | *stok* yaz | Projeler grubunda *20 · Saha Ekibi Stok Takibi*; tutanak, açık konu ve risk de aranabilir |
 | 8.4 | Bir görevin sorumlusuna tıkla (Can Öztürk) | Profil | Uzmanlık alanları, "benimle nasıl çalışılır" notu, açık görevleri ve açık konuları |
-| 8.5 | Menü → Projeler → **14** → **Ek Geliştirmeler** | Göster | *14 / EG-01 · Servis Formuna Müşteri İmzası*: ana projenin numarasıyla, kendi görevleriyle |
 
 *Anlatım: "Projede olan her şey tek yerde ve kayıtlar silinmiyor; görevden kaldırılan sorumlu ya da belge bile geçmişte
 görünüyor."*

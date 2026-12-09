@@ -40,10 +40,9 @@ internal static class SeedFiles
 
     public record LabelSeed(string Name, string Color);
 
-    /// <summary>A sample record in its status. With ParentCode it is an add-on of that project (listed before it).</summary>
+    /// <summary>A sample record in its status.</summary>
     public record ProjectSeed(
         string Code,
-        string? ParentCode,
         string Name,
         string Description,
         string? AssigneeEmail,
