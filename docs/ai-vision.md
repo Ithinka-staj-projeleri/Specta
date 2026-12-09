@@ -315,15 +315,15 @@ Denemede iki ajan ve beş görev var:
 
 | Ajan | Görev | Prompt | Çıktı | Kayıt |
 | --- | --- | --- | --- | --- |
-| Toplantı | Açık konu önerileri | `meeting/open_issues.v1` | `CreateOpenIssueDto` | Komut satırında onaylanır, API'ye yazılır |
-| Toplantı | Tutanak taslağı (tür, rolleriyle katılımcılar, gündem, özet, sonraki adımlar) | `meeting/minutes.v2` | `CreateMeetingDto` önizlemesi; kararlar ve aksiyonlar ilk görevden gelir | Uygulamada: tutanak formunun boş alanlarını doldurur |
-| Risk | Riskleri bulma | `risk/identify.v3` | Risk başlığı, açıklama, kategori, dayanak | Uygulamada: risk formuna aktarılır |
-| Risk | Olasılık ve etki puanlama (1-5) | `risk/assess.v1` | Puan ve gerekçe; skor kodda hesaplanır | Uygulamada: risk formuna aktarılır |
-| Risk | Önleyici aksiyon | `risk/mitigate.v2` | Aksiyon metni | Uygulamada: risk formuna aktarılır |
+| Toplantı | Açık konu önerileri | `meeting/open_issues.v2` | `CreateOpenIssueDto` | Komut satırında onaylanır, API'ye yazılır |
+| Toplantı | Tutanak taslağı (tür, rolleriyle katılımcılar, gündem, özet, sonraki adımlar) | `meeting/minutes.v3` | `CreateMeetingDto` önizlemesi; kararlar ve aksiyonlar ilk görevden gelir | Uygulamada: tutanak formunun boş alanlarını doldurur |
+| Risk | Riskleri bulma | `risk/identify.v4` | Risk başlığı, açıklama, kategori, dayanak | Uygulamada: risk formuna aktarılır |
+| Risk | Olasılık ve etki puanlama (1-5) | `risk/assess.v2` | Puan ve gerekçe; skor kodda hesaplanır | Uygulamada: risk formuna aktarılır |
+| Risk | Önleyici aksiyon | `risk/mitigate.v3` | Aksiyon metni | Uygulamada: risk formuna aktarılır |
 
 Risk ajanının üç görevi sırayla çalışır: bul, puanla, önlem öner. Puanlama ve önlem görevleri, kişinin yazdığı
 riskte tek başına da çalışır (risk formundaki "puan ve aksiyon öner" butonu). Risk alanları Risks sözleşmesiyle
-hizalıdır; `identify.v3` kategoriyi şirketin kendi listesinden önerir (`identify.v1`, `v2` iz için duruyor).
+hizalıdır; `identify.v3` kategoriyi şirketin kendi listesinden önerir. 9 Aralık 2026: prompt'lardaki "ISDLC sürecini yürüten iş analisti" rolü "projeleri yürüten ekip" oldu (`open_issues.v2`, `minutes.v3`, `identify.v4`, `assess.v2`, `mitigate.v3`); eski sürümler iz için duruyor.
 
 Denemenin sonunda ekibe şu sorularla dönülür: Ajan beklenen kayıtların ne kadarını buluyor? Ne sıklıkla uyduruyor
 (dayanağı notlarda olmayan öneri)? İnceleme süresi elle girmekten kısa mı?

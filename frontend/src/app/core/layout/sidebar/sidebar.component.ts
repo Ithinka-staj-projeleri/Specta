@@ -14,7 +14,7 @@ const WORK_GROUPS: NavGroup[] = [
     ]
   },
   {
-    title: 'Analiz', items: [
+    title: 'Proje Kayıtları', items: [
       { path: '/requirements', label: 'Gereksinimler' },
       { path: '/risks', label: 'Risk Yönetimi' },
       { path: '/open-issues', label: 'Açık Konular' },

@@ -51,9 +51,9 @@ class MitigateLlmOutput(BaseModel):
     items: list[LlmMitigation]
 
 
-IDENTIFY = Task("risk.identify", "risk/identify.v3", IdentifyLlmOutput)
-ASSESS = Task("risk.assess", "risk/assess.v1", AssessLlmOutput)
-MITIGATE = Task("risk.mitigate", "risk/mitigate.v2", MitigateLlmOutput)
+IDENTIFY = Task("risk.identify", "risk/identify.v4", IdentifyLlmOutput)
+ASSESS = Task("risk.assess", "risk/assess.v2", AssessLlmOutput)
+MITIGATE = Task("risk.mitigate", "risk/mitigate.v3", MitigateLlmOutput)
 
 
 @dataclass
@@ -187,7 +187,7 @@ def _with(risk: RiskSuggestion, **changes) -> RiskSuggestion:
 def _header(project_code: str, current_step: str | None) -> list[str]:
     lines = [f"Proje: {project_code}"]
     if current_step:
-        lines.append(f"Projenin bulunduğu süreç adımı: {current_step}")
+        lines.append(f"Projenin şu anki hâli: {current_step}")
     return lines
 
 

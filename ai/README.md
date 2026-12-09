@@ -209,8 +209,8 @@ ai/
 │  │  ├─ meeting_agent.py    # toplantı ajanı: suggest_open_issues, draft_minutes
 │  │  └─ risk_agent.py       # risk ajanı: identify, assess, mitigate (run = üçü sırayla)
 │  └─ prompts/
-│     ├─ meeting/            # open_issues.v1.md, minutes.v2.md (v1 eski sürüm)
-│     └─ risk/               # identify.v3.md (şirketin kategorilerinden seçer; v1, v2 iz için duruyor), assess.v1.md, mitigate.v2.md (uydurma yer tutucu yasağı)
+│     ├─ meeting/            # open_issues.v2.md, minutes.v3.md (genel ekip rolü; eski sürümler iz için duruyor)
+│     └─ risk/               # identify.v4.md (şirketin kategorilerinden seçer), assess.v2.md, mitigate.v3.md (uydurma yer tutucu yasağı); eski sürümler iz için duruyor
 ├─ tests/
 └─ evals/
    ├─ meeting/               # örnek vakalar ve değerlendirme betiği

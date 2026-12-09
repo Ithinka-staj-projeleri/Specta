@@ -182,7 +182,7 @@ def test_draftMinutes_ReturnsMinutesWithMeetingDate():
     assert result.minutes.summary == "ERP test ortamı ve iş emri durumları konuşuldu."
     assert result.minutes.next_steps == "- Ekran taslakları hazırlanacak"
     assert result.warnings == []
-    assert result.run.prompt_version == "meeting/minutes.v2"
+    assert result.run.prompt_version == "meeting/minutes.v3"
 
 
 def test_draftMinutes_WarnsAboutParticipantNotInNotes():
