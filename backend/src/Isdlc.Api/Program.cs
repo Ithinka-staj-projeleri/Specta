@@ -1,8 +1,10 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using Isdlc.Api.Chat;
 using Isdlc.Api.Common;
 using Isdlc.Api.Identity;
 using Isdlc.Application;
+using Isdlc.Application.Chat;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.Identity;
 using Isdlc.Domain.Tenants;
@@ -43,7 +45,27 @@ builder.Services
             RoleClaimType = "role",
             ClockSkew = TimeSpan.FromMinutes(1),
         };
+
+        // Mesajlar's hub: a WebSocket cannot carry a header, so the browser sends the token in the query (docs/chat.md → 3).
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            },
+        };
     });
+
+// Mesajlar: new messages are pushed over SignalR.
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddScoped<IChatNotifier, SignalRChatNotifier>();
 
 // Every endpoint requires sign-in unless it says [AllowAnonymous].
 builder.Services.AddAuthorizationBuilder()
@@ -122,5 +144,6 @@ app.UseMiddleware<AccountGateMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<ChatHub>(ChatHub.Path);
 
 app.Run();

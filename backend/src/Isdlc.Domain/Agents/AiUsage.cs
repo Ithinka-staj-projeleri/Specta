@@ -57,4 +57,7 @@ public enum AiAssistant
 
     /// <summary>A question answered from the company's Bilgi Bankası.</summary>
     KnowledgeAnswer,
+
+    /// <summary>An answer of the assistant in Mesajlar (docs/chat.md → 2).</summary>
+    Chat,
 }

@@ -31,6 +31,7 @@ import {
 import { ProjectService } from '../project.service';
 import { formatCustomValue } from '../custom-fields/custom-field';
 import { CustomFieldService } from '../custom-fields/custom-field.service';
+import { ChatPanelService } from '../../chat/chat-panel.service';
 
 type DetailTab =
   | 'general'
@@ -76,6 +77,7 @@ type DetailTab =
 export class ProjectDetailComponent {
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
+  protected readonly chatPanel = inject(ChatPanelService);
   private readonly _projectService = inject(ProjectService);
 
   readonly statusLabels = PROJECT_STATUS_LABELS;

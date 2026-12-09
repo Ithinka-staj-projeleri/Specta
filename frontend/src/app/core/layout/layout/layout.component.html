@@ -3,3 +3,6 @@
     <app-topbar />
     <main><router-outlet /></main>
 </div>
+@if (chatPanel.isOpen() && !auth.isPlatformAdmin()) {
+<app-chat-panel class="chat-panel" />
+}

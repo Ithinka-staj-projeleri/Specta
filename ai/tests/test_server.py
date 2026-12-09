@@ -488,3 +488,50 @@ def test_knowledgeIndex_NoCompany_Is422():
         "/v1/knowledge/documents", json={"tenantId": 0, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
 
     assert response.status_code == 422
+
+# ---- Mesajlar (chat) ----
+
+CHAT = {
+    "tenantId": 1,
+    "messages": [{"author": "Elif Yılmaz", "isAssistant": False, "text": "@asistan yıllık izin talepleri nereden yapılır?"}],
+    "projectContext": "Proje: 14 ERP",
+    "useKnowledge": True,
+}
+
+
+def test_chatReply_UsesTheCompanysPassagesForTheLatestMessage():
+    service, fakes = knowing(json.dumps({"answer": "Portaldan yapılır.", "sources": [1]}, ensure_ascii=False))
+    service.post("/v1/knowledge/documents", json={"tenantId": 1, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
+
+    response = service.post("/v1/chat/reply", json=CHAT)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["answer"] == "Portaldan yapılır."
+    assert [s["documentId"] for s in body["sources"]] == [10]
+    assert body["run"]["task"] == "chat.reply"
+    sent = fakes[0].calls[0][1]
+    assert "[1] Belge: İzin" in sent
+    assert "Proje: 14 ERP" in sent
+
+
+def test_chatReply_WithoutKnowledge_AnswersFromTheConversation():
+    service = client(json.dumps({"answer": "Merhaba!", "sources": []}, ensure_ascii=False))
+
+    response = service.post("/v1/chat/reply", json={**CHAT, "useKnowledge": True})
+
+    assert response.status_code == 200
+    assert response.json()["sources"] == []
+
+
+def test_chatReply_OtherCompanysPassagesAreNotUsed():
+    service, fakes = knowing(json.dumps({"answer": "Bilmiyorum.", "sources": []}, ensure_ascii=False))
+    service.post("/v1/knowledge/documents", json={"tenantId": 1, "documentId": 10, "title": "İzin", "text": LEAVE_TEXT})
+
+    service.post("/v1/chat/reply", json={**CHAT, "tenantId": 2})
+
+    assert "Kaynaklar:" not in fakes[0].calls[0][1]
+
+
+def test_chatReply_NoMessages_Is422():
+    assert client().post("/v1/chat/reply", json={**CHAT, "messages": []}).status_code == 422

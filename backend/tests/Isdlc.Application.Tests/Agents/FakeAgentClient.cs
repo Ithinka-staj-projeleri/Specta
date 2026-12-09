@@ -138,6 +138,20 @@ public sealed class FakeAgentClient : IAgentClient
         return AnswerKnowledge(KnowledgeAnswer);
     }
 
+    // ---- Mesajlar ----
+
+    /// <summary>What the assistant answers in a conversation; set per test.</summary>
+    public ChatAgentReply ChatReply { get; set; } = new("Asistanın cevabı.", [], [], "test-model");
+
+    /// <summary>Every chat request sent, in order.</summary>
+    public List<ChatAgentRequest> ChatRequests { get; } = [];
+
+    public Task<ChatAgentReply> ReplyInChatAsync(ChatAgentRequest request, CancellationToken cancellationToken)
+    {
+        ChatRequests.Add(request);
+        return Answer(ChatReply);
+    }
+
     private Task<T> Answer<T>(T result) => Failure is null ? Task.FromResult(result) : Task.FromException<T>(Failure);
 
     private Task<T> AnswerKnowledge<T>(T result) =>

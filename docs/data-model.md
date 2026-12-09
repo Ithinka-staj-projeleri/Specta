@@ -520,6 +520,17 @@ vektörleri) veritabanında değil, yapay zekâ servisinin Qdrant'ındadır. Sö
 | `RemovedAt`, `RemovedById` | DateTime?, int? | Kaldırılınca dolar; listelenmez, indirilemez, cevapta gösterilmez; kaydı ve dosyası saklanır |
 | + `AuditableEntity` alanları | | |
 
+### Mesajlar (`Chat`)
+
+Özel konuşma, proje grubu ve asistan konuşması; kurallar ve API: [chat.md](chat.md). Üç tablo da `ITenantOwned`'dır, silinmez
+ve denetim kaydına yazılmaz.
+
+| Tablo | Alanlar |
+| --- | --- |
+| `Conversations` | `Kind` (`ConversationKind`: `Direct`, `Project`, `Assistant`), `ProjectId` (grup ve projeli asistan konuşması), `DirectKey` (`"küçükId:büyükId"`; `(TenantId, DirectKey)` benzersiz), `Title` (asistan konuşması), `CreatedById`, `CreatedAt`, `LastMessageAt`. Proje başına tek grup: `Kind = 'Project'` için `(TenantId, ProjectId)` benzersiz |
+| `ConversationMembers` | `ConversationId`, `UserId` (birlikte benzersiz), `LastReadMessageId`. Proje grubunda yalnızca okunma yerini tutar; üyelik `ProjectPeople.WorksOn` ile hesaplanır |
+| `ChatMessages` | `ConversationId`, `AuthorKind` (`User`, `Assistant`), `SenderId` (asistanda boş), `Text` (kişi en fazla 4000, kolon 8000), `CreatedAt` |
+
 ### `AiUsage` — yapay zekâ çağrısı (Faz 7 · A9)
 
 Her yardımcı çağrısı, başarısız olanlar da. Şirkete aittir (`ITenantOwned`), denetim kaydına yazılmaz, sonradan değişmez.

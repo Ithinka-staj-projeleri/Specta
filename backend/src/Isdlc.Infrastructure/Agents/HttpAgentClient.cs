@@ -293,6 +293,30 @@ public class HttpAgentClient(
             UsageOf(body.Usage));
     }
 
+    public async Task<ChatAgentReply> ReplyInChatAsync(ChatAgentRequest request, CancellationToken cancellationToken)
+    {
+        var body = await PostAsync<ChatReplyServiceResponse>(
+            "v1/chat/reply",
+            new
+            {
+                tenantId = request.TenantId,
+                messages = request.Messages.Select(m => new { author = m.Author, isAssistant = m.IsAssistant, text = m.Text }),
+                projectContext = request.ProjectContext,
+                useKnowledge = request.UseKnowledge,
+                model = request.Model,
+            },
+            cancellationToken);
+
+        return new ChatAgentReply(
+            body.Answer ?? string.Empty,
+            (body.Sources ?? [])
+                .Select(s => new KnowledgeAgentSource(s.DocumentId, s.ChunkIndex, s.Text ?? string.Empty, s.Score))
+                .ToList(),
+            body.Warnings ?? [],
+            body.Run?.ModelName ?? string.Empty,
+            UsageOf(body.Usage));
+    }
+
     /// <summary>Sends JSON with the service key; any failure becomes a 503 with a Turkish message.</summary>
     private async Task<TResponse> PostAsync<TResponse>(
         string path, object payload, CancellationToken cancellationToken, TimeSpan? timeLimit = null)
@@ -456,6 +480,9 @@ public class HttpAgentClient(
         ServiceUsage? Usage);
 
     private record KnowledgeServiceSource(int DocumentId, int ChunkIndex, string? Text, double Score);
+
+    private record ChatReplyServiceResponse(
+        string? Answer, List<KnowledgeServiceSource>? Sources, List<string>? Warnings, ServiceRun? Run, ServiceUsage? Usage);
 
     private record ServiceHealth(string? Status, bool ModelConfigured, bool TranscriptionAvailable, bool KnowledgeAvailable);
 
