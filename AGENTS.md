@@ -24,9 +24,10 @@ Döngüsü) ve süreçten söz eden metinlerde kalır.
 | Backend | ASP.NET Core Web API (.NET) |
 | Veritabanı | MSSQL (lokalde Docker ile) |
 | Veri erişimi | Entity Framework Core, code-first migrations |
+| Anlık iletim | SignalR (backend ASP.NET Core'un içinde, frontend `@microsoft/signalr`); yalnızca Mesajlar kullanır |
 | Kod ve iş takibi | GitHub |
 | Yapay zekâ ajanları | Python (FastAPI), ayrı servis (`ai/`); yalnızca backend çağırır, veritabanına erişmez |
-| Bilgi bankası arama dizini | Qdrant (vektör veritabanı, yalnızca `ai/` kullanır) ve lokal embedding modeli (fastembed) |
+| Bilgi bankası arama dizini | Qdrant (vektör veritabanı, yalnızca `ai/` kullanır) ve lokal embedding modeli (BGE-M3, FlagEmbedding + torch CPU; diğer modeller için fastembed) |
 
 Yığına yeni bir kütüphane veya paket eklenmeden önce geliştiriciye sorulur.
 
@@ -48,8 +49,9 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Gösterge paneli | `Dashboard` | Özet göstergeler |
 | Bildirimler | `Notifications` | Uygulama içi bildirimler |
 | Denetim kaydı | `Audit` | Yapılan değişikliklerin kaydı |
-| Genel arama (Faz 5 · F7) | `Search` | Üst bardaki arama: projeler, öneriler ve proje içi kayıtlar (yalnızca okur, tablo yok) |
+| Genel arama (Faz 5 · F7) | `Search` | Üst bardaki arama: projeler ve proje içi kayıtlar (yalnızca okur, tablo yok) |
 | Yapay zekâ yardımcıları | `Agents` | Toplantı notlarından karar ve aksiyon önerisi (ekip onayıyla MVP'ye alındı); metinden risk, risk için puan ve önleyici aksiyon önerisi; e-postadan talep taslağı (Faz 5 · F6); ses kaydından tutanak notları (Faz 5 · F5) |
+| Mesajlar | `Chat` | Özel konuşma, proje ekibinin grup konuşması ve yapay zekâ asistanıyla konuşma; anlık iletim SignalR ile (bkz. [docs/chat.md](docs/chat.md); ekip onayı bekliyor) |
 | Bilgi Bankası | `KnowledgeBase` | Şirketin belgeleri (.txt, .md, .docx) ve bu belgelerden cevaplanan sorular (bkz. [docs/knowledge-base.md](docs/knowledge-base.md); ekip onayı bekliyor) |
 | Entegrasyonlar (Faz 9) | `Integrations` | Azure DevOps bağlantısı: görevlerin Azure Boards ile iki yönlü eşitlenmesi (bkz. [docs/azure-devops.md](docs/azure-devops.md)) |
 
@@ -176,7 +178,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Ek geliştirme (devam eden projeye ek modül / geliştirme) ve ait olduğu proje | `Project` (`Project.ParentProjectId` dolu; kodu `14 / EG-01`) |
 | Oluşturan / güncelleyen bilgisi | `AuditableEntity` (`CreatedAt`, `CreatedById`, `UpdatedAt`, `UpdatedById`) |
 | Gereksinim (User Story dahil) | `Requirement` |
-| Gereksinim türü / önceliği / durumu | `RequirementType` (`Business`, `Functional`, `NonFunctional`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
+| Gereksinim türü / önceliği / durumu | `RequirementType` (şirketin tanımladığı liste, Etiketler gibi; `Requirement.TypeId` isteğe bağlı; `/requirement-types`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
 | Kabul ölçütleri | `AcceptanceCriteria` |
 | Risk | `Risk` (`Probability`, `Impact`, `Score`; skor saklanmaz, hesaplanır) |
 | Risk kategorisi / durumu / seviyesi | `RiskCategory`, `RiskStatus` (`Open`, `Monitoring`, `Closed`), `RiskSeverity` (`Low`, `Medium`, `High`) |
@@ -192,8 +194,6 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Tutanaktan aktarılan kayıt | `OpenIssue.SourceMeetingId` |
 | Bildirim | `Notification` (alıcı başına bir satır; `ReadAt` okunma zamanı). Modüller yalnızca `INotificationService` ile gönderir |
 | Denetim kaydı | `AuditLog` |
-| Çalışma dokümanı (mevcut durum, kök neden, çözüm, pilot planı, fayda / maliyet) | `CurrentState`, `RootCause`, `Solution`, `PilotPlan`, `CostBenefit` |
-| Pilot hedefi / gerçekleşen / sonuç | `PilotTarget`, `PilotActual`, `PilotResult` (`Met`, `PartiallyMet`, `NotMet`) |
 | Genel arama / sonuç grubu | `ISearchService` (`GET /search?q=`), `SearchResultDto` / `SearchGroupDto<T>` (her türden en fazla 5 satır ve toplam; bkz. [docs/search-api.md](docs/search-api.md)) |
 | Kayıt bağlantısı ("Bağlantıyı kopyala") | `RecordLink` (`shared/models/record-link.ts`), `app-copy-link-button`; proje içi kayıt `/projects/{id}?tab=risks&id=12` (bkz. [docs/record-links.md](docs/record-links.md)) |
 | Görev / aşama (Faz 8) | `WorkItem` (kodu `GRV-001`) / `Milestone`; modül `WorkItems` (bkz. [docs/work-items.md](docs/work-items.md)) |
@@ -208,6 +208,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Bilgi Bankası belgesi / durumu / cevabı | `KnowledgeDocument` (`KnowledgeDocumentStatus`: `Indexed`, `Failed`; kurallar `KnowledgeDocumentRules`) / `KnowledgeAnswerDto` (kaydedilmez); servis `IKnowledgeBaseService` (`/knowledge-base`, bkz. [docs/knowledge-base.md](docs/knowledge-base.md)) |
 | Azure DevOps bağlantısı (şirket başına; organizasyon adresi ve şifreli erişim anahtarı) / projenin Azure bağlantısı / görevin Azure karşılığı | `AzureDevOpsConnection` / `AzureDevOpsProjectLink` / `AzureDevOpsWorkItemLink`; eşitleme durumu `AzureDevOpsSyncStatus` (`Pending`, `Synced`, `Failed`, `Paused`); Azure çağrıları `IAzureDevOpsClient` (bkz. [docs/azure-devops.md](docs/azure-devops.md)) |
 | Dış sistem anahtarının şifrelenmesi | `ISecretProtector` (ASP.NET Core Data Protection) |
+| Konuşma / türü / üyesi / mesajı | `Conversation` / `ConversationKind` (`Direct` özel, `Project` proje grubu, `Assistant` asistan) / `ConversationMember` (okunma yeri `LastReadMessageId`; proje grubunda üyelik `ProjectPeople.WorksOn` ile hesaplanır) / `ChatMessage` (`AuthorKind`: `User`, `Assistant`); servis `IChatService`, kurallar `ChatRules`, anlık iletim `IChatNotifier` (bkz. [docs/chat.md](docs/chat.md)) |
 | Yapay zekâ çağrılarının ortak kontrolü (şirket anahtarları, token sınırı, kullanım kaydı) | `AgentGate` (`AgentService` ve `KnowledgeBaseService` kullanır) |
 | Yapay zekâ yardımcısı / önerisi | `Agents` modülü; tutanak önerileri `MeetingSuggestionsDto`, risk önerileri `RiskSuggestionsDto` ve `RiskAssessmentSuggestionDto`, e-postadan talep taslağı `RequestDraftDto`, ses kaydının metni `MeetingTranscriptDto`, metinden şablon taslağı `TemplateDraftDto` (dosyanın metni `DocumentText`) (kaydedilmez, formu doldurur) |
 

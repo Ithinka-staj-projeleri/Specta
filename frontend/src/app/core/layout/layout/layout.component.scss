@@ -1,7 +1,20 @@
 :host {
     display: grid;
     grid-template-columns: 240px 1fr;
+    // One row of the screen's height: the page, the sidebar and Mesajlar each scroll on their own.
+    grid-template-rows: 100vh;
     height: 100vh;
+
+    // Mesajlar opens as a column on the right (docs/chat.md → 6).
+    &.chat-open {
+        grid-template-columns: 240px 1fr minmax(320px, 380px);
+    }
+}
+
+.chat-panel {
+    min-height: 0;
+    overflow: hidden;
+    border-left: 1px solid var(--line);
 }
 
 .main {

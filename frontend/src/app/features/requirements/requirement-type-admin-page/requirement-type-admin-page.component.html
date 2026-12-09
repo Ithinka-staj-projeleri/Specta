@@ -1,0 +1,77 @@
+<header class="page-head">
+    <div>
+        <h2>Gereksinim Türleri</h2>
+        <p class="hint">
+            Gereksinimlere verilen türler (ör. Özellik, User Story, İş kuralı). Bütün projelerde kullanılır; gereksinimde tür
+            seçmek isteğe bağlıdır. Tür silinmez, pasife alınır; pasif tür yeni gereksinime verilemez, verildiği
+            gereksinimlerde görünmeye devam eder.
+        </p>
+    </div>
+    <button type="button" class="button primary" (click)="edit(null)">+ Yeni tür</button>
+</header>
+
+@if (types.error()) {
+<app-empty-state message="Liste yüklenemedi. Sayfayı yenileyip tekrar deneyin." />
+} @else if (types.hasValue()) {
+@if (types.value().length === 0) {
+<app-empty-state message="Henüz gereksinim türü eklenmedi." />
+} @else {
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Tür</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (type of types.value(); track type.id) {
+            <tr [class.inactive]="!type.isActive">
+                <td>{{ type.name }}</td>
+                <td class="status">
+                    @if (type.isActive) {
+                    <app-status-badge label="Aktif" tone="ok" />
+                    } @else {
+                    <app-status-badge label="Pasif" />
+                    }
+                </td>
+                <td class="actions">
+                    <button type="button" class="button small" (click)="edit(type)">Düzenle</button>
+                </td>
+            </tr>
+            }
+        </tbody>
+    </table>
+</div>
+}
+} @else {
+<app-empty-state message="Yükleniyor…" />
+}
+
+@if (editing() !== undefined) {
+<!-- Closes only with "Vazgeç", so a stray click outside does not lose what was typed. -->
+<div class="overlay">
+    <form class="dialog" (ngSubmit)="save()" novalidate>
+        <h3>{{ editing() ? editing()!.name + ' · düzenle' : 'Yeni gereksinim türü' }}</h3>
+
+        <label class="field" [class.invalid]="errorFor('name')">
+            Ad
+            <input name="name" [(ngModel)]="name" maxlength="50" />
+            @if (errorFor('name'); as error) { <span class="error">{{ error }}</span> }
+        </label>
+
+        @if (editing()) {
+        <label class="check">
+            <input type="checkbox" name="isActive" [(ngModel)]="isActive" />
+            Aktif <span class="hint">(pasif tür yeni gereksinime verilemez)</span>
+        </label>
+        }
+
+        <div class="dialog-actions">
+            <button type="button" class="button" (click)="editing.set(undefined)">Vazgeç</button>
+            <button type="submit" class="button primary" [disabled]="saving()">{{ saving() ? 'Kaydediliyor…' : 'Kaydet' }}</button>
+        </div>
+    </form>
+</div>
+}

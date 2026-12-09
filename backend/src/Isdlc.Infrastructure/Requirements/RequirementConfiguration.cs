@@ -18,6 +18,7 @@ public class RequirementConfiguration : IEntityTypeConfiguration<Requirement>
         builder.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
 
         builder.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId);
+        builder.HasOne(x => x.Type).WithMany().HasForeignKey(x => x.TypeId);
 
         builder.ConfigureAuditFields();
     }

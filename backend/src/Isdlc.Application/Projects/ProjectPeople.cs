@@ -20,6 +20,14 @@ public static class ProjectPeople
             || dbContext.WorkItemAssignees.Any(a => a.ProjectId == p.Id && a.UserId == userId)
             || dbContext.OpenIssues.Any(i => i.ProjectId == p.Id && i.OwnerUserId == userId);
 
+    /// <summary>The people <see cref="WorksOn"/> counts for one project, seen from the user side (Mesajlar's project group).</summary>
+    public static IQueryable<int> MemberIds(IApplicationDbContext dbContext, int projectId) =>
+        dbContext.Users
+            .Where(u => dbContext.ProjectAssignees.Any(a => a.ProjectId == projectId && a.UserId == u.Id)
+                || dbContext.WorkItemAssignees.Any(a => a.ProjectId == projectId && a.UserId == u.Id)
+                || dbContext.OpenIssues.Any(i => i.ProjectId == projectId && i.OwnerUserId == u.Id))
+            .Select(u => u.Id);
+
     /// <summary>
     /// Makes the project's assignees exactly <paramref name="userIds"/> (Assignees must be loaded) and returns the people
     /// newly assigned. Only they are checked: active users of the company, otherwise 400 under <paramref name="field"/>;

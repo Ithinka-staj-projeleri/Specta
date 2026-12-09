@@ -7,8 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # On top of requirements.txt: requirements-audio.txt adds speech to text for meeting recordings (faster-whisper),
-# requirements-knowledge.txt the local embedding model for the knowledge base (fastembed).
+# requirements-knowledge.txt the local embedding model for the knowledge base (BGE-M3 through FlagEmbedding).
 COPY requirements.txt requirements-audio.txt requirements-knowledge.txt ./
+# torch's CPU build first: FlagEmbedding would otherwise bring the CUDA build, several GB the service never uses.
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir -r requirements-audio.txt -r requirements-knowledge.txt
 
 COPY isdlc_ai ./isdlc_ai

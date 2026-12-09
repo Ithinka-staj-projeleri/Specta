@@ -150,7 +150,7 @@ public class SearchServiceTests(DatabaseFixture database)
             });
             db.Requirements.Add(new Requirement
             {
-                ProjectId = projectId, Code = "GR-001", Type = RequirementType.Functional,
+                ProjectId = projectId, Code = "GR-001",
                 Title = $"Stok sayımı {word}", Priority = RequirementPriority.MustHave,
             });
             db.Meetings.Add(new Meeting
@@ -316,7 +316,7 @@ public class SearchServiceTests(DatabaseFixture database)
             };
             Requirement NewRequirement(string code, RequirementStatus status) => new()
             {
-                ProjectId = projectId, Code = code, Type = RequirementType.Functional, Title = $"{word} {code}",
+                ProjectId = projectId, Code = code, Title = $"{word} {code}",
                 Priority = RequirementPriority.MustHave, Status = status,
             };
 

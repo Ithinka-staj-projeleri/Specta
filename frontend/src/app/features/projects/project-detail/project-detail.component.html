@@ -13,6 +13,8 @@
       <app-status-badge [label]="statusLabels[p.status]" [tone]="statusTones[p.status]" />
       <span class="actions">
         <app-copy-link-button [link]="link()" />
+        <!-- Mesajlar: the team's group in the panel on the right; only people who work on the project can open it (docs/chat.md). -->
+        <button type="button" class="edit-button" (click)="chatPanel.openProject(p.id)">Ekiple konuş</button>
         @if (!readOnly()) {
           <!-- A closed project keeps its information, so there is nothing to edit. -->
           <a [routerLink]="['/projects', p.id, 'edit']" class="edit-button">Düzenle</a>

@@ -2,6 +2,7 @@ using System.Reflection;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Domain.Agents;
 using Isdlc.Domain.Audit;
+using Isdlc.Domain.Chat;
 using Isdlc.Domain.Common;
 using Isdlc.Domain.Identity;
 using Isdlc.Domain.KnowledgeBase;
@@ -37,6 +38,7 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<OpenIssue> OpenIssues => Set<OpenIssue>();
     public DbSet<Meeting> Meetings => Set<Meeting>();
     public DbSet<Requirement> Requirements => Set<Requirement>();
+    public DbSet<RequirementType> RequirementTypes => Set<RequirementType>();
     public DbSet<Risk> Risks => Set<Risk>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<CustomField> CustomFields => Set<CustomField>();
@@ -50,6 +52,9 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<ProjectTemplate> ProjectTemplates => Set<ProjectTemplate>();
     public DbSet<KnowledgeDocument> KnowledgeDocuments => Set<KnowledgeDocument>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

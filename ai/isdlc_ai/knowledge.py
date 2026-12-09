@@ -3,12 +3,12 @@
 The backend keeps the documents and their files; this service keeps only the search index in Qdrant (a separate
 vector database, QDRANT_URL). The index can be built again from the backend's documents at any time.
 
-Vectors are made on this machine with a local open model (fastembed, KNOWLEDGE_EMBEDDING_MODEL): a document's text
-never leaves it while it is indexed. Only when a question is answered are the few passages found sent to the text
+Vectors are made on this machine with a local open model (KNOWLEDGE_EMBEDDING_MODEL; BGE-M3 through FlagEmbedding by
+default, the others through fastembed): a document's text never leaves it while it is indexed. Only when a question is answered are the few passages found sent to the text
 model (agents/knowledge_agent.py), masked like every other assistant's input.
 
-fastembed is optional (requirements-knowledge.txt; the Docker image installs it). Without it, or without QDRANT_URL,
-the service still runs and says the knowledge base is off.
+The model's library is optional (requirements-knowledge.txt; the Docker image installs it). Without it, or without
+QDRANT_URL, the service still runs and says the knowledge base is off.
 
 Every point carries its company (tenant_id); every search and removal filters on it. The backend sends the signed-in
 user's company, never one from the request body.
@@ -26,9 +26,14 @@ CHUNK_SIZE = 600
 CHUNK_OVERLAP = 100
 # One document's text; about 150 pages. Longer text is refused by the server.
 MAX_TEXT = 300_000
-# Multilingual and trained for search; on Turkish samples it told answering passages from the rest best of the models
-# fastembed offers (docs/knowledge-base.md → Embedding modeli).
-DEFAULT_EMBEDDING_MODEL = "google/embeddinggemma-300m"
+# Multilingual and trained for search (docs/knowledge-base.md → Embedding modeli). Runs through FlagEmbedding (torch);
+# every other model name goes through fastembed.
+DEFAULT_EMBEDDING_MODEL = "BAAI/bge-m3"
+FLAG_MODELS = {"BAAI/bge-m3": 1024}
+# BGE-M3 reads up to 8192 tokens; a passage is about 600 characters, so this is only a guard.
+FLAG_MAX_TOKENS = 512
+# Files of the model's repository the service never reads.
+FLAG_SKIPPED_FILES = ["onnx/*", "imgs/*"]
 
 # Fixed, so a passage's point id is the same every time it is indexed (indexing again replaces it).
 _POINT_NAMESPACE = uuid.UUID("6f1f3b9a-6a0e-4c1e-9d7b-2f6f1c0b9e51")
@@ -38,8 +43,17 @@ class KnowledgeError(Exception):
     """The vector database could not be reached or refused the request."""
 
 
-def available() -> bool:
-    return importlib.util.find_spec("fastembed") is not None
+def available(model_name: str = DEFAULT_EMBEDDING_MODEL) -> bool:
+    """Whether the library the model needs is installed."""
+    library = "FlagEmbedding" if model_name in FLAG_MODELS else "fastembed"
+    return importlib.util.find_spec(library) is not None
+
+
+def make_embedder(model_name: str = DEFAULT_EMBEDDING_MODEL, cache_dir: str | None = None) -> "Embedder":
+    """BGE-M3 through FlagEmbedding, every other model through fastembed."""
+    if model_name in FLAG_MODELS:
+        return FlagEmbedder(model_name, cache_dir)
+    return FastEmbedder(model_name, cache_dir)
 
 
 class Embedder(Protocol):
@@ -80,6 +94,47 @@ class FastEmbedder:
                 from fastembed import TextEmbedding
 
                 self._model = TextEmbedding(self.model_name, cache_dir=self._cache_dir)
+            return self._model
+
+
+class FlagEmbedder:
+    """BGE-M3 through BAAI's FlagEmbedding (torch, CPU). Only its dense vectors are used; it needs no prefixes.
+
+    The model can also make sparse (word weight) vectors for a hybrid search later; they are not stored yet.
+    """
+
+    def __init__(self, model_name: str = DEFAULT_EMBEDDING_MODEL, cache_dir: str | None = None):
+        if model_name not in FLAG_MODELS:
+            raise ValueError(f"FlagEmbedding is not set up for the embedding model '{model_name}'.")
+        self.model_name = model_name
+        self.dimension = FLAG_MODELS[model_name]
+        self._cache_dir = cache_dir
+        self._model = None
+        self._lock = threading.Lock()
+
+    def embed_passages(self, texts: list[str]) -> list[list[float]]:
+        return self._encode(texts)
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._encode([text])[0]
+
+    def _encode(self, texts: list[str]) -> list[list[float]]:
+        output = self._load().encode(
+            texts, batch_size=16, max_length=FLAG_MAX_TOKENS, return_dense=True, return_sparse=False,
+            return_colbert_vecs=False)
+        return [vector.tolist() for vector in output["dense_vecs"]]
+
+    def _load(self):
+        # One model per process, like FastEmbedder: loading takes seconds and about 2 GB of memory.
+        with self._lock:
+            if self._model is None:
+                from FlagEmbedding import BGEM3FlagModel
+                from huggingface_hub import snapshot_download
+
+                # Only the PyTorch weights: the repository also holds an ONNX copy (another 2.2 GB) and images.
+                path = snapshot_download(self.model_name, cache_dir=self._cache_dir, ignore_patterns=FLAG_SKIPPED_FILES)
+                # fp16 is for GPUs; on a CPU it is slower and less exact.
+                self._model = BGEM3FlagModel(path, use_fp16=False, normalize_embeddings=True, devices="cpu")
             return self._model
 
 

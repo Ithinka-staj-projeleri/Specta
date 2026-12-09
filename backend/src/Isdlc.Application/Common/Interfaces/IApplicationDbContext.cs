@@ -1,5 +1,6 @@
 using Isdlc.Domain.Agents;
 using Isdlc.Domain.Audit;
+using Isdlc.Domain.Chat;
 using Isdlc.Domain.Identity;
 using Isdlc.Domain.KnowledgeBase;
 using Isdlc.Domain.Meetings;
@@ -32,6 +33,7 @@ public interface IApplicationDbContext
     DbSet<OpenIssue> OpenIssues { get; }
     DbSet<Meeting> Meetings { get; }
     DbSet<Requirement> Requirements { get; }
+    DbSet<RequirementType> RequirementTypes { get; }
     DbSet<Risk> Risks { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<CustomField> CustomFields { get; }
@@ -45,6 +47,9 @@ public interface IApplicationDbContext
     DbSet<Attachment> Attachments { get; }
     DbSet<ProjectTemplate> ProjectTemplates { get; }
     DbSet<KnowledgeDocument> KnowledgeDocuments { get; }
+    DbSet<Conversation> Conversations { get; }
+    DbSet<ConversationMember> ConversationMembers { get; }
+    DbSet<ChatMessage> ChatMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

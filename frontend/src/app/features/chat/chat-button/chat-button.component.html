@@ -1,0 +1,9 @@
+@let count = unread();
+<button type="button" class="chat" [class.on]="panel.isOpen()" [attr.aria-pressed]="panel.isOpen()"
+    [attr.aria-label]="count > 0 ? 'Mesajlar, ' + count + ' okunmamış' : 'Mesajlar'" title="Mesajlar"
+    (click)="panel.toggle()">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+    @if (count > 0) { <span class="count">{{ count > 99 ? '99+' : count }}</span> }
+</button>

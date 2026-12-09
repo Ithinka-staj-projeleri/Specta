@@ -52,16 +52,23 @@ Kurulu değilse servis çalışır, yalnızca `/health` `transcriptionAvailable:
 Model ilk kayıtta indirilir (`small` ~500 MB); boyut `WHISPER_MODEL` ile seçilir (`base`, `small`, `medium`,
 `large-v3-turbo`). Ses dosyası bilgisayardan çıkmaz.
 
-**Bilgi Bankası (isteğe bağlı):** arama dizini Qdrant'tadır, vektörleri lokal bir model (fastembed, ONNX) üretir.
+**Bilgi Bankası (isteğe bağlı):** arama dizini Qdrant'tadır, vektörleri lokal bir model (BGE-M3, FlagEmbedding ve torch, CPU) üretir.
 Docker ile `docker compose --profile ai up -d --build` ikisini de açar. Lokalde denemek için paketi kurup Qdrant'ı Docker'da
 açın ve `.env`'de `QDRANT_URL=http://localhost:6333` verin:
+
+```bash
+.venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+```
 
 ```bash
 .venv/Scripts/python -m pip install -r requirements-knowledge.txt
 ```
 
+torch'un CPU sürümü önce kurulur; yoksa pip birkaç GB'lık CUDA sürümünü getirir.
+
 `QDRANT_URL` boşsa ya da paket kurulu değilse `/health` `knowledgeAvailable: false` döner ve sayfa "açık değil" der.
-Model (`google/embeddinggemma-300m`, ~1,2 GB) ilk belgede indirilir. Testler Qdrant'ın bellek içi modunu ve sahte bir
+Model (`BAAI/bge-m3`, ~2,3 GB) ilk belgede indirilir. Modelleri Türkçe örneklerle karşılaştırmak için:
+`.venv/Scripts/python evals/knowledge/run_eval.py`. Testler Qdrant'ın bellek içi modunu ve sahte bir
 embedder kullanır; sunucu ya da model gerekmez. Ayrıntılar: [knowledge-base.md](../docs/knowledge-base.md).
 
 `.env.example` dosyasını `.env` adıyla kopyalayıp `GEMINI_API_KEY` değerini girin.
@@ -116,6 +123,7 @@ docker compose --profile ai up -d --build
 | `POST /v1/knowledge/documents` | Bilgi Bankası: belgenin metnini bölümlere ayırıp lokal modelle vektöre çevirir ve şirketin etiketiyle Qdrant'a yazar. Sözleşme: [knowledge-base.md](../docs/knowledge-base.md) |
 | `DELETE /v1/knowledge/tenants/{tenantId}/documents/{documentId}` | Belgeyi arama dizininden çıkarır |
 | `POST /v1/knowledge/ask` | Şirketin en yakın bölümlerini bulur, yalnızca onlardan cevap yazar (yakın bölüm yoksa model çağrılmaz) |
+| `POST /v1/chat/reply` | Mesajlar asistanı: konuşmanın son mesajları, proje bilgisi ve (istenirse) son mesaja en yakın Bilgi Bankası bölümlerinden cevap (tek model çağrısı). Sözleşme: [chat.md](../docs/chat.md) |
 
 Servis yalnızca backend tarafından çağrılır; ISDLC API'sine ve veritabanına bu akışta dokunmaz.
 Model hata verirse Türkçe bir mesajla `503` döner; backend bu mesajı kullanıcıya iletir.

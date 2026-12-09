@@ -45,6 +45,7 @@ export const routes: Routes = [
             { path: 'admin/project-templates/:id', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/work-items/project-template-editor/project-template-editor.component').then(m => m.ProjectTemplateEditorComponent) },
             { path: 'admin/project-templates', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/work-items/project-template-list-page/project-template-list-page.component').then(m => m.ProjectTemplateListPageComponent) },
             { path: 'admin/labels', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/work-items/label-admin-page/label-admin-page.component').then(m => m.LabelAdminPageComponent) },
+            { path: 'admin/requirement-types', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/requirements/requirement-type-admin-page/requirement-type-admin-page.component').then(m => m.RequirementTypeAdminPageComponent) },
             { path: 'admin/request-fields', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/projects/custom-fields/custom-field-admin-page/custom-field-admin-page.component').then(m => m.CustomFieldAdminPageComponent) },
         ],
     },

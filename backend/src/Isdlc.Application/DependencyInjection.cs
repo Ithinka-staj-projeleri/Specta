@@ -1,4 +1,5 @@
 using Isdlc.Application.Agents;
+using Isdlc.Application.Chat;
 using Isdlc.Application.Dashboard;
 using Isdlc.Application.Audit;
 using Isdlc.Application.Identity;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IOpenIssueService, OpenIssueService>();
         services.AddScoped<IMeetingService, MeetingService>();
         services.AddScoped<IAgentService, AgentService>();
+        services.AddScoped<IChatService, ChatService>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<ITimelineService, TimelineService>();
         services.AddScoped<IProjectService, ProjectService>();
@@ -48,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IWorkItemService, WorkItemService>();
         services.AddScoped<IMilestoneService, MilestoneService>();
         services.AddScoped<ILabelService, LabelService>();
+        services.AddScoped<IRequirementTypeService, RequirementTypeService>();
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();

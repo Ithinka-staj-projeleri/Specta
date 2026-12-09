@@ -242,7 +242,7 @@ API ve kararlar: [requirements-documents-api.md](requirements-documents-api.md).
 | `Id` | int | |
 | `ProjectId` | int (FK → Project) | |
 | `Code` | string | `GR-001`, proje içinde artan |
-| `Type` | `RequirementType` | |
+| `TypeId` | int? (FK → RequirementType) | Şirketin gereksinim türü; isteğe bağlı (`AddRequirementTypes`'tan önce sabit `Type` enum'uydu) |
 | `Title` | string | En fazla 300 karakter |
 | `Description` | string? | User Story kalıbı buraya yazılır; en fazla 4000 karakter |
 | `AcceptanceCriteria` | string? | Kabul ölçütleri; en fazla 4000 karakter |
@@ -251,6 +251,19 @@ API ve kararlar: [requirements-documents-api.md](requirements-documents-api.md).
 | + `AuditableEntity` alanları | | |
 
 - Silinmez; vazgeçilen gereksinim `Cancelled` yapılır ve yeniden `Draft` yapılabilir.
+
+### `RequirementType` — şirketin gereksinim türü
+
+| Alan | Tür | Not |
+| --- | --- | --- |
+| `Id` | int | |
+| `TenantId` | int | |
+| `Name` | string | En fazla 50; şirkette benzersiz (`TenantId`, `Name`) |
+| `IsActive` | bool | Pasif tür yeni gereksinime verilemez, verildiği kayıtlarda kalır |
+| + `AuditableEntity` alanları | | Denetim kaydına yazılmaz (proje kaydı değil) |
+
+- Etiket gibi şirketin listesidir; Şirket Yöneticisi yönetir, yeni şirket boş başlar. `AddRequirementTypes` eski sabit türleri
+  kullanan şirketlere "İş gereksinimi", "Fonksiyonel", "Fonksiyonel olmayan" adlarıyla taşıdı.
 
 ### `Risk` — proje riski (Risk Analiz Formu)
 
@@ -458,6 +471,17 @@ vektörleri) veritabanında değil, yapay zekâ servisinin Qdrant'ındadır. Sö
 | `RemovedAt`, `RemovedById` | DateTime?, int? | Kaldırılınca dolar; listelenmez, indirilemez, cevapta gösterilmez; kaydı ve dosyası saklanır |
 | + `AuditableEntity` alanları | | |
 
+### Mesajlar (`Chat`)
+
+Özel konuşma, proje grubu ve asistan konuşması; kurallar ve API: [chat.md](chat.md). Üç tablo da `ITenantOwned`'dır, silinmez
+ve denetim kaydına yazılmaz.
+
+| Tablo | Alanlar |
+| --- | --- |
+| `Conversations` | `Kind` (`ConversationKind`: `Direct`, `Project`, `Assistant`), `ProjectId` (grup ve projeli asistan konuşması), `DirectKey` (`"küçükId:büyükId"`; `(TenantId, DirectKey)` benzersiz), `Title` (asistan konuşması), `CreatedById`, `CreatedAt`, `LastMessageAt`. Proje başına tek grup: `Kind = 'Project'` için `(TenantId, ProjectId)` benzersiz |
+| `ConversationMembers` | `ConversationId`, `UserId` (birlikte benzersiz), `LastReadMessageId`. Proje grubunda yalnızca okunma yerini tutar; üyelik `ProjectPeople.WorksOn` ile hesaplanır |
+| `ChatMessages` | `ConversationId`, `AuthorKind` (`User`, `Assistant`), `SenderId` (asistanda boş), `Text` (kişi en fazla 4000, kolon 8000), `CreatedAt` |
+
 ### `AiUsage` — yapay zekâ çağrısı (Faz 7 · A9)
 
 Her yardımcı çağrısı, başarısız olanlar da. Şirkete aittir (`ITenantOwned`), denetim kaydına yazılmaz, sonradan değişmez.
@@ -525,7 +549,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `RiskSeverity` | `Low` (Düşük, skor 1–7), `Medium` (Orta, 8–14), `High` (Yüksek, 15–25). Saklanmaz, yalnızca DTO'da ve filtrede |
 | `PilotResult` | *(Faz 4 · E5)* `Met` (Karşılandı), `PartiallyMet` (Kısmen karşılandı), `NotMet` (Karşılanmadı) |
 | `MeetingType` | `General` (Genel Toplantı), `Customer` (Müşteri Toplantısı), `Internal` (İç Toplantı), `Status` (Durum Toplantısı). `RemoveFormSpecificFields` önceki sekiz türü bunlara çevirdi |
-| `RequirementType` | `Business` (İş gereksinimi), `Functional` (Fonksiyonel), `NonFunctional` (Fonksiyonel olmayan) |
 | `RequirementPriority` | `MustHave` (Olmazsa olmaz), `ShouldHave` (Olmalı), `CouldHave` (Olabilir), `WontHave` (Bu sürümde yok) |
 | `RequirementStatus` | `Draft` (Taslak), `InReview` (İncelemede), `Approved` (Onaylandı), `Cancelled` (İptal edildi) |
 | `CustomFieldType` | *(Faz 7 · A6)* `Text` (Metin), `Number` (Sayı), `Date` (Tarih), `Select` (Seçim), `Boolean` (Evet / Hayır) |

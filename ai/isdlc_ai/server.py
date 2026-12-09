@@ -13,6 +13,7 @@ Endpoints:
     POST /v1/knowledge/documents    a company document split into passages and indexed for the knowledge base
     DELETE /v1/knowledge/tenants/{tenantId}/documents/{documentId}   a document taken out of the knowledge base
     POST /v1/knowledge/ask          an answer from the company's indexed documents, with the passages it used
+    POST /v1/chat/reply             the assistant's answer in a Mesajlar conversation (messages, project, Bilgi Bankası)
 
 The backend checks the user and the project, then sends only what the agent needs. The agent never
 calls the ISDLC API or the database in this flow; the person reviews the suggestions in the form.
@@ -23,6 +24,7 @@ When AGENT_SERVICE_KEY is set, every request must carry it in the X-Agent-Key he
 import hmac
 import logging
 import os
+import re
 import tempfile
 from collections.abc import Callable
 from datetime import date
@@ -36,6 +38,7 @@ from pydantic.alias_generators import to_camel
 
 from isdlc_ai import knowledge as knowledge_base
 from isdlc_ai.agents.base import AgentOutputError, RunInfo
+from isdlc_ai.agents.chat_agent import ChatAgent, ChatMessage
 from isdlc_ai.agents.knowledge_agent import KnowledgeAgent
 from isdlc_ai.agents.meeting_agent import MeetingAgent, MeetingInput
 from isdlc_ai.agents.request_agent import RequestAgent
@@ -57,6 +60,12 @@ MAX_TEMPLATE_SOURCE = 50_000
 MAX_QUESTION = 2000
 # Passages sent to the model with a question: enough for an answer that spans a few places, few enough to stay cheap.
 KNOWLEDGE_PASSAGES = 6
+# A Mesajlar conversation: the backend sends at most its last 20 messages and the project as text (docs/chat.md → 2).
+MAX_CHAT_MESSAGES = 20
+MAX_CHAT_MESSAGE = 8000
+MAX_PROJECT_CONTEXT = 30_000
+CHAT_PASSAGES = 4
+_MENTION = re.compile(r"@as[iıİI]stan", re.IGNORECASE)
 T = TypeVar("T")
 
 
@@ -277,6 +286,28 @@ class KnowledgeAskResponse(CamelModel):
     usage: UsageDto | None = None
 
 
+class ChatMessageDto(CamelModel):
+    author: str = Field(min_length=1, max_length=200)
+    is_assistant: bool = False
+    text: str = Field(min_length=1, max_length=MAX_CHAT_MESSAGE)
+
+
+class ChatReplyRequest(CamelModel):
+    model: str | None = Field(default=None, max_length=100)
+    tenant_id: int = Field(gt=0)  # the signed-in user's company, set by the backend
+    messages: list[ChatMessageDto] = Field(min_length=1, max_length=MAX_CHAT_MESSAGES)  # oldest first
+    project_context: str | None = Field(default=None, max_length=MAX_PROJECT_CONTEXT)
+    use_knowledge: bool = False  # look in the company's Bilgi Bankası for the latest message
+
+
+class ChatReplyResponse(CamelModel):
+    answer: str
+    sources: list[KnowledgeSourceDto]  # the Bilgi Bankası passages the answer used, most important first
+    warnings: list[str]
+    run: RunDto
+    usage: UsageDto | None = None
+
+
 def create_app(
     settings: Settings | None = None,
     llm_factory: Callable[[str | None], LlmClient] | None = None,
@@ -289,12 +320,12 @@ def create_app(
     model_configured = bool(settings.gemini_api_key and settings.gemini_model)
     if transcriber is None and transcription_available():
         transcriber = Transcriber(settings.whisper_model, settings.whisper_device, settings.whisper_compute_type)
-    if knowledge is None and settings.qdrant_url and knowledge_base.available():
+    if knowledge is None and settings.qdrant_url and knowledge_base.available(settings.knowledge_embedding_model):
         from qdrant_client import QdrantClient
 
         knowledge = KnowledgeStore(
             QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key),
-            knowledge_base.FastEmbedder(settings.knowledge_embedding_model, settings.knowledge_model_cache),
+            knowledge_base.make_embedder(settings.knowledge_embedding_model, settings.knowledge_model_cache),
         )
 
     def default_llm(model: str | None) -> LlmClient:
@@ -611,6 +642,40 @@ def create_app(
                 for p in result.sources
             ],
             warnings=result.warnings,
+            run=_run_dto(result.run),
+            usage=_usage([result.run]),
+        )
+
+    @app.post(
+        "/v1/chat/reply",
+        response_model=ChatReplyResponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(check_key)],
+    )
+    def chat_reply(request: ChatReplyRequest) -> ChatReplyResponse:
+        warnings: list[str] = []
+        passages = []
+        question = next((m.text for m in reversed(request.messages) if not m.is_assistant), "")
+        question = _MENTION.sub("", question).strip()
+        if request.use_knowledge and knowledge is not None and question:
+            try:
+                passages = knowledge.search(request.tenant_id, question, CHAT_PASSAGES, settings.knowledge_min_score)
+            except KnowledgeError as error:
+                # The assistant still answers from the conversation and the project.
+                logger.warning("Knowledge search failed for chat: %s", error)
+                warnings.append("Bilgi bankasına şu an ulaşılamadı; cevap belgelere bakılmadan yazıldı.")
+
+        agent = ChatAgent(make_llm(request.model))
+        messages = [ChatMessage(m.author, m.is_assistant, m.text) for m in request.messages]
+        result = _run(lambda: agent.reply(messages, request.project_context, passages))
+        return ChatReplyResponse(
+            answer=result.answer,
+            sources=[
+                KnowledgeSourceDto(
+                    document_id=p.document_id, chunk_index=p.chunk_index, text=p.text, score=round(p.score, 3))
+                for p in result.sources
+            ],
+            warnings=warnings + result.warnings,
             run=_run_dto(result.run),
             usage=_usage([result.run]),
         )

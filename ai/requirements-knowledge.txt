@@ -1,4 +1,8 @@
 # Optional: local embedding model for the knowledge base (isdlc_ai/knowledge.py), installed by the Docker image.
-# Without it the service runs and reports the knowledge base as off. ONNX runtime, no torch.
+# Without it the service runs and reports the knowledge base as off.
+# BGE-M3 (the default) runs through FlagEmbedding on torch. Install torch's CPU build first, or pip brings the CUDA one
+# (several GB more): pip install torch --index-url https://download.pytorch.org/whl/cpu
+# fastembed (ONNX) stays for the other models KNOWLEDGE_EMBEDDING_MODEL may name.
 -r requirements.txt
+FlagEmbedding>=1.3
 fastembed>=0.9

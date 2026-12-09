@@ -76,8 +76,8 @@ public class ProjectSummaryServiceTests(DatabaseFixture database)
                 new Risk { ProjectId = id, Code = "RSK-001", Title = "Entegrasyon", Category = RiskCategory.Technical, Probability = 4, Impact = 5, OwnerUserId = analystId },
                 new Risk { ProjectId = id, Code = "RSK-002", Title = "Kapsam", Category = RiskCategory.Scope, Probability = 1, Impact = 2, Status = RiskStatus.Closed, OwnerUserId = analystId });
             db.Requirements.AddRange(
-                new Requirement { ProjectId = id, Code = "GR-001", Type = RequirementType.Functional, Title = "Giriş", Priority = RequirementPriority.MustHave, Status = RequirementStatus.Approved },
-                new Requirement { ProjectId = id, Code = "GR-002", Type = RequirementType.Functional, Title = "Rapor", Priority = RequirementPriority.ShouldHave });
+                new Requirement { ProjectId = id, Code = "GR-001", Title = "Giriş", Priority = RequirementPriority.MustHave, Status = RequirementStatus.Approved },
+                new Requirement { ProjectId = id, Code = "GR-002", Title = "Rapor", Priority = RequirementPriority.ShouldHave });
         });
         await TestWorkItems.CreateAsync(database, projectId, status: WorkItemStatus.Done);
         await TestWorkItems.CreateAsync(database, projectId, status: WorkItemStatus.InProgress);
