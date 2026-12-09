@@ -28,6 +28,8 @@ public static class AuditChangeReader
     public const string WorkItemField = "WorkItemId";
     public const string LabelField = "LabelId";
     public const string MilestoneField = "MilestoneId";
+    /// <summary>The requirement a work item is done for (WorkItem.RequirementId).</summary>
+    public const string RequirementField = "RequirementId";
     /// <summary>A requirement's type (Requirement.TypeId); before RequirementTypes the field was "Type" with an enum value.</summary>
     public const string RequirementTypeField = "TypeId";
     /// <summary>A risk's category (Risk.CategoryId); before RiskCategories the field was "Category" with an enum value.</summary>

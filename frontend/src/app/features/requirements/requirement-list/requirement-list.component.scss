@@ -83,3 +83,32 @@ tr.cancelled td {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.progress-cell {
+  white-space: nowrap;
+}
+
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+
+  .bar {
+    width: 48px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      background: var(--ok);
+    }
+  }
+}
+
+.muted {
+  color: var(--muted);
+}

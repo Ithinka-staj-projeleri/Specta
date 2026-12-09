@@ -19,6 +19,7 @@ public class WorkItemConfiguration : IEntityTypeConfiguration<WorkItem>
 
         builder.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId);
         builder.HasOne(x => x.Milestone).WithMany().HasForeignKey(x => x.MilestoneId);
+        builder.HasOne(x => x.Requirement).WithMany(r => r.WorkItems).HasForeignKey(x => x.RequirementId);
 
         builder.ConfigureAuditFields();
     }

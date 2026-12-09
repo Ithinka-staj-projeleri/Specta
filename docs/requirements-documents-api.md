@@ -63,7 +63,8 @@ sayfalama `page`, `pageSize`.
   "typeName": "Fonksiyonel",   // pasife alınmış olsa da görünür
   "title": "Depo sorumlusu iş emrini mobil cihazdan kapatabilmeli",
   "priority": "MustHave",
-  "status": "Approved"
+  "status": "Approved",
+  "progress": { "total": 3, "done": 1 }  // bağlı görevler; iptal ve mükerrer sayılmaz, saklanmaz
 }
 
 // RequirementDto = RequirementListItemDto alanları +
@@ -73,7 +74,10 @@ sayfalama `page`, `pageSize`.
   "acceptanceCriteria": "- Kapatılan iş emri ERP'ye 1 dakika içinde yansır.\n- Fotoğraf eklenmeden kapatılamaz.",
   "createdBy": { "id": 1, "fullName": "Elif Yılmaz" },
   "createdAt": "2026-11-09T09:12:00Z",
-  "updatedAt": null
+  "updatedAt": null,
+  "workItems": [                // bağlı görevlerin hepsi, koda göre (docs/work-items.md → 3.6a)
+    { "id": 41, "code": "GRV-007", "title": "Puan tablosunu oluştur", "status": "Done" }
+  ]
 }
 
 // CreateRequirementDto (POST) ve UpdateRequirementDto (PUT) — aynı alanlar

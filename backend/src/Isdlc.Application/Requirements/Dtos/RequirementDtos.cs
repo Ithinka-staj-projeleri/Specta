@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Isdlc.Application.Common.Models;
+using Isdlc.Application.WorkItems.Dtos;
 using Isdlc.Domain.Requirements;
 
 namespace Isdlc.Application.Requirements.Dtos;
@@ -11,7 +12,14 @@ public record RequirementListItemDto(
     string? TypeName,
     string Title,
     RequirementPriority Priority,
-    RequirementStatus Status);
+    RequirementStatus Status,
+    RequirementProgressDto Progress);
+
+/// <summary>
+/// The work items done for a requirement: how many count (canceled and duplicate ones do not) and how many of them are
+/// done. Never stored.
+/// </summary>
+public record RequirementProgressDto(int Total, int Done);
 
 public record RequirementDto(
     int Id,
@@ -26,7 +34,9 @@ public record RequirementDto(
     RequirementStatus Status,
     UserSummaryDto CreatedBy,
     DateTime CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    RequirementProgressDto Progress,
+    IReadOnlyList<WorkItemLinkDto> WorkItems);
 
 /// <summary>List filters, all optional: ?status=Approved&amp;typeId=3&amp;priority=MustHave&amp;search=mobil</summary>
 public record RequirementFilter

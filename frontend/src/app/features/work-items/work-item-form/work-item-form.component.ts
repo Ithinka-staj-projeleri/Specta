@@ -1,7 +1,8 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Observable, concat, last, of } from 'rxjs';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Observable, concat, last, map, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { CopyLinkButtonComponent } from '../../../shared/components/copy-link-button/copy-link-button.component';
@@ -16,12 +17,13 @@ import {
 } from '../models/work-item';
 import { AttachmentService } from '../attachment.service';
 import { WorkItemService } from '../work-item.service';
+import { RequirementService } from '../../requirements/requirement.service';
 import { WorkItemAttachmentsComponent } from '../work-item-attachments/work-item-attachments.component';
 import { WorkItemHistoryComponent } from '../work-item-history/work-item-history.component';
 import { WorkItemLockComponent, WorkItemStatusComponent } from '../work-item-marks.component';
 import { AzureDevOpsWorkItemComponent } from '../../integrations/azure-devops-work-item/azure-devops-work-item.component';
 
-type Field = 'title' | 'description' | 'milestoneId' | 'assigneeIds' | 'labelIds' | 'dueDate';
+type Field = 'title' | 'description' | 'milestoneId' | 'requirementId' | 'assigneeIds' | 'labelIds' | 'dueDate';
 
 /**
  * A work item in a panel on the right: adds a new one or shows and edits an existing one, with its waiting links.
@@ -40,6 +42,7 @@ type Field = 'title' | 'description' | 'milestoneId' | 'assigneeIds' | 'labelIds
 export class WorkItemFormComponent implements OnInit {
     private readonly service = inject(WorkItemService);
     private readonly attachmentService = inject(AttachmentService);
+    private readonly requirementService = inject(RequirementService);
     private readonly auth = inject(AuthService);
     private readonly router = inject(Router);
     private readonly fb = inject(FormBuilder);
@@ -49,6 +52,8 @@ export class WorkItemFormComponent implements OnInit {
     readonly workItemId = input<number | null>(null);
     /** The milestone a new item goes to (the group's "+ Görev"). */
     readonly initialMilestoneId = input<number | null>(null);
+    /** The requirement a new item is done for. */
+    readonly initialRequirementId = input<number | null>(null);
     /** Every item of the project: for the waiting links and "Önceki göreve bağla". */
     readonly items = input<WorkItemListItem[]>([]);
     readonly milestones = input<Milestone[]>([]);
@@ -81,6 +86,7 @@ export class WorkItemFormComponent implements OnInit {
         status: this.fb.nonNullable.control<WorkItemStatus>('Backlog'),
         priority: this.fb.nonNullable.control<WorkItemPriority>('None'),
         milestoneId: this.fb.control<number | null>(null),
+        requirementId: this.fb.control<number | null>(null),
         dueDate: [''],
         requiresApproval: [false],
         /** New item only: wait for the last item of its milestone (karar 7c). */
@@ -109,6 +115,18 @@ export class WorkItemFormComponent implements OnInit {
     protected readonly milestoneOptions = computed(() => {
         const current = this.item()?.milestoneId ?? null;
         return this.milestones().filter(m => m.isActive || m.id === current);
+    });
+
+    /** The project's requirements (the API returns at most 100 per page; a project has fewer). */
+    private readonly requirements = rxResource({
+        params: () => this.projectId(),
+        stream: ({ params }) => this.requirementService.list(params, {}, 1, 100).pipe(map(r => r.items)),
+    });
+
+    /** Requirements a task can be done for: not cancelled ones, and the item's own one after it was cancelled. */
+    protected readonly requirementOptions = computed(() => {
+        const current = this.item()?.requirement?.id ?? null;
+        return (this.requirements.value() ?? []).filter(r => r.status !== 'Cancelled' || r.id === current);
     });
 
     /** Active labels, and the item's own inactive ones, which may stay (karar 5). */
@@ -148,7 +166,7 @@ export class WorkItemFormComponent implements OnInit {
 
         const id = this.workItemId();
         if (id === null) {
-            this.form.patchValue({ milestoneId: this.initialMilestoneId() });
+            this.form.patchValue({ milestoneId: this.initialMilestoneId(), requirementId: this.initialRequirementId() });
             this.applyReadOnly();
             return;
         }
@@ -174,6 +192,7 @@ export class WorkItemFormComponent implements OnInit {
             status: item.status,
             priority: item.priority,
             milestoneId: item.milestoneId,
+            requirementId: item.requirement?.id ?? null,
             dueDate: item.dueDate ?? '',
             requiresApproval: item.requiresApproval,
         });
@@ -237,6 +256,7 @@ export class WorkItemFormComponent implements OnInit {
             title: value.title.trim(),
             description: value.description.trim() || null,
             milestoneId: value.milestoneId,
+            requirementId: value.requirementId,
             priority: value.priority,
             dueDate: value.dueDate || null,
             assigneeIds: [...this.assigneeIds()],

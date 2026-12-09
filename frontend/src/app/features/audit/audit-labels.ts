@@ -223,6 +223,7 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
         Priority: 'Öncelik',
         DueDate: 'Termin',
         MilestoneId: 'Aşama',
+        RequirementId: 'Gereksinim',
         SortOrder: 'Sıra',
         RequiresApproval: 'Onay gerekir',
         CompletedAt: 'Tamamlanma zamanı',

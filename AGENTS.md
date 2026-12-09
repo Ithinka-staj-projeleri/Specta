@@ -179,6 +179,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Gereksinim (User Story dahil) | `Requirement` |
 | Gereksinim türü / önceliği / durumu | `RequirementType` (şirketin tanımladığı liste, Etiketler gibi; `Requirement.TypeId` isteğe bağlı; `/requirement-types`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
 | Kabul ölçütleri | `AcceptanceCriteria` |
+| Gereksinime bağlı görev / gereksinimin ilerlemesi (saklanmaz) | `WorkItem.RequirementId` / `RequirementProgressDto` (bkz. [docs/work-items.md](docs/work-items.md) → 3.6a) |
 | Risk | `Risk` (`Probability`, `Impact`, `Score`; skor saklanmaz, hesaplanır) |
 | Risk kategorisi / durumu / seviyesi | `RiskCategory` (şirketin tanımladığı liste, Gereksinim türleri gibi; `Risk.CategoryId` isteğe bağlı; `/risk-categories`), `RiskStatus` (`Open`, `Monitoring`, `Closed`), `RiskSeverity` (`Low`, `Medium`, `High`) |
 | Önleyici aksiyon | `Risk.Mitigation` |

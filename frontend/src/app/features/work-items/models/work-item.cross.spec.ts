@@ -10,7 +10,7 @@ function item(id: number, milestoneId: number | null, sortOrder: number, status:
     return {
         id, code: `GRV-00${id}`, title: `Görev ${id}`, status, statusCategory: WORK_ITEM_STATUS_CATEGORIES[status],
         priority: 'None', dueDate: null, milestoneId, sortOrder, requiresApproval: false, isBlocked: false, assignees: [],
-        labels: [], attachmentCount: 0,
+        labels: [], attachmentCount: 0, requirement: null,
     };
 }
 
