@@ -436,7 +436,6 @@ public class DashboardServiceTests(DatabaseFixture database)
             ProjectId = projectId,
             Code = code,
             Title = $"Risk {code}",
-            Category = RiskCategory.Technical,
             Probability = probability,
             Impact = impact,
             OwnerUserId = ownerUserId,

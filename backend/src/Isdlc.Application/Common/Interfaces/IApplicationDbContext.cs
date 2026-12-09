@@ -34,6 +34,7 @@ public interface IApplicationDbContext
     DbSet<Meeting> Meetings { get; }
     DbSet<Requirement> Requirements { get; }
     DbSet<RequirementType> RequirementTypes { get; }
+    DbSet<RiskCategory> RiskCategories { get; }
     DbSet<Risk> Risks { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<CustomField> CustomFields { get; }

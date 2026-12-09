@@ -35,7 +35,7 @@
                         }
                     </div>
                     <div class="meta muted small">
-                        {{ s.category ? categoryLabels[s.category] : 'Kategori önerilmedi' }}
+                        {{ s.categoryName ?? 'Kategori önerilmedi' }}
                         @if (s.probability !== null) { · Olasılık {{ s.probability }} × Etki {{ s.impact }} }
                     </div>
                     @if (s.assessmentReason) { <p class="small">{{ s.assessmentReason }}</p> }

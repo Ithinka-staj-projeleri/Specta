@@ -1,18 +1,5 @@
 namespace Isdlc.Domain.Risks;
 
-public enum RiskCategory
-{
-    Technical,
-    Scope,
-    Stakeholder,
-    Schedule,
-    Cost,
-    Data,
-    /// <summary>Güvenlik / Gizlilik.</summary>
-    SecurityPrivacy,
-    Supplier,
-}
-
 public enum RiskStatus
 {
     Open,

@@ -317,13 +317,13 @@ Denemede iki ajan ve beş görev var:
 | --- | --- | --- | --- | --- |
 | Toplantı | Açık konu önerileri | `meeting/open_issues.v1` | `CreateOpenIssueDto` | Komut satırında onaylanır, API'ye yazılır |
 | Toplantı | Tutanak taslağı (tür, rolleriyle katılımcılar, gündem, özet, sonraki adımlar) | `meeting/minutes.v2` | `CreateMeetingDto` önizlemesi; kararlar ve aksiyonlar ilk görevden gelir | Uygulamada: tutanak formunun boş alanlarını doldurur |
-| Risk | Riskleri bulma | `risk/identify.v2` | Risk başlığı, açıklama, kategori, dayanak | Uygulamada: risk formuna aktarılır |
+| Risk | Riskleri bulma | `risk/identify.v3` | Risk başlığı, açıklama, kategori, dayanak | Uygulamada: risk formuna aktarılır |
 | Risk | Olasılık ve etki puanlama (1-5) | `risk/assess.v1` | Puan ve gerekçe; skor kodda hesaplanır | Uygulamada: risk formuna aktarılır |
 | Risk | Önleyici aksiyon | `risk/mitigate.v2` | Aksiyon metni | Uygulamada: risk formuna aktarılır |
 
 Risk ajanının üç görevi sırayla çalışır: bul, puanla, önlem öner. Puanlama ve önlem görevleri, kişinin yazdığı
 riskte tek başına da çalışır (risk formundaki "puan ve aksiyon öner" butonu). Risk alanları Risks sözleşmesiyle
-hizalıdır; `identify.v2` kategori de önerir (`identify.v1` iz için duruyor).
+hizalıdır; `identify.v3` kategoriyi şirketin kendi listesinden önerir (`identify.v1`, `v2` iz için duruyor).
 
 Denemenin sonunda ekibe şu sorularla dönülür: Ajan beklenen kayıtların ne kadarını buluyor? Ne sıklıkla uyduruyor
 (dayanağı notlarda olmayan öneri)? İnceleme süresi elle girmekten kısa mı?

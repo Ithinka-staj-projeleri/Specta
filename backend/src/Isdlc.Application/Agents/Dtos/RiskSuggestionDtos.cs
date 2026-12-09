@@ -36,13 +36,14 @@ public record RiskSuggestionsDto(
     string ModelName);
 
 /// <summary>
-/// One suggested risk. Category is null when the model gave none; probability, impact, score and severity are null
+/// One suggested risk. The category is one of the company's active categories, or null when the model gave none; probability, impact, score and severity are null
 /// when the model did not score it (the warnings say why). Score and severity follow RiskRules.
 /// </summary>
 public record SuggestedRiskDto(
     string Title,
     string? Description,
-    RiskCategory? Category,
+    int? CategoryId,
+    string? CategoryName,
     int? Probability,
     int? Impact,
     int? Score,

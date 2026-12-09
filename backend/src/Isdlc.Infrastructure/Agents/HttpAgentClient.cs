@@ -127,6 +127,7 @@ public class HttpAgentClient(
                 projectCode = request.ProjectCode,
                 sourceText = request.SourceText,
                 currentStep = request.CurrentStep,
+                categories = request.Categories,
                 model = request.Model,
             },
             cancellationToken);

@@ -7,7 +7,7 @@ import {
 import {
     REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS,
 } from '../requirements/models/requirement';
-import { RISK_CATEGORY_LABELS, RISK_STATUS_LABELS } from '../risks/models/risk';
+import { RISK_STATUS_LABELS } from '../risks/models/risk';
 import { REQUEST_DECISION_LABELS } from '../projects/request-decisions/request-decision';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../work-items/models/work-item';
 import { AuditAction, AuditEntityType } from './models/audit-log';
@@ -193,6 +193,7 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
         Title: 'Risk tanımı',
         Description: 'Açıklama',
         Category: 'Kategori',
+        CategoryId: 'Kategori',
         Probability: 'Olasılık',
         Impact: 'Etki',
         Mitigation: 'Önleyici aksiyon',
@@ -267,7 +268,13 @@ const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string
         Type: { Business: 'İş gereksinimi', Functional: 'Fonksiyonel', NonFunctional: 'Fonksiyonel olmayan' },
         Priority: REQUIREMENT_PRIORITY_LABELS, Status: REQUIREMENT_STATUS_LABELS },
     ProjectDocument: { Status: DOCUMENT_STATUS_LABELS },
-    Risk: { Category: RISK_CATEGORY_LABELS, Status: RISK_STATUS_LABELS },
+    Risk: {
+        // The fixed categories before AddRiskCategories; their old changes stay in the history. CategoryId shows the name.
+        Category: {
+            Technical: 'Teknik', Scope: 'Kapsam', Stakeholder: 'Paydaş', Schedule: 'Takvim', Cost: 'Maliyet', Data: 'Veri',
+            SecurityPrivacy: 'Güvenlik / Gizlilik', Supplier: 'Tedarikçi',
+        },
+        Status: RISK_STATUS_LABELS },
     WorkItem: { Status: WORK_ITEM_STATUS_LABELS, Priority: WORK_ITEM_PRIORITY_LABELS },
 };
 

@@ -2,9 +2,9 @@
     <label class="field">
         Kategori
         <select [ngModel]="category()" (ngModelChange)="setCategory($event)">
-            <option value="">Tümü</option>
-            @for (c of categories; track c) {
-            <option [value]="c">{{ categoryLabels[c] }}</option>
+            <option [ngValue]="null">Tümü</option>
+            @for (c of categories(); track c.id) {
+            <option [ngValue]="c.id">{{ c.name }}</option>
             }
         </select>
     </label>
@@ -116,7 +116,7 @@
                                 {{ risk.owner.fullName }}
                             </div>
                         </td>
-                        <td>{{ categoryLabels[risk.category] }}</td>
+                        <td>{{ risk.categoryName ?? '—' }}</td>
                         <td class="num">{{ risk.probability }} × {{ risk.impact }}</td>
                         <td class="nowrap">
                             <app-status-badge [label]="risk.score + ' · ' + severityLabels[risk.severity]"

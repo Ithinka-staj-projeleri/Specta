@@ -5,10 +5,11 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import {
-    RISK_CATEGORY_LABELS, RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES, RISK_STATUS_LABELS, RISK_STATUS_TONES,
-    RiskCategory, RiskSeverity, RiskStatus, severityOf,
+    RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES, RISK_STATUS_LABELS, RISK_STATUS_TONES,
+    RiskSeverity, RiskStatus, severityOf,
 } from '../models/risk';
 import { RiskFormComponent } from '../risk-form/risk-form.component';
+import { RiskCategoryService } from '../risk-category.service';
 import { RiskService } from '../risk.service';
 import { AgentService } from '../../agents/agent.service';
 import { SuggestedRisk } from '../../agents/models/risk-suggestions';
@@ -57,19 +58,21 @@ export class RiskListComponent {
         });
     }
 
-    protected readonly categoryLabels = RISK_CATEGORY_LABELS;
     protected readonly statusLabels = RISK_STATUS_LABELS;
     protected readonly severityLabels = RISK_SEVERITY_LABELS;
     protected readonly severityTones = RISK_SEVERITY_TONES;
     protected readonly statusTones = RISK_STATUS_TONES;
-    protected readonly categories = Object.keys(RISK_CATEGORY_LABELS) as RiskCategory[];
+    /** The company's categories for the filter, inactive ones too (older risks keep them). */
+    private readonly _categoryService = inject(RiskCategoryService);
+    private readonly _categories = rxResource({ stream: () => this._categoryService.list() });
+    protected readonly categories = computed(() => this._categories.value() ?? []);
     protected readonly statuses = Object.keys(RISK_STATUS_LABELS) as RiskStatus[];
     protected readonly severities = Object.keys(RISK_SEVERITY_LABELS) as RiskSeverity[];
     protected readonly impacts = LEVELS;
 
     protected readonly pageSize = 20;
     protected readonly page = signal(1);
-    protected readonly category = signal<RiskCategory | ''>('');
+    protected readonly category = signal<number | null>(null);
     protected readonly status = signal<RiskStatus | ''>('');
     protected readonly severity = signal<RiskSeverity | ''>('');
     /** The heat map cell the list is filtered by; null shows every cell. */
@@ -91,7 +94,7 @@ export class RiskListComponent {
             projectId: this.projectId(),
             page: this.page(),
             filter: {
-                category: this.category() || undefined,
+                categoryId: this.category() ?? undefined,
                 status: this.status() || undefined,
                 severity: this.severity() || undefined,
                 probability: this.cell()?.probability,
@@ -123,10 +126,10 @@ export class RiskListComponent {
     });
 
     protected readonly hasFilter = computed(
-        () => !!this.category() || !!this.status() || !!this.severity() || this.cell() !== null);
+        () => this.category() !== null || !!this.status() || !!this.severity() || this.cell() !== null);
 
     /** A new filter shows its results from the first page. */
-    protected setCategory(value: RiskCategory | ''): void {
+    protected setCategory(value: number | null): void {
         this.category.set(value);
         this.page.set(1);
     }

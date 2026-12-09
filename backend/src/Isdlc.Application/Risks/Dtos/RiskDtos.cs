@@ -8,7 +8,8 @@ public record RiskListItemDto(
     int Id,
     string Code,
     string Title,
-    RiskCategory Category,
+    int? CategoryId,
+    string? CategoryName,
     int Probability,
     int Impact,
     int Score,
@@ -26,7 +27,8 @@ public record RiskDto(
     string Code,
     string Title,
     string? Description,
-    RiskCategory Category,
+    int? CategoryId,
+    string? CategoryName,
     int Probability,
     int Impact,
     int Score,
@@ -42,13 +44,13 @@ public record RiskDto(
 }
 
 /// <summary>
-/// List filters, all optional: ?status=Open&amp;category=Technical&amp;severity=High.
+/// List filters, all optional: ?status=Open&amp;categoryId=3&amp;severity=High.
 /// probability and impact are sent together (a cell of the heat map).
 /// </summary>
 public record RiskFilter
 {
     public RiskStatus? Status { get; init; }
-    public RiskCategory? Category { get; init; }
+    public int? CategoryId { get; init; }
     public RiskSeverity? Severity { get; init; }
 
     [Range(RiskRules.MinLevel, RiskRules.MaxLevel, ErrorMessage = "Olasılık 1 ile 5 arasında olmalıdır.")]
@@ -76,9 +78,8 @@ public record CreateRiskDto
     [MaxLength(2000, ErrorMessage = "Açıklama en fazla 2000 karakter olabilir.")]
     public string? Description { get; init; }
 
-    // Nullable so a missing value is an error instead of silently becoming the enum's first value or 0.
-    [Required(ErrorMessage = "Kategori seçilmelidir.")]
-    public RiskCategory? Category { get; init; }
+    /// <summary>Optional; a newly chosen category must be one of the company's active categories.</summary>
+    public int? CategoryId { get; init; }
 
     [Required(ErrorMessage = "Olasılık 1 ile 5 arasında olmalıdır.")]
     [Range(RiskRules.MinLevel, RiskRules.MaxLevel, ErrorMessage = "Olasılık 1 ile 5 arasında olmalıdır.")]

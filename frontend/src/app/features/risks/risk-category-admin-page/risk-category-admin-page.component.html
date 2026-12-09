@@ -1,0 +1,77 @@
+<header class="page-head">
+    <div>
+        <h2>Risk Kategorileri</h2>
+        <p class="hint">
+            Risklere verilen kategoriler (ör. Teknik, Takvim, Tedarikçi). Bütün projelerde kullanılır; riskte kategori
+            seçmek isteğe bağlıdır. Yapay zekâ risk önerirken de bu listeden seçer. Kategori silinmez, pasife alınır; pasif
+            kategori yeni riske verilemez, verildiği risklerde görünmeye devam eder.
+        </p>
+    </div>
+    <button type="button" class="button primary" (click)="edit(null)">+ Yeni kategori</button>
+</header>
+
+@if (categories.error()) {
+<app-empty-state message="Liste yüklenemedi. Sayfayı yenileyip tekrar deneyin." />
+} @else if (categories.hasValue()) {
+@if (categories.value().length === 0) {
+<app-empty-state message="Henüz risk kategorisi eklenmedi." />
+} @else {
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Kategori</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (category of categories.value(); track category.id) {
+            <tr [class.inactive]="!category.isActive">
+                <td>{{ category.name }}</td>
+                <td class="status">
+                    @if (category.isActive) {
+                    <app-status-badge label="Aktif" tone="ok" />
+                    } @else {
+                    <app-status-badge label="Pasif" />
+                    }
+                </td>
+                <td class="actions">
+                    <button type="button" class="button small" (click)="edit(category)">Düzenle</button>
+                </td>
+            </tr>
+            }
+        </tbody>
+    </table>
+</div>
+}
+} @else {
+<app-empty-state message="Yükleniyor…" />
+}
+
+@if (editing() !== undefined) {
+<!-- Closes only with "Vazgeç", so a stray click outside does not lose what was typed. -->
+<div class="overlay">
+    <form class="dialog" (ngSubmit)="save()" novalidate>
+        <h3>{{ editing() ? editing()!.name + ' · düzenle' : 'Yeni risk kategorisi' }}</h3>
+
+        <label class="field" [class.invalid]="errorFor('name')">
+            Ad
+            <input name="name" [(ngModel)]="name" maxlength="50" />
+            @if (errorFor('name'); as error) { <span class="error">{{ error }}</span> }
+        </label>
+
+        @if (editing()) {
+        <label class="check">
+            <input type="checkbox" name="isActive" [(ngModel)]="isActive" />
+            Aktif <span class="hint">(pasif kategori yeni riske verilemez)</span>
+        </label>
+        }
+
+        <div class="dialog-actions">
+            <button type="button" class="button" (click)="editing.set(undefined)">Vazgeç</button>
+            <button type="submit" class="button primary" [disabled]="saving()">{{ saving() ? 'Kaydediliyor…' : 'Kaydet' }}</button>
+        </div>
+    </form>
+</div>
+}

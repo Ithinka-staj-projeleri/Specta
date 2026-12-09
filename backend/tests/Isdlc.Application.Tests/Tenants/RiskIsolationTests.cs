@@ -29,7 +29,7 @@ public class RiskIsolationTests(DatabaseFixture database)
 
     private static CreateRiskDto NewRisk(int ownerUserId) => new()
     {
-        Title = "Test ortamı gecikebilir", Category = RiskCategory.Technical, Probability = 3, Impact = 3,
+        Title = "Test ortamı gecikebilir", Probability = 3, Impact = 3,
         OwnerUserId = ownerUserId,
     };
 
@@ -63,7 +63,7 @@ public class RiskIsolationTests(DatabaseFixture database)
         var (projectId, riskId, ithinkaAnalystId, denemeAnalystId) = await ArrangeAsync();
         var update = new UpdateRiskDto
         {
-            Title = "Başka şirket değiştirdi", Category = RiskCategory.Technical, Probability = 1, Impact = 1,
+            Title = "Başka şirket değiştirdi", Probability = 1, Impact = 1,
             OwnerUserId = denemeAnalystId, Status = RiskStatus.Closed,
         };
 

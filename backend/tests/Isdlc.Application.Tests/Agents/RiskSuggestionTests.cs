@@ -1,4 +1,4 @@
-using Isdlc.Application.Agents;
+﻿using Isdlc.Application.Agents;
 using Isdlc.Application.Agents.Dtos;
 using Isdlc.Application.Common.Exceptions;
 using Isdlc.Application.Common.Interfaces;
@@ -39,9 +39,20 @@ public class RiskSuggestionTests(DatabaseFixture database)
     private static FakeAgentClient Answering(int invalidCount = 0, params RiskAgentItem[] items) =>
         new() { RiskResult = new RiskAgentResult(items, invalidCount, "gemini-test") };
 
+    /// <summary>A risk category of the given company (Ithinka by default), written straight to the database.</summary>
+    private async Task<RiskCategory> CreateCategoryAsync(bool isActive = true, int? tenantId = null)
+    {
+        await using var scope = tenantId is { } id ? database.CreateScope(id) : database.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var category = new RiskCategory { Name = Risks.RiskCategoryServiceTests.UniqueName(), IsActive = isActive };
+        db.RiskCategories.Add(category);
+        await db.SaveChangesAsync(CancellationToken.None);
+        return category;
+    }
+
     private static RiskAgentItem Risk(
         string title = "ERP test ortamı geç gelirse entegrasyon testleri gecikir.",
-        string? category = "Technical",
+        string? category = null,
         int? probability = 4,
         int? impact = 4,
         params string[] warnings) =>
@@ -124,6 +135,23 @@ public class RiskSuggestionTests(DatabaseFixture database)
         Assert.StartsWith("Durum: Devam Ediyor", sent.CurrentStep);
     }
 
+    [Fact]
+    public async Task SuggestRisks_SendsOnlyTheCompanysActiveCategories()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var active = await CreateCategoryAsync();
+        var inactive = await CreateCategoryAsync(isActive: false);
+        var otherCompany = await CreateCategoryAsync(tenantId: database.DenemeId);
+        var agent = Answering();
+
+        await SuggestAsync(agent, projectId);
+
+        var sent = Assert.IsType<RiskAgentRequest>(agent.LastRiskRequest);
+        Assert.Contains(active.Name, sent.Categories);
+        Assert.DoesNotContain(inactive.Name, sent.Categories);
+        Assert.DoesNotContain(otherCompany.Name, sent.Categories);
+    }
+
     // ---- How the answer is checked ----
 
     [Fact]
@@ -131,10 +159,13 @@ public class RiskSuggestionTests(DatabaseFixture database)
     {
         var projectId = await TestProjects.CreateAsync(database);
 
-        var result = await SuggestAsync(Answering(0, Risk()), projectId);
+        var category = await CreateCategoryAsync();
+
+        // The name may come back in another case.
+        var result = await SuggestAsync(Answering(0, Risk(category: category.Name.ToLowerInvariant())), projectId);
 
         var risk = Assert.Single(result.Items);
-        Assert.Equal(RiskCategory.Technical, risk.Category);
+        Assert.Equal((category.Id, category.Name), (risk.CategoryId, risk.CategoryName));
         Assert.Equal((4, 4, 16), (risk.Probability, risk.Impact, risk.Score));
         Assert.Equal(RiskSeverity.High, risk.Severity);
         Assert.Null(risk.Description); // blank text counts as not given
@@ -151,7 +182,7 @@ public class RiskSuggestionTests(DatabaseFixture database)
 
         var result = await SuggestAsync(Answering(0, Risk(category: "Weather"), Risk(category: null)), projectId);
 
-        Assert.All(result.Items, risk => Assert.Null(risk.Category));
+        Assert.All(result.Items, risk => Assert.Null(risk.CategoryId));
     }
 
     [Theory]

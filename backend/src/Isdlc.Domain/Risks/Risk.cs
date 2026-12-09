@@ -25,7 +25,9 @@ public class Risk : AuditableEntity, IAudited, IProjectRecord, ITenantOwned
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
 
-    public RiskCategory Category { get; set; }
+    /// <summary>Optional; one of the company's risk categories (RiskCategories).</summary>
+    public int? CategoryId { get; set; }
+    public RiskCategory? Category { get; set; }
 
     /// <summary>1–5.</summary>
     public int Probability { get; set; }

@@ -145,7 +145,7 @@ public class SearchServiceTests(DatabaseFixture database)
             db.Risks.Add(new Risk
             {
                 ProjectId = projectId, Code = "RSK-001", Title = $"Servis dokümanı eksik {word}",
-                Category = RiskCategory.Technical, Probability = 2, Impact = 2, OwnerUserId = analystId,
+                Probability = 2, Impact = 2, OwnerUserId = analystId,
             });
             db.Requirements.Add(new Requirement
             {
@@ -310,7 +310,7 @@ public class SearchServiceTests(DatabaseFixture database)
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
             Risk NewRisk(string code, RiskStatus status) => new()
             {
-                ProjectId = projectId, Code = code, Title = $"{word} {code}", Category = RiskCategory.Technical,
+                ProjectId = projectId, Code = code, Title = $"{word} {code}",
                 Probability = 2, Impact = 2, OwnerUserId = analystId, Status = status,
             };
             Requirement NewRequirement(string code, RequirementStatus status) => new()
