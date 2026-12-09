@@ -66,8 +66,8 @@ projeye bağlantıları (`ParentProjectId`) kalktı. Bu kodlar Proje No sırası
 | `POST /projects` | Yeni talep | `201` `ProjectDto` (`Location: /api/v1/projects/{id}`) |
 | `PUT /projects/{projectId}` | Temel bilgileri güncelle | `200` `ProjectDto` |
 | `PUT /projects/{projectId}/status` | Durumu değiştir (Faz 8) | `200` `ProjectDto` |
-| `POST /projects/{projectId}/reject`, `…/postpone`, `…/resume` | Talep Ret / Erteleme Formu, geri alma (Faz 8) | `200` `ProjectDto` |
-| `GET /projects/{projectId}/request-decisions` | Projenin Ret / Erteleme Formları, yeniden eskiye | `200` `RequestDecisionDto[]` |
+| `POST /projects/{projectId}/reject`, `…/postpone`, `…/resume` | Ret / erteleme kararı, geri alma (Faz 8) | `200` `ProjectDto` |
+| `GET /projects/{projectId}/request-decisions` | Projenin ret / erteleme kararları, yeniden eskiye | `200` `RequestDecisionDto[]` |
 | `GET /users` | Formdaki kişi seçimi için kullanıcı listesi (karar 5) | `200` `UserLookupDto[]` |
 
 Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 4.7.
@@ -159,7 +159,7 @@ yine olmazsa 409 döner. Açık konulardan farkı: talep formu uzun olduğu içi
 | Durum | Kod | Örnek `detail` |
 | --- | --- | --- |
 | Proje bulunamadı | `404` | "Proje bulunamadı." |
-| Analiz yetkisi olmayan biri talep açmaya çalıştı | `403` | "Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin: Mert Kaya." |
+| Talep Açma yetkisi olmayan biri talep açmaya çalıştı | `403` | "Talep açmak için «Talep Açma» yetkisi gerekir. Şirket yöneticinizden isteyin: Mert Kaya." |
 | Alanlar geçersiz | `400` | `errors.name`: "Başlık zorunludur." |
 | Seçilen şablon yok ya da pasif | `400` | `errors.templateId`: "Seçilen proje şablonu bulunamadı ya da pasif." |
 | Atanan kişi aktif değil | `400` | `errors.assigneeIds`: "Seçilen kişi şirketin aktif bir kullanıcısı değil." |

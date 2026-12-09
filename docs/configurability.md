@@ -7,7 +7,7 @@ A2 (yetkiler, backend), A4 (adım ön koşulları), A5 (atlama kuralları), A6 (
 
 **Faz 8 · B8 ile akış kalktı:** Bölüm 4 (adım ön koşulları), 5 (atlama kuralları) ve 7 (akış düzenleme) kaldırıldı;
 bölüm numaraları koddaki göndermeler için korundu. Projedeki iş artık görevlerle izlenir ([work-items.md](work-items.md)).
-Faz 8 · B9 ile yetkiler üçe indi (Analiz, Proje Yönetimi, Onay); geçerli kurallar Bölüm 2'nin başındadır, altındaki A2 anlatımı tarihçedir.
+Faz 8 · B9 ile yetkiler üçe indi (Talep Açma, Proje Yönetimi, Onay; ilki 9 Aralık 2026'ya kadar "Analiz" adını taşıyordu); geçerli kurallar Bölüm 2'nin başındadır, altındaki A2 anlatımı tarihçedir.
 
 Kurallar uygulandıkça AGENTS.md'ye taşınır (Bölüm 10). Bölüm numaraları plandaki kararlara göndermede kullanılır:
 "karar 8", plan Bölüm 3'teki 8 numaralı karardır.
@@ -32,7 +32,7 @@ yapılır ve görevler herkese açıktır, bu yüzden bu yetkiler kalktı (karar
 
 | Değer | Ekranda | Neyi açar |
 | --- | --- | --- |
-| `Analysis` | Analiz | Talep açmak (şablondan ve e-postadan taslakla da) |
+| `Analysis` | Talep Açma | Talep açmak (şablondan ve e-postadan taslakla da) |
 | `ProjectManagement` | Proje Yönetimi | Aşama eklemek, düzenlemek, sıralamak, pasife almak; görevler arasında bekleme bağlantısı kurmak ve kaldırmak; projeyi Tamamlandı'ya almak ve oradan çıkarmak |
 | `Approval` | Onay | Talebi reddetmek, ertelemek, değerlendirmeye geri almak; "Onay gerekir" işaretli görevi Tamamlandı'ya almak; işareti koymak ve kaldırmak |
 
@@ -43,12 +43,13 @@ yapılır ve görevler herkese açıktır, bu yüzden bu yetkiler kalktı (karar
   satırlarını `UserPermissions`'tan siler; kullanıcılar kalır, o yetkileri olan kişi yetkisiz kalır. Geri alınmaz. Ithinka'nın
   seed kullanıcılarından Can Öztürk, Zeynep Arslan, Burak Şahin ve Selin Koç yetkisizdir.
 - **Ekran adları** `PermissionNames.ToDisplayName()`: "Analiz adımları", "Proje yönetimi adımları", "Onay ve karar" yerine
-  **Analiz**, **Proje Yönetimi**, **Onay** (work-items.md → Açık konular 3). Frontend'de `shared/models/permission.ts`.
+  **Talep Açma**, **Proje Yönetimi**, **Onay** (work-items.md → Açık konular 3; "Analiz" 9 Aralık 2026'da "Talep Açma" oldu,
+  çünkü yetki yalnızca talep açmayı sağlar). Frontend'de `shared/models/permission.ts`.
 - **Mesajlar** (`PermissionMessages`): adımdan söz eden `ForStep`, `ForApproval`, `ForDecision` kalktı. Geçerli olanlar:
 
 | Durum | Mesaj |
 | --- | --- |
-| Talep açmak | "Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin: {yöneticiler}." |
+| Talep açmak | "Talep açmak için «Talep Açma» yetkisi gerekir. Şirket yöneticinizden isteyin: {yöneticiler}." |
 | "Onay gerekir" işaretli görevi tamamlamak | "Bu görevi tamamlamak için «Onay» yetkisi gerekir. …" |
 | Onay işaretini değiştirmek | "«Onay gerekir» işaretini değiştirmek için «Onay» yetkisi gerekir. …" |
 | Bekleme bağlantısı | "Görevler arasında bekleme bağlantısı kurmak ya da kaldırmak için «Proje Yönetimi» yetkisi gerekir. …" |

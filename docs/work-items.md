@@ -191,10 +191,10 @@ Saf kurallar `WorkItemRules`'tadır ve veritabanısız test edilir. Bir durum de
 | --- | --- | --- | --- | --- |
 | Değerlendirmede | `UnderReview` | `Waiting` | Herkes | — |
 | Planlandı | `Planned` | `Planned` | Herkes | — |
-| Ertelendi | `Postponed` | `Planned` | Onay, yalnızca Ret / Erteleme Formu ile | Onay |
+| Ertelendi | `Postponed` | `Planned` | Onay, yalnızca erteleme kararıyla | Onay |
 | Devam Ediyor | `Active` | `Started` | Herkes | — |
 | Tamamlandı | `Closed` | `Completed` | Proje Yönetimi | Proje Yönetimi |
-| Reddedildi | `Rejected` | `Canceled` | Onay, yalnızca Ret / Erteleme Formu ile | Onay |
+| Reddedildi | `Rejected` | `Canceled` | Onay, yalnızca ret kararıyla | Onay |
 | Kaybedildi | `Lost` | `Canceled` | Herkes | Herkes |
 | Yönlendirildi | `Redirected` | `Canceled` | Herkes | Herkes |
 
@@ -231,7 +231,7 @@ nedeni olarak döner; böylece ekran her durumda aynı cevabı işler. Bütün d
 | Aşama eklemek, düzenlemek, sıralamak, pasife almak | Proje Yönetimi |
 | Etiketleri ve proje şablonlarını yönetmek | Şirket Yöneticisi |
 | Yukarıdaki her iş | Şirket Yöneticisi (bütün yetkilere sahiptir) |
-| Şablondan proje açmak | Talep açabilen herkes (Analiz) |
+| Şablondan proje açmak | Talep açabilen herkes (Talep Açma) |
 
 Yetkiler token'a yazılmaz; servis `LoadAccessAsync` ile okur ve mesajı `PermissionMessages`'tan alır (AGENTS.md Bölüm 8).
 
@@ -512,7 +512,7 @@ bölümleri (4, 5, 7) kaldırılır ya da "kaldırıldı (Faz 8)" notu alır (B1
 | Etiket adı kullanılıyor | 409 | "Bu adla bir etiket zaten var." |
 | Şablon adı kullanılıyor | 409 | "Bu adla bir proje şablonu zaten var." |
 | Proje durumu, yetki yok | 403 | `PermissionMessages` ile, gereken yetkinin adıyla (3.4) |
-| Ret / erteleme bu uçla | 400 | "Reddetmek ve ertelemek için Talep Ret / Erteleme Formu kullanılır." |
+| Ret / erteleme bu uçla | 400 | "Reddetmek ve ertelemek için Reddet ve Ertele düğmeleri kullanılır." |
 | Proje kayıt almıyor | 409 | "Proje bu durumda kayıt almıyor; kayıt eklenemez veya değiştirilemez." (`ProjectAccess.NotWritableMessage`, B8) |
 
 ## 12. Testler
@@ -547,4 +547,5 @@ Bu PR (B1) modül tablosuna `WorkItems`'ı ve alan sözlüğüne yeni kavramlar�
    istenirse ayrı iş olur.
 3. ~~**Yetki adları (B9)**~~ Kapandı (3 Aralık 2026): ekran adları **Analiz**, **Proje Yönetimi**, **Onay** olur. Bugünkü
    "Analiz adımları", "Proje yönetimi adımları", "Onay ve karar" adları adım kavramıyla birlikte kalkar (`PermissionNames.ToDisplayName`,
-   B9). Hata mesajları da yeni adları kullanır: "Bu görevi tamamlamak için «Onay» yetkisi gerekir."
+   B9). Hata mesajları da yeni adları kullanır: "Bu görevi tamamlamak için «Onay» yetkisi gerekir." 9 Aralık 2026'da
+   **Analiz** adı **Talep Açma** oldu; yetki yalnızca talep açmayı sağlar (kod adı `Analysis` aynı kaldı).

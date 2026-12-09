@@ -3,7 +3,7 @@ using Isdlc.Application.Projects.Dtos;
 namespace Isdlc.Application.Projects;
 
 /// <summary>
-/// A project's status (Faz 8, kararlar 17–17b): the status endpoint, the Talep Ret / Erteleme Formu and taking a
+/// A project's status (Faz 8, kararlar 17–17b): the status endpoint, the rejection / postponement decision and taking a
 /// project back. Rules: ProjectStatusRules; contract: docs/work-items.md → 3.4, 4.7.
 /// </summary>
 public interface IProjectStatusService

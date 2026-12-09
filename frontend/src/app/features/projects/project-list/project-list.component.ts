@@ -67,7 +67,7 @@ export class ProjectListComponent {
   private readonly _query = toSignal(this._route.queryParamMap, { requireSync: true });
 
   /**
-   * The button is shown to everyone (karar 2b): without "Analiz" the request page explains what is missing and
+   * The button is shown to everyone (karar 2b): without "Talep Açma" the request page explains what is missing and
    * whom to ask, instead of the button disappearing without a reason.
    */
   readonly canOpenRequest = computed(() => !!this._auth.user());

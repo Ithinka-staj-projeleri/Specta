@@ -82,7 +82,7 @@ export class ProjectFormComponent {
   );
 
   /**
-   * A new request without "Analiz": the form is replaced by what is missing and whom to ask
+   * A new request without "Talep Açma": the form is replaced by what is missing and whom to ask
    * (the API answers 403 with the same text). The button that leads here is shown to everyone.
    */
   readonly newRequestBlocked = computed(() =>

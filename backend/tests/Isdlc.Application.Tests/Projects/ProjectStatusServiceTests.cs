@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Isdlc.Application.Tests.Projects;
 
 /// <summary>
-/// A project's status on a real database (Faz 8, kararlar 17–17b): the status endpoint, the Talep Ret / Erteleme Formu and
+/// A project's status on a real database (Faz 8, kararlar 17–17b): the status endpoint, the rejection / postponement decision and
 /// taking a project back. Every test creates its own project. The rules themselves: ProjectStatusRulesTests.
 /// Seed users: Elif (Analysis), Mert (Approval), Ayşe (Project management), Can (none of these).
 /// Expectations: docs/work-items.md → 3.4, 4.7.
@@ -86,7 +86,7 @@ public class ProjectStatusServiceTests(DatabaseFixture database)
         await Assert.ThrowsAsync<NotFoundException>(() => ChangeAsync(TestProjects.Analyst, int.MaxValue, ProjectStatus.Planned));
     }
 
-    // ---- Reject and postpone (Talep Ret / Erteleme Formu) ----
+    // ---- Reject and postpone (rejection / postponement decision) ----
 
     [Fact]
     public async Task Reject_WithApproval_SavesTheFormAndTellsTheTeam()

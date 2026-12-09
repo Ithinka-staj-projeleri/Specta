@@ -14,7 +14,7 @@ export const PROJECT_STATUSES: ProjectStatus[] =
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
     UnderReview: 'Değerlendirmede',
     Planned: 'Planlandı',
-    /** Put on hold with the Talep Ret / Erteleme Formu; takes no records until taken back. */
+    /** Put on hold with a postponement decision; takes no records until taken back. */
     Postponed: 'Ertelendi',
     Active: 'Devam Ediyor',
     Closed: 'Tamamlandı',
@@ -42,7 +42,7 @@ export function takesRecords(status: ProjectStatus): boolean {
     return OPEN_PROJECT_STATUSES.includes(status);
 }
 
-/** Set only by the Talep Ret / Erteleme Formu (reject / postpone), never on the status menu. */
+/** Set only by the rejection / postponement decision (reject / postpone), never on the status menu. */
 export function isDecisionStatus(status: ProjectStatus): boolean {
     return status === 'Rejected' || status === 'Postponed';
 }

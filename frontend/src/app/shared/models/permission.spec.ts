@@ -2,7 +2,7 @@ import { askAdmins, newRequestBlockedMessage, permissionNames, splitPermissionNa
 
 describe('permissions on screen', () => {
   it('lists names in the fixed order, or says there are none', () => {
-    expect(permissionNames(['Approval', 'Analysis'])).toBe('Analiz, Onay');
+    expect(permissionNames(['Approval', 'Analysis'])).toBe('Talep Açma, Onay');
     expect(permissionNames([])).toBe('Yetki yok');
     expect(permissionNames(undefined, 'Yetkisiz')).toBe('Yetkisiz');
   });
@@ -11,7 +11,7 @@ describe('permissions on screen', () => {
     expect(askAdmins(['Deniz Aydın', 'Mert Kaya'])).toBe('Şirket yöneticinizden isteyin: Deniz Aydın, Mert Kaya.');
     expect(askAdmins([])).toBe('Şirket yöneticinizden isteyin.');
     expect(newRequestBlockedMessage(['Mert Kaya']))
-      .toBe('Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin: Mert Kaya.');
+      .toBe('Talep açmak için «Talep Açma» yetkisi gerekir. Şirket yöneticinizden isteyin: Mert Kaya.');
   });
 
   it('splits a refusal around the permission name', () => {

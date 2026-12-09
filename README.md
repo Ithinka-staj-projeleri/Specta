@@ -161,7 +161,7 @@ etiket). Liste sabittir ve her şirkette aynıdır; bir kişiye istenen sayıda 
 
 | Yetki | Ne için |
 | --- | --- |
-| Analiz | Talep açmak (şablondan da); projenin iş analisti olmak |
+| Talep Açma | Talep açmak (şablondan da) |
 | Proje Yönetimi | Aşama eklemek, düzenlemek, sıralamak, pasife almak; görevler arasında bekleme bağlantısı kurmak; projeyi Tamamlandı'ya almak ve geri açmak; projenin proje yöneticisi olmak |
 | Onay | Talebi reddetmek, ertelemek, değerlendirmeye geri almak; "Onay gerekir" işaretli görevi Tamamlandı'ya almak ve işareti değiştirmek |
 

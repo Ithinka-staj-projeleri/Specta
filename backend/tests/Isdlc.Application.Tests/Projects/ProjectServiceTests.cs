@@ -211,7 +211,7 @@ public class ProjectServiceTests(DatabaseFixture database)
 
         // Ithinka's company administrator is Mert Kaya (Seed/users.json); other tests may add more, so the start is checked.
         Assert.StartsWith(
-            "Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin: ", error.Message);
+            "Talep açmak için «Talep Açma» yetkisi gerekir. Şirket yöneticinizden isteyin: ", error.Message);
         Assert.Contains("Mert Kaya", error.Message);
     }
 

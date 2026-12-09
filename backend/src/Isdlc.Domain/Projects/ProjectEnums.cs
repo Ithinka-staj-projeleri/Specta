@@ -27,7 +27,7 @@ public enum ProjectStatus
     Redirected,
 
     /// <summary>
-    /// Ertelendi: put on hold with the Talep Ret / Erteleme Formu (Onay). Takes no records until it is taken back
+    /// Ertelendi: put on hold with a postponement decision (Onay). Takes no records until it is taken back
     /// (ProjectStatusRules).
     /// </summary>
     Postponed,
