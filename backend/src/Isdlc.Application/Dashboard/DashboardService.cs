@@ -206,7 +206,7 @@ public class DashboardService(
     }
 
     /// <summary>
-    /// Records that finished this year (Tamamlandı, Kaybedildi, Reddedildi, Yönlendirildi). A project has no closing
+    /// Records that finished this year (Tamamlandı, Reddedildi). A project has no closing
     /// date of its own: its last change is used (docs/dashboard-api.md, decision 5).
     /// </summary>
     private static async Task<FinishedThisYearDto> FinishedThisYearAsync(
@@ -222,9 +222,7 @@ public class DashboardService(
 
         return new FinishedThisYearDto(
             counts.GetValueOrDefault(ProjectStatus.Closed),
-            counts.GetValueOrDefault(ProjectStatus.Lost),
-            counts.GetValueOrDefault(ProjectStatus.Rejected),
-            counts.GetValueOrDefault(ProjectStatus.Redirected));
+            counts.GetValueOrDefault(ProjectStatus.Rejected));
     }
 
     /// <summary>The counted projects by status; every status, empty ones too, in the order of the enum.</summary>

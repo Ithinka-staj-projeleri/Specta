@@ -209,8 +209,6 @@ public class RiskServiceTests(DatabaseFixture database)
     [Theory]
     [InlineData(ProjectStatus.Closed)]
     [InlineData(ProjectStatus.Rejected)]
-    [InlineData(ProjectStatus.Lost)]
-    [InlineData(ProjectStatus.Redirected)]
     public async Task Create_ProjectNotActive_ThrowsConflict(ProjectStatus status)
     {
         var projectId = await TestProjects.CreateAsync(database, status);
@@ -354,7 +352,7 @@ public class RiskServiceTests(DatabaseFixture database)
         {
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
             var project = await db.Projects.SingleAsync(p => p.Id == projectId);
-            project.Status = ProjectStatus.Lost;
+            project.Status = ProjectStatus.Closed;
             await db.SaveChangesAsync();
         }
 

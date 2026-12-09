@@ -115,10 +115,10 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
 
             if (seed.Decision is { } decision)
             {
-                if (seed.Status is not (ProjectStatus.Rejected or ProjectStatus.Lost or ProjectStatus.Postponed))
+                if (seed.Status is not (ProjectStatus.Rejected or ProjectStatus.Postponed))
                 {
                     throw new InvalidOperationException(
-                        $"Sample project {seed.Code}: only a rejected, lost or postponed project has a decision.");
+                        $"Sample project {seed.Code}: only a rejected or postponed project has a decision.");
                 }
 
                 var approverId = FirstUserWith(users, Permission.Approval).Id;

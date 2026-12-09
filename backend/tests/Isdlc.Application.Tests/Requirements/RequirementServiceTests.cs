@@ -90,7 +90,7 @@ public class RequirementServiceTests(DatabaseFixture database)
     [Fact]
     public async Task Create_ProjectNotActive_ThrowsConflict()
     {
-        var projectId = await TestProjects.CreateAsync(database, ProjectStatus.Lost);
+        var projectId = await TestProjects.CreateAsync(database, ProjectStatus.Closed);
 
         await Assert.ThrowsAsync<ConflictException>(() => CreateAsync(projectId));
     }

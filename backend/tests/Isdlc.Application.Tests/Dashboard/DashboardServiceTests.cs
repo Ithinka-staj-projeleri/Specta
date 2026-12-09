@@ -162,7 +162,7 @@ public class DashboardServiceTests(DatabaseFixture database)
         await NewProjectAsync(ownerId: analyst);                         // the same count again
         await NewProjectAsync(ownerId: analyst, dueDate: Today.AddDays(-1));              // late
         await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Closed, dueDate: Today.AddDays(-9)); // finished: never late
-        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Lost);
+        await NewProjectAsync(ownerId: analyst, status: ProjectStatus.Rejected);
         await NewProjectAsync(ownerId: manager);                         // someone else's
 
         var dashboard = await AsAsync(analyst);
@@ -171,14 +171,14 @@ public class DashboardServiceTests(DatabaseFixture database)
         Assert.Equal(2, dashboard.Summary.WaitingRequests);
         Assert.Equal(3, dashboard.Summary.ActiveProjects);
         Assert.Equal(1, dashboard.Summary.OverdueProjects);
-        Assert.Equal(new FinishedThisYearDto(1, 1, 0, 0), dashboard.Summary.FinishedThisYear);
+        Assert.Equal(new FinishedThisYearDto(1, 1), dashboard.Summary.FinishedThisYear);
 
         // Every status, empty ones too, by category: Değerlendirmede first.
         Assert.Equal(Enum.GetValues<ProjectStatus>().Length, dashboard.Statuses.Count);
         Assert.Equal(ProjectStatus.UnderReview, dashboard.Statuses[0].Status);
         int CountOf(ProjectStatus s) => dashboard.Statuses.Single(x => x.Status == s).Count;
-        Assert.Equal((2, 1, 2, 1, 1, 0), (CountOf(ProjectStatus.UnderReview), CountOf(ProjectStatus.Planned),
-            CountOf(ProjectStatus.Active), CountOf(ProjectStatus.Closed), CountOf(ProjectStatus.Lost), CountOf(ProjectStatus.Rejected)));
+        Assert.Equal((2, 1, 2, 1, 1), (CountOf(ProjectStatus.UnderReview), CountOf(ProjectStatus.Planned),
+            CountOf(ProjectStatus.Active), CountOf(ProjectStatus.Closed), CountOf(ProjectStatus.Rejected)));
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class DashboardServiceTests(DatabaseFixture database)
 
         var dashboard = await AsAsync(analyst);
 
-        Assert.Equal(new FinishedThisYearDto(0, 0, 0, 0), dashboard.Summary.FinishedThisYear);
+        Assert.Equal(new FinishedThisYearDto(0, 0), dashboard.Summary.FinishedThisYear);
     }
 
     [Fact]

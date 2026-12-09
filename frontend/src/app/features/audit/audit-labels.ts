@@ -251,7 +251,8 @@ const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string
             Support: 'Destek',
         },
         Priority: PROJECT_PRIORITY_LABELS,
-        Status: PROJECT_STATUS_LABELS,
+        // Kaybedildi / Yönlendirildi: removed statuses, kept for old history entries (RemoveLostAndRedirectedStatuses).
+        Status: { ...PROJECT_STATUS_LABELS, Lost: 'Kaybedildi', Redirected: 'Yönlendirildi' },
     },
     OpenIssue: { Type: OPEN_ISSUE_TYPE_LABELS, Status: OPEN_ISSUE_STATUS_LABELS },
     Meeting: {

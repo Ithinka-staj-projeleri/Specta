@@ -2,13 +2,13 @@ import { Permission } from './permission';
 
 /** ProjectStatus as the API sends it (enum as text). Faz 8: the request is a status (UnderReview), not a list. */
 export type ProjectStatus =
-    | 'UnderReview' | 'Planned' | 'Postponed' | 'Active' | 'Closed' | 'Rejected' | 'Lost' | 'Redirected';
+    | 'UnderReview' | 'Planned' | 'Postponed' | 'Active' | 'Closed' | 'Rejected';
 
 export type ProjectStatusCategory = 'Waiting' | 'Planned' | 'Started' | 'Completed' | 'Canceled';
 
 /** Every status in the order screens list them (by category). */
 export const PROJECT_STATUSES: ProjectStatus[] =
-    ['UnderReview', 'Planned', 'Postponed', 'Active', 'Closed', 'Rejected', 'Lost', 'Redirected'];
+    ['UnderReview', 'Planned', 'Postponed', 'Active', 'Closed', 'Rejected'];
 
 /** Turkish status names shown on screen (same as the backend's ProjectStatusNames). */
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
@@ -19,8 +19,6 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
     Active: 'Devam Ediyor',
     Closed: 'Tamamlandı',
     Rejected: 'Reddedildi',
-    Lost: 'Kaybedildi',
-    Redirected: 'Yönlendirildi',
 };
 
 /** The same categories as the backend's ProjectStatusRules.CategoryOf. */
@@ -31,8 +29,6 @@ export const PROJECT_STATUS_CATEGORIES: Record<ProjectStatus, ProjectStatusCateg
     Active: 'Started',
     Closed: 'Completed',
     Rejected: 'Canceled',
-    Lost: 'Canceled',
-    Redirected: 'Canceled',
 };
 
 /** Statuses whose project takes records (work items, risks…); the others are read only (docs/work-items.md → 3.5). */

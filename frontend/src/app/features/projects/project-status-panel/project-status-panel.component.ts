@@ -37,8 +37,6 @@ const STATUS_HINTS: Record<ProjectStatus, string> = {
   Active: 'Proje devam ediyor.',
   Closed: 'Proje tamamlandı; kayıtlar yalnızca okunur.',
   Rejected: 'Talep reddedildi; geri alınana kadar kayıt almaz.',
-  Lost: 'Proje kaybedildi; kayıtlar yalnızca okunur.',
-  Redirected: 'Talep başka bir yere yönlendirildi; kayıtlar yalnızca okunur.',
 };
 
 /**

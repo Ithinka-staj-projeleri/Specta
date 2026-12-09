@@ -10,8 +10,6 @@ public static class ProjectStatusNames
         ProjectStatus.Active => "Devam Ediyor",
         ProjectStatus.Closed => "Tamamlandı",
         ProjectStatus.Rejected => "Reddedildi",
-        ProjectStatus.Lost => "Kaybedildi",
-        ProjectStatus.Redirected => "Yönlendirildi",
         ProjectStatus.Postponed => "Ertelendi",
         ProjectStatus.UnderReview => "Değerlendirmede",
         ProjectStatus.Planned => "Planlandı",

@@ -18,9 +18,7 @@ export interface DashboardProject {
 
 export interface FinishedThisYear {
   closed: number;
-  lost: number;
   rejected: number;
-  redirected: number;
 }
 
 export interface DashboardSummary {

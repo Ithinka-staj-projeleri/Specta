@@ -140,7 +140,7 @@ yetkisiyle); form sonradan değişmez. Kurallar: [work-items.md](work-items.md) 
 | `EntityId` | int | Değişen kaydın `Id`'si |
 | `ProjectId` | int? (FK → Project) | `Project` için kendi `Id`'si; `IProjectRecord` kayıtlarında bağlı olduğu proje |
 | `Action` | `AuditAction` | |
-| `Changes` | string (JSON) | Değişen alanlar: `{"Status": {"old": "Active", "new": "Lost"}}` |
+| `Changes` | string (JSON) | Değişen alanlar: `{"Status": {"old": "Active", "new": "Closed"}}` |
 | `UserId` | int (FK → User) | Kaydın `CreatedById` / `UpdatedById` alanından |
 | `CreatedAt` | DateTime (UTC) | Kaydın `CreatedAt` / `UpdatedAt` alanından |
 
@@ -547,7 +547,7 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `Permission` | *(Faz 7 · A2; `UserRole`'ün yerini aldı)* *(Faz 8 · B9)* `Analysis` (Talep Açma), `ProjectManagement` (Proje Yönetimi), `Approval` (Onay). Faz 7'deki `Sales`, `Development`, `Testing` kalktı; satırları migration `RemoveSalesDevelopmentTestingPermissions` sildi, bu işler artık etiket. Türkçe adları yalnızca `PermissionNames`'te yazılır |
 | `RequestChannel` | `Email` (E-posta), `Phone` (Telefon), `Meeting` (Toplantı), `Other` (Diğer). Faz 4 öncesindeki `Written` / `Verbal` migration ile çevrildi |
 | `ProjectPriority` | `Low`, `Medium`, `High` |
-| `ProjectStatus` | *(Faz 8)* `UnderReview` (Değerlendirmede), `Planned` (Planlandı), `Postponed` (Ertelendi), `Active` (Devam Ediyor), `Closed` (Tamamlandı), `Rejected` (Reddedildi), `Lost` (Kaybedildi), `Redirected` (Yönlendirildi) |
+| `ProjectStatus` | *(Faz 8)* `UnderReview` (Değerlendirmede), `Planned` (Planlandı), `Postponed` (Ertelendi), `Active` (Devam Ediyor), `Closed` (Tamamlandı), `Rejected` (Reddedildi). `Lost` (Kaybedildi) ve `Redirected` (Yönlendirildi) `RemoveLostAndRedirectedStatuses` ile kalktı; bu projeler Reddedildi oldu |
 | `ProjectStatusCategory` | *(Faz 8, saklanmaz)* `Waiting`, `Planned`, `Started`, `Completed`, `Canceled`; eşleşme [work-items.md](work-items.md) → 3.4 |
 | `WorkItemStatus` | *(Faz 8, sabit)* `Backlog` (Bekleyen), `Todo` (Yapılacak), `InProgress` (Devam Ediyor), `InReview` (İncelemede), `Done` (Tamamlandı), `Canceled` (İptal Edildi), `Duplicate` (Mükerrer) |
 | `WorkItemStatusCategory` | *(Faz 8, saklanmaz)* `Waiting` (Backlog), `NotStarted` (Todo), `Started` (InProgress, InReview), `Completed` (Done), `Canceled` (Canceled, Duplicate) |
