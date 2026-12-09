@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { takesRecords } from '../../shared/models/project-status';
 import { ProjectPickerComponent } from '../../shared/components/project-picker/project-picker.component';
 import { RiskListComponent } from './risk-list/risk-list.component';
 
@@ -9,4 +10,7 @@ import { RiskListComponent } from './risk-list/risk-list.component';
   styleUrl: './risks-page.component.scss',
   templateUrl: './risks-page.component.html',
 })
-export class RisksPageComponent {}
+export class RisksPageComponent {
+  /** Değerlendirmede, Planlandı and Devam Ediyor take records; the project detail tabs use the same rule. */
+  readonly takesRecords = takesRecords;
+}

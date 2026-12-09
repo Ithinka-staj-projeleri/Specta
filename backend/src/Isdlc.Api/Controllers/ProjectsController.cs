@@ -81,7 +81,7 @@ public class ProjectsController(
         return await statusService.ChangeStatusAsync(projectId, request, cancellationToken);
     }
 
-    /// <summary>Rejects the project with the Talep Ret / Erteleme Formu (Approval).</summary>
+    /// <summary>Rejects the project with a rejection decision (Approval).</summary>
     [HttpPost("{projectId:int}/reject")]
     [ProducesResponseType<ProjectDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -116,7 +116,7 @@ public class ProjectsController(
         return await statusService.ResumeAsync(projectId, request, cancellationToken);
     }
 
-    /// <summary>The project's filled-in Talep Ret / Erteleme Formları, newest first.</summary>
+    /// <summary>The project's filled-in rejection / postponement decisions, newest first.</summary>
     [HttpGet("{projectId:int}/request-decisions")]
     [ProducesResponseType<IReadOnlyList<RequestDecisionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

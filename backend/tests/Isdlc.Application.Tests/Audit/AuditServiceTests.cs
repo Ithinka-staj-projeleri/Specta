@@ -163,7 +163,7 @@ public class AuditServiceTests(DatabaseFixture database)
         {
             db.Risks.Add(new Risk
             {
-                ProjectId = projectId, Code = "RSK-001", Title = "ERP gecikmesi", Category = RiskCategory.Technical,
+                ProjectId = projectId, Code = "RSK-001", Title = "ERP gecikmesi",
                 Probability = 4, Impact = 5, OwnerUserId = developerId,
             });
             await db.SaveChangesAsync();

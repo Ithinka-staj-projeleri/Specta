@@ -13,8 +13,8 @@ biçiminde, hatalar `ProblemDetails`, JSON alanları camelCase.
 
 | # | Konu | Karar |
 | --- | --- | --- |
-| S1 | Ne aranır? | **Projeler** (talepler ve ek geliştirmeler dahil): Proje No ve ad. **Açık konular, riskler, gereksinimler:** kod ve başlık (`Title`). **Tutanaklar:** kod ve gündem (`Agenda`; tutanağın başlığı yoktur). Açıklama, not gibi uzun metinler aranmaz |
-| S2 | Eşleşme | Arama metni kırpılır; alanın **içinde geçmesi** yeterlidir (`Contains`). Büyük / küçük harf fark etmez (veritabanı collation'ı). **Proje No** bir istisnadır: proje listesindeki aramayla aynı kural uygulanır; tam eşleşme gerekir ("14", 114'ü bulmaz) ve projenin ek geliştirmeleri de bulunur ("14" → "14 / EG-01") |
+| S1 | Ne aranır? | **Projeler** (talepler dahil): Proje No ve ad. **Açık konular, riskler, gereksinimler:** kod ve başlık (`Title`). **Tutanaklar:** kod ve gündem (`Agenda`; tutanağın başlığı yoktur). Açıklama, not gibi uzun metinler aranmaz |
+| S2 | Eşleşme | Arama metni kırpılır; alanın **içinde geçmesi** yeterlidir (`Contains`). Büyük / küçük harf fark etmez (veritabanı collation'ı). **Proje No** bir istisnadır: proje listesindeki aramayla aynı kural uygulanır; tam eşleşme gerekir ("14", 114'ü bulmaz) |
 | S3 | En az / en çok | `q` en az **2**, en fazla **100** karakterdir (kırpıldıktan sonra). Kısa ya da uzun metin `400` döner. Ekran 2 karakterden önce istek göndermez |
 | S4 | Sonuç sayısı | Her türden en fazla **5** sonuç döner; her grubun yanında toplam eşleşme sayısı (`totalCount`) gelir. Ekran "5 / 12" gibi gösterir; "tümünü gör" sayfası MVP'de yoktur |
 | S5 | Sıralama | Her grupta önce açık olanlar (proje `Active` ya da `Postponed`; açık konu ve risk `Closed` değil; gereksinim `Cancelled` değil), sonra en yeni kayıt (`Id` büyük olan) önce. Tutanak kapanmaz: en yeni toplantı tarihi önce |
@@ -40,10 +40,9 @@ Boş grup da gönderilir (`items: []`, `totalCount: 0`); ekran boş grupları g�
 ```json
 {
   "projects": {
-    "totalCount": 2,
+    "totalCount": 1,
     "items": [
-      { "id": 14, "code": "14", "name": "Bayi Portalı", "status": "Active" },
-      { "id": 21, "code": "14 / EG-01", "name": "Bayi Portalı — raporlama modülü", "status": "Active" }
+      { "id": 14, "code": "14", "name": "Bayi Portalı", "status": "Active" }
     ]
   },
   "openIssues": {
@@ -86,7 +85,7 @@ Kod: `frontend/src/app/features/search/` (servis ve modeller), arama kutusu `cor
 
 ## Testler
 
-- `SearchServiceTests` (veritabanıyla): her tür kendi alanında bulunur; Proje No tam eşleşir ve ek geliştirmeleri bulur;
+- `SearchServiceTests` (veritabanıyla): her tür kendi alanında bulunur; Proje No tam eşleşir;
   büyük / küçük harf fark etmez; en fazla 5 satır ve doğru `totalCount`; açıklar önce; iyileştirme önerisi projeler grubuna karışmaz.
 - Testler kendi kayıtlarını benzersiz bir kelimeyle oluşturur; seed verisine bağlı sayı beklemez (AGENTS.md Bölüm 9).
 - Frontend: arama modelinin bağlantı kurma ve gruplama fonksiyonları için birim testleri.
@@ -101,4 +100,4 @@ Kod: `frontend/src/app/features/search/` (servis ve modeller), arama kutusu `cor
 
 1. **Açıklamalar aranmalı mı?** Öneri: hayır (S1). Uzun metinde `Contains` yavaşlar ve gürültülü sonuç verir; gerekirse sonra eklenir.
 2. **Tutanakta gündem başlık sayılır mı?** Öneri: evet (S1); tutanağın ayrı bir başlık alanı yoktur.
-3. **Ek geliştirme projeler grubunda mı?** Öneri: evet; kodu ("14 / EG-01") zaten projesiyle birlikte görünür.
+3. ~~**Ek geliştirme projeler grubunda mı?**~~ Ek geliştirme 9 Aralık 2026'da kalktı.

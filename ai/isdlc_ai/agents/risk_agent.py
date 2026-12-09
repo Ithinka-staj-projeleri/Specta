@@ -17,13 +17,13 @@ from pydantic import BaseModel, Field, ValidationError
 from isdlc_ai.agents.base import InvalidItem, RunInfo, Task, blank_to_none, found_in, run_task, short_reason
 from isdlc_ai.llm import LlmClient
 from isdlc_ai.masking import PLACEHOLDER
-from isdlc_ai.schemas import RiskCategory, RiskSuggestion
+from isdlc_ai.schemas import RiskSuggestion
 
 
 class LlmRisk(BaseModel):
     title: str
     description: str | None = None
-    category: str | None = Field(default=None, description="One of: " + ", ".join(c.value for c in RiskCategory))
+    category: str | None = Field(default=None, description="One of the category names in the message, as written")
     evidence: str
 
 
@@ -51,7 +51,7 @@ class MitigateLlmOutput(BaseModel):
     items: list[LlmMitigation]
 
 
-IDENTIFY = Task("risk.identify", "risk/identify.v2", IdentifyLlmOutput)
+IDENTIFY = Task("risk.identify", "risk/identify.v3", IdentifyLlmOutput)
 ASSESS = Task("risk.assess", "risk/assess.v1", AssessLlmOutput)
 MITIGATE = Task("risk.mitigate", "risk/mitigate.v2", MitigateLlmOutput)
 
@@ -62,6 +62,8 @@ class RiskInput:
     source_text: str
     source_label: str = "Toplantı notları"
     current_step: str | None = None
+    # The company's own risk categories (names); the model picks one of them, or none when the list is empty.
+    categories: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -96,6 +98,8 @@ class RiskAgent:
 
     def identify(self, source: RiskInput) -> RiskResult:
         message = _header(source.project_code, source.current_step)
+        if source.categories:
+            message += ["", "Kategoriler:"] + [f"- {name}" for name in source.categories]
         message += ["", f"{source.source_label}:", '"""', source.source_text.strip(), '"""']
         task_run = run_task(self._llm, IDENTIFY, "\n".join(message))
 
@@ -103,10 +107,14 @@ class RiskAgent:
         for raw in task_run.output.items:
             data = blank_to_none(raw.model_dump(), "description", "category")
             warnings = []
-            if data["category"] is not None and data["category"] not in {c.value for c in RiskCategory}:
-                # A wrong category does not make the risk useless; the person picks one in the form.
-                warnings.append("Model geçerli bir kategori vermedi; kategoriyi seçin.")
-                data["category"] = None
+            if data["category"] is not None:
+                # The name as the company wrote it; the model may change the case.
+                known = {name.casefold(): name for name in source.categories}
+                category = known.get(data["category"].strip().casefold())
+                if category is None and source.categories:
+                    # A wrong category does not make the risk useless; the person picks one in the form.
+                    warnings.append("Model geçerli bir kategori vermedi; kategoriyi seçin.")
+                data["category"] = category
             try:
                 risk = RiskSuggestion.model_validate(data)
             except ValidationError as error:

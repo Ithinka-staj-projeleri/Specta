@@ -39,7 +39,7 @@ Eşikler prototipteki ısı haritasıyla aynıdır. Hesap tek yerde yazılır (`
 
 Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktası yoktur.
 
-**Liste filtreleri** (hepsi isteğe bağlı): `status` (`RiskStatus`), `category` (`RiskCategory`), `severity` (`RiskSeverity`),
+**Liste filtreleri** (hepsi isteğe bağlı): `status` (`RiskStatus`), `categoryId` (şirketin kategorisi), `severity` (`RiskSeverity`),
 `probability` ve `impact` (ikisi birlikte gönderilir → ısı haritasında tıklanan hücre), sayfalama `page`, `pageSize`.
 **Sıralama:** kapanmamışlar önce; sonra skor (yüksek olan önce); sonra `Code`.
 
@@ -51,7 +51,8 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
   "id": 7,
   "code": "RSK-001",
   "title": "ERP servis dokümantasyonu eksik",
-  "category": "Technical",
+  "categoryId": 3,                    // null: kategori seçilmedi
+  "categoryName": "Teknik",
   "probability": 4,
   "impact": 4,
   "score": 16,
@@ -74,7 +75,7 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
 {
   "title": "ERP servis dokümantasyonu eksik",
   "description": null,
-  "category": "Technical",
+  "categoryId": 3,
   "probability": 4,
   "impact": 4,
   "mitigation": "Servis sahibiyle teknik çalıştay; POC ile doğrulama",
@@ -98,11 +99,24 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
 | --- | --- | --- |
 | `title` | Zorunlu, en fazla 300 karakter | "Risk tanımı zorunludur." |
 | `description` | İsteğe bağlı, en fazla 2000 karakter | |
-| `category` | Zorunlu | "Kategori seçilmelidir." |
+| `categoryId` | İsteğe bağlı. Yeni seçilen kategori şirketin aktif kategorisi olmalı; sonradan pasife alınan kategori riskte kalabilir | `errors.categoryId`: "Seçilen risk kategorisi bulunamadı ya da pasif." |
 | `probability`, `impact` | Zorunlu, 1–5 | "Olasılık 1 ile 5 arasında olmalıdır.", "Etki 1 ile 5 arasında olmalıdır." |
 | `mitigation` | İsteğe bağlı, en fazla 2000 karakter | |
 | `ownerUserId` | Zorunlu; aktif bir kullanıcı olmalı | "Sorumlu seçilmelidir.", "Seçilen sorumlu aktif bir kullanıcı değil." |
 | `status` | `PUT`'ta zorunlu. Yeni risk her zaman `Open` başlar | |
+
+## Risk kategorileri
+
+Kategoriler **şirketin kendi listesidir** (`RiskCategory`, Yönetim → Risk Kategorileri; `AddRiskCategories`). Gereksinim türleri
+gibi: Şirket Yöneticisi ekler, adını değiştirir, pasife alır; silinmez. Riskte kategori isteğe bağlıdır; yeni şirketin kategorisi
+yoktur. Eski sabit kategoriler (Risk Analiz Formu'ndan: Teknik, Kapsam, Paydaş, Takvim, Maliyet, Veri, Güvenlik / Gizlilik,
+Tedarikçi) onları kullanan şirketlere bu adlarla taşındı.
+
+| Uç nokta | Açıklama | Cevap |
+| --- | --- | --- |
+| `GET /risk-categories?activeOnly=true` | Şirketin kategorileri, ada göre; `activeOnly` pasifleri çıkarır | `200` `RiskCategoryDto[]` (`id`, `name`, `isActive`) |
+| `POST /risk-categories` | Yeni kategori (`{ "name": "Teknik" }`, en fazla 50 karakter) | `201`; `403` Şirket Yöneticisi değil; `409` ad şirkette var |
+| `PUT /risk-categories/{id}` | Ad ve aktiflik (`{ "name": "...", "isActive": false }`) | `200`; `403`, `404`, `409` |
 
 ## Hata durumları
 
@@ -128,7 +142,7 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
 
 | Katman | Dosyalar |
 | --- | --- |
-| `Isdlc.Domain/Risks/` | `Risk`, `RiskCategory`, `RiskStatus`, `RiskSeverity` |
+| `Isdlc.Domain/Risks/` | `Risk`, `RiskCategory` (şirketin kategorisi), `RiskStatus`, `RiskSeverity` |
 | `Isdlc.Application/Risks/` | `IRiskService`, `RiskService`, DTO'lar, `RiskRules` (skor, seviye; saf kurallar) |
 | `Isdlc.Infrastructure/Risks/` | `RiskConfiguration` |
 | `Isdlc.Api/Controllers/` | `RisksController` (yollar tam yazılır: `/api/v1/projects/{projectId:int}/risks`) |
@@ -166,7 +180,7 @@ Butonlar `GET /agents/status` → `riskAssistantEnabled` doğruysa ve proje akti
     {
       "title": "ERP test ortamı geç gelirse entegrasyon testleri gecikir.",
       "description": null,
-      "category": "Technical",          // null: model kategori vermedi, kişi seçer
+      "categoryId": 3, "categoryName": "Teknik", // null: model kategori vermedi, kişi seçer
       "probability": 4, "impact": 4,     // null: model puanlamadı (warnings nedenini söyler)
       "score": 16, "severity": "High",   // RiskRules ile hesaplanır
       "assessmentReason": "Erişim tarihi belli ama test ortamı henüz kurulmamış.",
@@ -192,7 +206,7 @@ Butonlar `GET /agents/status` → `riskAssistantEnabled` doğruysa ve proje akti
 | `sourceText` | Zorunlu, en fazla 20000 karakter. E-posta, telefon, IBAN ve TCKN modele gitmeden gizlenir; **yalnızca sahte veri** |
 | `title`, `description` (puan önerisi) | Formdaki kurallar: zorunlu / 300, isteğe bağlı / 2000 |
 | `probability`, `impact` | İkisi de 1–5 ise gönderilir; biri eksik ya da aralık dışındaysa ikisi de `null` olur ve uyarı eklenir |
-| `category` | `RiskCategory` değerlerinden biri değilse `null` |
+| `categoryId`, `categoryName` | Servise şirketin aktif kategorilerinin adları gönderilir; model bunlardan birini seçer (büyük/küçük harf fark etmez). Listede olmayan ad ya da hiç kategori yoksa `null` |
 | `title` (öneri) | Boş ya da 300 karakterden uzun öneri atlanır ve `skippedCount`'a eklenir |
 | `warnings` | Ajanın uyarıları: dayanak metinde bulunamadı, model puanlamadı, geçersiz kategori / puan |
 

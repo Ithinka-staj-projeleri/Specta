@@ -40,7 +40,7 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Modül | Kod adı | Kısaca |
 | --- | --- | --- |
 | Giriş ve kullanıcı/rol yönetimi | `Identity` | Kullanıcı girişi, roller |
-| Talepler ve projeler | `Projects` | Talep kaydı, tek proje listesi, proje detayı, projenin durumu ve Talep Ret / Erteleme Formu |
+| Talepler ve projeler | `Projects` | Talep kaydı, tek proje listesi, proje detayı, projenin durumu ve ret / erteleme kararları |
 | Görevler (Faz 8) | `WorkItems` | Projede aşama ve görev, sorumlular, etiketler, bekleme bağlantıları, görev ekleri, proje şablonları (bkz. [docs/work-items.md](docs/work-items.md)) |
 | Gereksinimler | `Requirements` | Gereksinim / User Story kayıtları |
 | Risk yönetimi | `Risks` | Risk kaydı, olasılık × etki skoru |
@@ -53,6 +53,7 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Yapay zekâ yardımcıları | `Agents` | Toplantı notlarından karar ve aksiyon önerisi (ekip onayıyla MVP'ye alındı); metinden risk, risk için puan ve önleyici aksiyon önerisi; e-postadan talep taslağı (Faz 5 · F6); ses kaydından tutanak notları (Faz 5 · F5) |
 | Mesajlar | `Chat` | Özel konuşma, proje ekibinin grup konuşması ve yapay zekâ asistanıyla konuşma; anlık iletim SignalR ile (bkz. [docs/chat.md](docs/chat.md); ekip onayı bekliyor) |
 | Bilgi Bankası | `KnowledgeBase` | Şirketin belgeleri (.txt, .md, .docx) ve bu belgelerden cevaplanan sorular (bkz. [docs/knowledge-base.md](docs/knowledge-base.md); ekip onayı bekliyor) |
+| Entegrasyonlar (Faz 9) | `Integrations` | Azure DevOps bağlantısı: görevlerin Azure Boards ile iki yönlü eşitlenmesi (bkz. [docs/azure-devops.md](docs/azure-devops.md)) |
 
 **Sonraki sürümlere bırakılanlar:** Test & UAT, Teklif & Maliyet, Kaynak Planlama, Faturalama,
 Proje Devir, Otomasyon, toplantı ve risk yardımcıları dışındaki AI özellikleri (bkz. [docs/ai-vision.md](docs/ai-vision.md)).
@@ -160,7 +161,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Kişinin çalıştığı projeler (projeye atanan, görev atanan ya da açık konu sorumlusu; listedeki "Tüm kişiler" filtresi ve paneldeki "Benim projelerim") | `ProjectPeople.WorksOn` (`GET /projects?personId=`) |
 | Proje durumu (Faz 8) | `ProjectStatus` (`UnderReview` Değerlendirmede, `Planned` Planlandı, `Postponed` Ertelendi, `Active` Devam Ediyor, `Closed` Tamamlandı, `Rejected` Reddedildi, `Lost` Kaybedildi, `Redirected` Yönlendirildi); kurallar `ProjectStatusRules` (kategori, kayıt alan durumlar, gereken yetki). Talep = `UnderReview` durumundaki proje; Talepler ve Projeler tek listedir |
 | Durum değiştirme / reddetme / erteleme / geri alma | `IProjectStatusService` (`PUT /projects/{id}/status`, `POST …/reject`, `…/postpone`, `…/resume`; bkz. [docs/work-items.md](docs/work-items.md) → 4.7) |
-| Talep Ret / Erteleme (karar, karar tarihi, gerekçe, yeniden değerlendirme tarihi; kararı veren kaydı oluşturan kullanıcıdır) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `Explanation`, `ReevaluationDate`) |
+| Ret / erteleme kararı (karar, karar tarihi, gerekçe, yeniden değerlendirme tarihi; kararı veren kaydı oluşturan kullanıcıdır) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `Explanation`, `ReevaluationDate`) |
 | Öncelik | `ProjectPriority` (`Low` Düşük, `Medium` Normal, `High` Yüksek, `Urgent` Acil; talep formunda sorulur) |
 | Kullanıcı | `User` |
 | Uzmanlık alanları / "benimle nasıl çalışılır" notu | `User.Expertise` (virgülle ayrılmış metin), `User.WorkingNote` (Faz 5 · F9) |
@@ -170,17 +171,16 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Platform Yöneticisi / Şirket Yöneticisi | `User.IsPlatformAdmin` (şirketi ve yetkisi yok, `TenantId` boş) / `User.IsTenantAdmin` (işaret; Şirket Yöneticisi bütün yetkilere sahiptir, `PermissionRules.Effective`); `ICurrentUserService.IsPlatformAdmin`, `IsTenantAdmin` |
 | Geçici parola / parola değiştirme | `User.MustChangePassword`; `POST /auth/change-password` (`ChangePasswordDto`, en az 12 karakter, `PasswordRules`) |
 | Şirket içi kullanıcı yönetimi / şirket yönetimi | `IUserAdminService` (`/users/manage`, `POST`/`PUT /users`, `reset-password`; yalnızca Şirket Yöneticisi) / `ITenantService` (`/tenants`; yalnızca Platform Yöneticisi, `GET /tenants/current` herkes) |
-| Yetki / kullanıcının yetkileri (Faz 7, A2; Faz 8 · B9'da üçe indi) | `Permission`: `Analysis` (Analiz: talep açmak), `ProjectManagement` (Proje Yönetimi: aşamalar, bekleme bağlantıları, projeyi Tamamlandı'ya alıp çıkarmak), `Approval` (Onay: ret, erteleme, geri alma; "Onay gerekir" işaretli görevi Tamamlandı'ya almak ve işareti değiştirmek). Adları `PermissionNames.ToDisplayName()`. `UserPermission`: kullanıcı başına sıfır ya da daha fazla. Bunların dışındaki her iş (görev eklemek, düzenlemek, sorumlu, etiket, durum, belge; risk, açık konu, tutanak, gereksinim, panel, arama, yapay zekâ) şirketteki herkese açıktır (bkz. [docs/work-items.md](docs/work-items.md) → Kim ne yapabilir) |
+| Yetki / kullanıcının yetkileri (Faz 7, A2; Faz 8 · B9'da üçe indi) | `Permission`: `Analysis` (Talep Açma: talep açmak), `ProjectManagement` (Proje Yönetimi: aşamalar, bekleme bağlantıları, projeyi Tamamlandı'ya alıp çıkarmak), `Approval` (Onay: ret, erteleme, geri alma; "Onay gerekir" işaretli görevi Tamamlandı'ya almak ve işareti değiştirmek). Adları `PermissionNames.ToDisplayName()`. `UserPermission`: kullanıcı başına sıfır ya da daha fazla. Bunların dışındaki her iş (görev eklemek, düzenlemek, sorumlu, etiket, durum, belge; risk, açık konu, tutanak, gereksinim, panel, arama, yapay zekâ) şirketteki herkese açıktır (bkz. [docs/work-items.md](docs/work-items.md) → Kim ne yapabilir) |
 | Eksik yetki mesajı | Rol ya da hazır yetki seti yoktur; yetkiler kutularından tek tek verilir. `PermissionMessages` (yetkinin adı ve şirket yöneticilerinin adları; ekran ve 403 aynı metni kullanır) |
 | Şirkete özel alan (Faz 7, A6) | `CustomField` / değeri `Project.CustomValues` |
 | Yapay zekâ kullanım kaydı (Faz 7, A9) | `AiUsage`; şirketin modeli `Tenant.AiModel` |
-| Ek geliştirme (devam eden projeye ek modül / geliştirme) ve ait olduğu proje | `Project` (`Project.ParentProjectId` dolu; kodu `14 / EG-01`) |
 | Oluşturan / güncelleyen bilgisi | `AuditableEntity` (`CreatedAt`, `CreatedById`, `UpdatedAt`, `UpdatedById`) |
 | Gereksinim (User Story dahil) | `Requirement` |
 | Gereksinim türü / önceliği / durumu | `RequirementType` (şirketin tanımladığı liste, Etiketler gibi; `Requirement.TypeId` isteğe bağlı; `/requirement-types`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
 | Kabul ölçütleri | `AcceptanceCriteria` |
 | Risk | `Risk` (`Probability`, `Impact`, `Score`; skor saklanmaz, hesaplanır) |
-| Risk kategorisi / durumu / seviyesi | `RiskCategory`, `RiskStatus` (`Open`, `Monitoring`, `Closed`), `RiskSeverity` (`Low`, `Medium`, `High`) |
+| Risk kategorisi / durumu / seviyesi | `RiskCategory` (şirketin tanımladığı liste, Gereksinim türleri gibi; `Risk.CategoryId` isteğe bağlı; `/risk-categories`), `RiskStatus` (`Open`, `Monitoring`, `Closed`), `RiskSeverity` (`Low`, `Medium`, `High`) |
 | Önleyici aksiyon | `Risk.Mitigation` |
 | Açık konu | `OpenIssue` |
 | Açık konu türü / durumu | `OpenIssueType` (`Question`, `Action`, `Decision`, `ChangeRequest`, `Dependency`, `Assumption`), `OpenIssueStatus` (`Open`, `InProgress`, `Closed`) |
@@ -205,6 +205,9 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Görev eki (belge) / dosya depolama | `Attachment` / `IFileStorage`, `LocalFileStorage` |
 | Proje şablonu | `ProjectTemplate` (`Content`: aşamalar, görevler, bağlantılar; JSON) |
 | Bilgi Bankası belgesi / durumu / cevabı | `KnowledgeDocument` (`KnowledgeDocumentStatus`: `Indexed`, `Failed`; kurallar `KnowledgeDocumentRules`) / `KnowledgeAnswerDto` (kaydedilmez); servis `IKnowledgeBaseService` (`/knowledge-base`, bkz. [docs/knowledge-base.md](docs/knowledge-base.md)) |
+| Azure DevOps bağlantısı (şirket başına; organizasyon adresi ve şifreli erişim anahtarı) / projenin Azure bağlantısı / görevin Azure karşılığı | `AzureDevOpsConnection` / `AzureDevOpsProjectLink` / `AzureDevOpsWorkItemLink`; eşitleme durumu `AzureDevOpsSyncStatus` (`Pending`, `Synced`, `Failed`, `Paused`; saklanmaz, `AzureDevOpsSyncRules.StatusOf`); Azure çağrıları `IAzureDevOpsClient`, eşitleme `IAzureDevOpsSyncService` ve dakikalık `AzureDevOpsSyncWorker` (bkz. [docs/azure-devops.md](docs/azure-devops.md)) |
+| Dış sistem anahtarının şifrelenmesi | `ISecretProtector` (ASP.NET Core Data Protection) |
+| Arka plan işinin kimin adına çalıştığı (giriş yapan kullanıcı yokken) | `IBackgroundUser.ActAs(userId, tenantId)`; API'de `CurrentUserService` (`ICurrentUserService`'i de sağlar) |
 | Konuşma / türü / üyesi / mesajı | `Conversation` / `ConversationKind` (`Direct` özel, `Project` proje grubu, `Assistant` asistan) / `ConversationMember` (okunma yeri `LastReadMessageId`; proje grubunda üyelik `ProjectPeople.WorksOn` ile hesaplanır) / `ChatMessage` (`AuthorKind`: `User`, `Assistant`); servis `IChatService`, kurallar `ChatRules`, anlık iletim `IChatNotifier` (bkz. [docs/chat.md](docs/chat.md)) |
 | Yapay zekâ çağrılarının ortak kontrolü (şirket anahtarları, token sınırı, kullanım kaydı) | `AgentGate` (`AgentService` ve `KnowledgeBaseService` kullanır) |
 | Yapay zekâ yardımcısı / önerisi | `Agents` modülü; tutanak önerileri `MeetingSuggestionsDto`, risk önerileri `RiskSuggestionsDto` ve `RiskAssessmentSuggestionDto`, e-postadan talep taslağı `RequestDraftDto`, ses kaydının metni `MeetingTranscriptDto`, metinden şablon taslağı `TemplateDraftDto` (dosyanın metni `DocumentText`) (kaydedilmez, formu doldurur) |
@@ -312,6 +315,10 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
 - **Dosyalar (Faz 8 · B3):** Yüklenen dosyalar `IFileStorage` ile saklanır (bugün `LocalFileStorage`, klasör `Storage:RootPath`, boşsa
   `App_Data/files`; git dışında). Diskteki ad uygulamanın ürettiği anahtardır, kullanıcının dosya adı yola girmez. Dosya yalnızca API
   üzerinden, kayıt şirket filtresinden geçerek indirilir; kaldırılan ekin kaydı ve dosyası saklanır (bkz. [docs/work-items.md](docs/work-items.md) → 6).
+- **Dış sistem anahtarları (Faz 9):** Azure DevOps erişim anahtarı (PAT) gibi anahtarlar repoya ve `appsettings`'e yazılmaz;
+  Şirket Yöneticisi ekrandan girer, `ISecretProtector` ile şifreli saklanır, hiçbir API cevabında, logda ya da denetim kaydında
+  yer almaz (yalnızca son 4 karakteri gösterilir). Data Protection anahtarları `DataProtection:KeysPath` klasöründedir (boşsa
+  `App_Data/keys`; git dışında). Dış sisteme istek yalnızca izin verilen adreslere gider (bkz. [docs/azure-devops.md](docs/azure-devops.md) → 8).
 - **Eşzamanlılık:** `Project.RowVersion` aynı kaydın aynı anda güncellenmesini yakalar ve 409 döner.
 - **Seed (Faz 8 · B8):** Şirketlere şablon kopyalanmaz; yeni şirket boş başlar (etiketlerini ve proje
   şablonlarını kendisi girer). `Isdlc.Infrastructure/Seed/` yalnızca Ithinka'nındır ve her açılışta yalnızca ona uygulanır

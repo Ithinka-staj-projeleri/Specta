@@ -1,12 +1,10 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import {
-  AbstractControl,
   FormBuilder,
   FormControl,
   FormRecord,
   ReactiveFormsModule,
-  ValidationErrors,
   ValidatorFn,
   Validators,
 } from '@angular/forms';
@@ -30,10 +28,6 @@ import { RequestEmailAssistantComponent } from '../request-email-assistant/reque
 /** Required, and only spaces does not count as filled in (same as the API). */
 const notBlank: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim() === '' ? { required: true } : null;
-
-/** An add-on needs its project (same as the API). */
-const addOnHasProject: ValidatorFn = (group: AbstractControl): ValidationErrors | null =>
-  group.get('isAddOn')?.value === true && !group.get('parentProjectId')?.value ? { parentProjectMissing: true } : null;
 
 /** Adds the people currently assigned to a picker list if they are not in it (e.g. deactivated since). */
 function withAssigned(users: UserLookup[], assigned: UserSummary[] | undefined): UserSummary[] {
@@ -88,24 +82,11 @@ export class ProjectFormComponent {
   );
 
   /**
-   * A new request without "Analiz": the form is replaced by what is missing and whom to ask
+   * A new request without "Talep Açma": the form is replaced by what is missing and whom to ask
    * (the API answers 403 with the same text). The button that leads here is shown to everyone.
    */
   readonly newRequestBlocked = computed(() =>
     !this.isEdit() && !this._auth.hasPermission('Analysis') ? newRequestBlockedMessage(this._admins()) : null);
-
-  /** /requests/new?parentProjectId=14 (from a project's "Ek Geliştirmeler" tab) opens an add-on of that project. */
-  private readonly _parentFromLink = toSignal(
-    this._route.queryParamMap.pipe(map((params) => Number(params.get('parentProjectId')) || null)),
-    { requireSync: true },
-  );
-
-  /** Projects an add-on can be opened on, for the "İlgili proje" list. Loaded only for a new request. */
-  private readonly _parents = rxResource({
-    params: () => (this.isEdit() ? undefined : true),
-    stream: () => this._projectService.list({ acceptsAddOns: true, pageSize: 100 }).pipe(map((page) => page.items)),
-  });
-  readonly parents = computed(() => (this._parents.hasValue() ? this._parents.value() : []));
 
   /** The company's active project templates (Faz 8 · B7). Loaded only for a new request; the choice is hidden without any. */
   private readonly _templateService = inject(ProjectTemplateService);
@@ -146,9 +127,6 @@ export class ProjectFormComponent {
       description: this._fb.nonNullable.control('', [Validators.maxLength(4000)]),
       type: this._fb.nonNullable.control<RequestType>('Unsure', Validators.required),
       priority: this._fb.nonNullable.control<ProjectPriority>('Medium', Validators.required),
-      // New project or an add-on of an existing project; fixed once the request is opened.
-      isAddOn: this._fb.nonNullable.control(false),
-      parentProjectId: this._fb.control<number | null>(null),
       templateId: this._fb.control<number | null>(null),
       // Nobody is assigned until chosen.
       assigneeIds: this._fb.nonNullable.control<number[]>([]),
@@ -156,25 +134,13 @@ export class ProjectFormComponent {
       // One control per active company field, added when the fields load (keyed like the API's "customValues.{key}").
       customValues: new FormRecord<FormControl<unknown>>({}),
     },
-    { validators: [addOnHasProject] },
   );
 
   readonly saving = signal(false);
   private readonly _submitted = signal(false);
 
-  /** Follows the form, so the template can show the add-on fields. */
-  readonly isAddOn = toSignal(this.form.controls.isAddOn.valueChanges, { initialValue: this.form.controls.isAddOn.value });
-  private readonly _parentId = toSignal(this.form.controls.parentProjectId.valueChanges, { initialValue: null });
-
-  /** What "Proje No" shows before saving: the number comes on save; an add-on shows its project's number. */
-  readonly codePreview = computed(() => {
-    const existing = this.existing();
-    if (existing) {
-      return existing.code;
-    }
-    const parent = this.isAddOn() ? this.parents().find((p) => p.id === Number(this._parentId())) : undefined;
-    return parent ? `${parent.code} / EG-…` : 'Otomatik';
-  });
+  /** What "Proje No" shows before saving: the number comes on save. */
+  readonly codePreview = computed(() => this.existing()?.code ?? 'Otomatik');
 
   constructor() {
     // Edit: fill the form once the project has loaded; lock it if the project is no longer active.
@@ -188,8 +154,6 @@ export class ProjectFormComponent {
         description: project.description,
         type: project.type,
         priority: project.priority,
-        isAddOn: !!project.parentProject,
-        parentProjectId: project.parentProject?.id ?? null,
         assigneeIds: project.assignees.map((a) => a.id),
         dueDate: project.dueDate,
         customValues: project.customValues,
@@ -220,12 +184,6 @@ export class ProjectFormComponent {
         group.addControl(field.key, control);
       }
     });
-
-    // Opened from a project's "Ek Geliştirmeler" tab: an add-on of that project.
-    const parentFromLink = this._parentFromLink();
-    if (!this.isEdit() && parentFromLink) {
-      this.form.patchValue({ isAddOn: true, parentProjectId: parentFromLink });
-    }
   }
 
   /** "E-postadan doldur": fills only what the person has not touched yet, so nothing they typed is overwritten. */
@@ -298,17 +256,6 @@ export class ProjectFormComponent {
     return control.errors['maxlength'] ? 'En fazla 500 karakter olabilir.' : 'Geçersiz değer.';
   }
 
-  /** An add-on without its project: a form rule shown under the project list. */
-  parentProjectError(): string | null {
-    const parent = this.form.controls.parentProjectId;
-    if (parent.errors?.['server']) {
-      return parent.errors['server'] as string;
-    }
-    return this.form.errors?.['parentProjectMissing'] && (parent.touched || this._submitted())
-      ? 'Ek geliştirmenin ait olduğu proje seçilmelidir.'
-      : null;
-  }
-
   save(): void {
     this._submitted.set(true);
     if (this.form.invalid || this.saving() || this.locked()) {
@@ -351,8 +298,6 @@ export class ProjectFormComponent {
       description: value.description.trim(),
       type: value.type,
       priority: value.priority,
-      // A <select> gives text; the API wants a number or null. Only an add-on has a project.
-      parentProjectId: value.isAddOn && value.parentProjectId ? Number(value.parentProjectId) : null,
       // Only when opening the project; the API ignores it on an update.
       ...(this.isEdit() ? {} : { templateId: value.templateId ? Number(value.templateId) : null }),
       assigneeIds: value.assigneeIds,

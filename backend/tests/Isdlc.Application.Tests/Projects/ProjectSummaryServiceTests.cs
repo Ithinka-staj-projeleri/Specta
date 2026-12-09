@@ -73,8 +73,8 @@ public class ProjectSummaryServiceTests(DatabaseFixture database)
                 Issue(id, "AK-003", OpenIssueStatus.Open, ownerName: "Müşteri BT"),
                 Issue(id, "AK-004", OpenIssueStatus.Closed, ownerName: "Müşteri BT", closedAt: new DateTime(2026, 11, 20)));
             db.Risks.AddRange(
-                new Risk { ProjectId = id, Code = "RSK-001", Title = "Entegrasyon", Category = RiskCategory.Technical, Probability = 4, Impact = 5, OwnerUserId = analystId },
-                new Risk { ProjectId = id, Code = "RSK-002", Title = "Kapsam", Category = RiskCategory.Scope, Probability = 1, Impact = 2, Status = RiskStatus.Closed, OwnerUserId = analystId });
+                new Risk { ProjectId = id, Code = "RSK-001", Title = "Entegrasyon", Probability = 4, Impact = 5, OwnerUserId = analystId },
+                new Risk { ProjectId = id, Code = "RSK-002", Title = "Kapsam", Probability = 1, Impact = 2, Status = RiskStatus.Closed, OwnerUserId = analystId });
             db.Requirements.AddRange(
                 new Requirement { ProjectId = id, Code = "GR-001", Title = "Giriş", Priority = RequirementPriority.MustHave, Status = RequirementStatus.Approved },
                 new Requirement { ProjectId = id, Code = "GR-002", Title = "Rapor", Priority = RequirementPriority.ShouldHave });

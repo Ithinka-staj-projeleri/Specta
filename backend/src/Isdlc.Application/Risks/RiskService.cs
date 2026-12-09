@@ -16,6 +16,8 @@ public class RiskService(
     ICurrentUserService currentUser,
     INotificationService notifications) : IRiskService
 {
+    public const string CategoryNotAvailable = "Seçilen risk kategorisi bulunamadı ya da pasif.";
+
     public async Task<PagedResult<RiskListItemDto>> ListAsync(
         int projectId, RiskFilter filter, PageRequest pageRequest, CancellationToken cancellationToken)
     {
@@ -33,9 +35,9 @@ public class RiskService(
             query = query.Where(x => x.Status == status);
         }
 
-        if (filter.Category is { } category)
+        if (filter.CategoryId is { } categoryId)
         {
-            query = query.Where(x => x.Category == category);
+            query = query.Where(x => x.CategoryId == categoryId);
         }
 
         if (filter.Severity is { } severity)
@@ -61,7 +63,8 @@ public class RiskService(
                 x.Id,
                 x.Code,
                 x.Title,
-                x.Category,
+                x.CategoryId,
+                x.Category != null ? x.Category.Name : null,
                 x.Probability,
                 x.Impact,
                 x.Probability * x.Impact,
@@ -125,7 +128,7 @@ public class RiskService(
             Code = OpenIssueRules.FormatCode(RiskRules.CodePrefix, number),
             Status = RiskStatus.Open,
         };
-        ApplyContent(risk, request);
+        await ApplyContentAsync(risk, request, cancellationToken);
         dbContext.Risks.Add(risk);
 
         await SaveNewAsync(risk, cancellationToken);
@@ -149,7 +152,7 @@ public class RiskService(
         var previousScore = RiskRules.Score(risk.Probability, risk.Impact);
         var previousStatus = risk.Status;
 
-        ApplyContent(risk, request);
+        await ApplyContentAsync(risk, request, cancellationToken);
         // [Required] on the DTO guarantees a value.
         risk.Status = request.Status!.Value;
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -172,12 +175,20 @@ public class RiskService(
         }
     }
 
-    private static void ApplyContent(Risk risk, CreateRiskDto request)
+    private async Task ApplyContentAsync(Risk risk, CreateRiskDto request, CancellationToken cancellationToken)
     {
+        // A newly chosen category must be one of the company's active categories (another company's is not found);
+        // a category made inactive later may stay on the risk.
+        if (request.CategoryId is { } categoryId && categoryId != risk.CategoryId
+            && !await dbContext.RiskCategories.AnyAsync(c => c.Id == categoryId && c.IsActive, cancellationToken))
+        {
+            throw new FieldValidationException(new Dictionary<string, string[]> { ["categoryId"] = [CategoryNotAvailable] });
+        }
+
         // [Required] and [Range] on the DTO guarantee these values.
         risk.Title = request.Title!.Trim();
         risk.Description = OpenIssueRules.Clean(request.Description);
-        risk.Category = request.Category!.Value;
+        risk.CategoryId = request.CategoryId;
         risk.Probability = request.Probability!.Value;
         risk.Impact = request.Impact!.Value;
         risk.Mitigation = OpenIssueRules.Clean(request.Mitigation);
@@ -251,7 +262,8 @@ public class RiskService(
             x.Code,
             x.Title,
             x.Description,
-            x.Category,
+            x.CategoryId,
+            x.Category != null ? x.Category.Name : null,
             x.Probability,
             x.Impact,
             x.Probability * x.Impact,

@@ -14,7 +14,7 @@ export class RiskService {
     list(projectId: number, filter: RiskFilter, page: number, pageSize: number): Observable<PagedResult<RiskListItem>> {
         let params = new HttpParams().set('page', page).set('pageSize', pageSize);
         if (filter.status) params = params.set('status', filter.status);
-        if (filter.category) params = params.set('category', filter.category);
+        if (filter.categoryId) params = params.set('categoryId', filter.categoryId);
         if (filter.severity) params = params.set('severity', filter.severity);
         if (filter.probability && filter.impact) {
             params = params.set('probability', filter.probability).set('impact', filter.impact);

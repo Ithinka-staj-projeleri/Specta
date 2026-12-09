@@ -1,6 +1,6 @@
 /**
  * Yetki: a fixed, short list, the same in every company; a user can have any number of them, or none. Faz 8 · B9 kept three
- * (Analiz, Proje Yönetimi, Onay); everything else in a project is open to every user. Contract: docs/work-items.md →
+ * (Talep Açma, Proje Yönetimi, Onay); everything else in a project is open to every user. Contract: docs/work-items.md →
  * Kim ne yapabilir. The names are the backend's PermissionNames. There are no roles
  * or ready-made sets: each permission is ticked on its own.
  */
@@ -10,7 +10,7 @@ export type Permission = 'Analysis' | 'ProjectManagement' | 'Approval';
 export const PERMISSIONS: readonly Permission[] = ['Analysis', 'ProjectManagement', 'Approval'];
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
-    Analysis: 'Analiz',
+    Analysis: 'Talep Açma',
     ProjectManagement: 'Proje Yönetimi',
     Approval: 'Onay',
 };
@@ -20,7 +20,7 @@ export interface PermissionCatalog {
     permissions: { value: Permission; name: string }[];
 }
 
-/** "Analiz, Onay" in the list's order; `empty` when there are none. */
+/** "Talep Açma, Onay" in the list's order; `empty` when there are none. */
 export function permissionNames(permissions: readonly Permission[] | null | undefined, empty = 'Yetki yok'): string {
     const names = PERMISSIONS.filter(p => permissions?.includes(p)).map(p => PERMISSION_LABELS[p]);
     return names.length ? names.join(', ') : empty;
@@ -31,7 +31,7 @@ export function askAdmins(admins: readonly string[]): string {
     return admins.length ? `Şirket yöneticinizden isteyin: ${admins.join(', ')}.` : 'Şirket yöneticinizden isteyin.';
 }
 
-/** Shown in place of the request form to someone without "Analiz" (karar 2b; same text as the 403). */
+/** Shown in place of the request form to someone without "Talep Açma" (karar 2b; same text as the 403). */
 export function newRequestBlockedMessage(admins: readonly string[]): string {
     return `Talep açmak için «${PERMISSION_LABELS.Analysis}» yetkisi gerekir. ${askAdmins(admins)}`;
 }

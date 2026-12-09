@@ -23,14 +23,15 @@
                 @if (errorFor('title'); as error) { <span class="error">{{ error }}</span> }
             </label>
 
-            <label class="field" [class.invalid]="errorFor('category')">
+            <label class="field" [class.invalid]="errorFor('categoryId')">
                 Kategori
-                <select formControlName="category">
-                    @for (c of categories; track c) {
-                    <option [value]="c">{{ categoryLabels[c] }}</option>
+                <select formControlName="categoryId">
+                    <option [ngValue]="null">Seçilmedi</option>
+                    @for (c of categories(); track c.id) {
+                    <option [ngValue]="c.id">{{ c.name }}{{ c.isActive ? '' : ' (pasif)' }}</option>
                     }
                 </select>
-                @if (errorFor('category'); as error) { <span class="error">{{ error }}</span> }
+                @if (errorFor('categoryId'); as error) { <span class="error">{{ error }}</span> }
             </label>
 
             <label class="field" [class.invalid]="errorFor('ownerUserId')">

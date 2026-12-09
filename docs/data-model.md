@@ -17,8 +17,7 @@ Tenant       1 ──── * (her tablo)         (Faz 6: TenantId; Tenants tabl
 Tenant       1 ──── * User                (Platform Yöneticisinde TenantId boş)
 User         1 ──── * UserPermission      (Faz 7 · A2: kullanıcının yetkileri)
 Project      1 ──── * ProjectAssignee     (Atananlar; UserId → User)
-Project      1 ──── * Project             (ParentProjectId: ek geliştirme)
-Project      1 ──── * RequestDecision     (Talep Ret / Erteleme Formu)
+Project      1 ──── * RequestDecision     (ret / erteleme kararı)
 Project      1 ──── * Milestone           (Faz 8: aşama)
 Project      1 ──── * WorkItem * ──── 0..1 Milestone   (Faz 8: görev; aşamasız durabilir)
 WorkItem     1 ──── * WorkItemAssignee * ── 1 User     (sorumlular)
@@ -94,13 +93,12 @@ Faz 7 · A2'de `Role` kolonu kalktı; migration her kullanıcıya eski unvanın�
 | Alan | Tür | Not |
 | --- | --- | --- |
 | `Id` | int | |
-| `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Kaldırılan süreç iyileştirme önerilerinde `SI-001` kalır; ek geliştirmede `14 / EG-01` |
+| `Code` | string | Proje No: düz sıra numarası, metin olarak ("14"); talep ve projelerde en büyük numara + 1, otomatik verilir, yıl değişince sıfırlanmaz. Kaldırılan süreç iyileştirme önerilerinde `SI-001` kalır; kaldırılan ek geliştirmelerde `14 / EG-01` kalır (`RemoveAddOns`). Bu kodlar sıraya katılmaz |
 | `Name` | string | Başlık |
 | `Description` | string | En fazla 4000; formda isteğe bağlı (boşsa boş metin) |
 | `Type` | `RequestType` | Tür: `Unsure` (Emin değilim), `Bug` (Hata), `Discussion` (Tartışma), `Feature` (Özellik) |
 | `Priority` | `ProjectPriority` | Öncelik: `Low` (Düşük), `Medium` (Normal), `High` (Yüksek), `Urgent` (Acil). Talep formunda sorulur; varsayılan `Medium` |
 | `Status` | `ProjectStatus` | Faz 8: yeni kayıt `UnderReview`; elle değiştirilir, kuralları `ProjectStatusRules` ([work-items.md](work-items.md) → 3.4) |
-| `ParentProjectId` | int? (FK → Project) | Faz 4 (D3). Ek geliştirmenin ait olduğu yeni yazılım projesi; diğer kayıtlarda boş. Doluysa `Code`'u `14 / EG-01` biçimindedir. Sonra değişmez |
 | `DueDate` | DateOnly? | |
 | `CustomValues` | string? (JSON) | Faz 7 · A6. Şirkete özel alanların değerleri, alan anahtarına göre: `{"butce-onayli":true}`. Değer yoksa boş; pasif alanın değeri saklı kalır. Denetim kaydına tek alan olarak yazılır (bkz. `CustomField`) |
 | `RowVersion` | byte[] | EF Core eşzamanlılık belirteci (SQL Server `rowversion`): aynı anda kaydedilen değişikliğin ikincisi 409 alır |
@@ -116,7 +114,7 @@ Faz 8 · B8'de kalkan alanlar: `ProcessFlowId`, `CurrentStepId`, `RequiresOffer`
 `RequestType`, `CustomerName`, `RequesterName`, `RequesterContact`, `Notes`, `RequestDate`. Talep sahibi, talebi ileten ve notlar
 migration'da açıklamanın sonuna eklendi; şirket bu bilgileri isterse Talep Alanları'ndan kendi alanını açar.
 
-### `RequestDecision` — Talep Ret / Erteleme Formu (Faz 4 · D2)
+### `RequestDecision` — ret / erteleme kararı (Faz 4 · D2)
 
 Şirketin formu (ISDLC-Form-Analiz-007). Kaydedilince projenin durumu `Rejected` ya da `Postponed` olur (yalnızca Onay
 yetkisiyle); form sonradan değişmez. Kurallar: [work-items.md](work-items.md) → 4.7.
@@ -276,7 +274,7 @@ API sözleşmesi: [risks-api.md](risks-api.md).
 | `Code` | string | `RSK-001`, proje içinde artan |
 | `Title` | string | Risk tanımı; en fazla 300 karakter |
 | `Description` | string? | En fazla 2000 karakter |
-| `Category` | `RiskCategory` | |
+| `CategoryId` | int? (FK → RiskCategory) | Şirketin risk kategorisi; isteğe bağlı (`AddRiskCategories`'tan önce sabit `Category` enum'uydu) |
 | `Probability` | int | Olasılık, 1–5 |
 | `Impact` | int | Etki, 1–5 |
 | `Mitigation` | string? | Önleyici aksiyon; en fazla 2000 karakter |
@@ -288,6 +286,20 @@ API sözleşmesi: [risks-api.md](risks-api.md).
 - **Seviye** (`RiskSeverity`) skordan türetilir: 1–7 `Low`, 8–14 `Medium`, 15–25 `High`. Saklanmaz.
 - Veritabanında `Probability` ve `Impact` için 1–5 kontrolü (check constraint) bulunur.
 - Kapatılan risk yeniden açılabilir (`Open`).
+
+### `RiskCategory` — şirketin risk kategorisi
+
+| Alan | Tür | Not |
+| --- | --- | --- |
+| `Id` | int | |
+| `TenantId` | int | |
+| `Name` | string | En fazla 50; şirkette benzersiz (`TenantId`, `Name`) |
+| `IsActive` | bool | Pasif kategori yeni riske verilemez, verildiği kayıtlarda kalır |
+| + `AuditableEntity` alanları | | Denetim kaydına yazılmaz (proje kaydı değil) |
+
+- Gereksinim türleri gibi şirketin listesidir; Şirket Yöneticisi yönetir, yeni şirket boş başlar. `AddRiskCategories` eski sabit
+  kategorileri kullanan şirketlere Türkçe adlarıyla (Teknik, Kapsam, Paydaş, Takvim, Maliyet, Veri, Güvenlik / Gizlilik, Tedarikçi)
+  taşıdı.
 
 ### Seviye ve müşteri uygunluğu (kaldırıldı)
 
@@ -532,7 +544,7 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 
 | Enum | Değerler |
 | --- | --- |
-| `Permission` | *(Faz 7 · A2; `UserRole`'ün yerini aldı)* *(Faz 8 · B9)* `Analysis` (Analiz), `ProjectManagement` (Proje Yönetimi), `Approval` (Onay). Faz 7'deki `Sales`, `Development`, `Testing` kalktı; satırları migration `RemoveSalesDevelopmentTestingPermissions` sildi, bu işler artık etiket. Türkçe adları yalnızca `PermissionNames`'te yazılır |
+| `Permission` | *(Faz 7 · A2; `UserRole`'ün yerini aldı)* *(Faz 8 · B9)* `Analysis` (Talep Açma), `ProjectManagement` (Proje Yönetimi), `Approval` (Onay). Faz 7'deki `Sales`, `Development`, `Testing` kalktı; satırları migration `RemoveSalesDevelopmentTestingPermissions` sildi, bu işler artık etiket. Türkçe adları yalnızca `PermissionNames`'te yazılır |
 | `RequestChannel` | `Email` (E-posta), `Phone` (Telefon), `Meeting` (Toplantı), `Other` (Diğer). Faz 4 öncesindeki `Written` / `Verbal` migration ile çevrildi |
 | `ProjectPriority` | `Low`, `Medium`, `High` |
 | `ProjectStatus` | *(Faz 8)* `UnderReview` (Değerlendirmede), `Planned` (Planlandı), `Postponed` (Ertelendi), `Active` (Devam Ediyor), `Closed` (Tamamlandı), `Rejected` (Reddedildi), `Lost` (Kaybedildi), `Redirected` (Yönlendirildi) |
@@ -544,7 +556,6 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 | `AuditAction` | `Created` (Oluşturuldu), `Updated` (Güncellendi), `Deleted` (Silindi) |
 | `OpenIssueType` | `Question` (Soru), `Action` (Aksiyon), `Decision` (Karar), `ChangeRequest` (Değişiklik Talebi), `Dependency` (Bağımlılık), `Assumption` (Varsayım) |
 | `OpenIssueStatus` | `Open` (Açık), `InProgress` (Devam ediyor), `Closed` (Kapandı) |
-| `RiskCategory` | `Technical` (Teknik), `Scope` (Kapsam), `Stakeholder` (Paydaş), `Schedule` (Takvim), `Cost` (Maliyet), `Data` (Veri), `SecurityPrivacy` (Güvenlik / Gizlilik), `Supplier` (Tedarikçi) |
 | `RiskStatus` | `Open` (Açık), `Monitoring` (İzleniyor), `Closed` (Kapandı) |
 | `RiskSeverity` | `Low` (Düşük, skor 1–7), `Medium` (Orta, 8–14), `High` (Yüksek, 15–25). Saklanmaz, yalnızca DTO'da ve filtrede |
 | `PilotResult` | *(Faz 4 · E5)* `Met` (Karşılandı), `PartiallyMet` (Kısmen karşılandı), `NotMet` (Karşılanmadı) |
@@ -606,8 +617,8 @@ tablosu boşsa yüklenir. Dosyada parola yoktur; geliştirme ortamında test par
 **`Seed/sample-projects.json`** (yalnızca geliştirme ortamı; veritabanında hiç proje yokken yüklenir):
 - `labels`: örnek görevlerin kullandığı etiketler (ad, renk); şirkette aynı adla etiket varsa olduğu gibi kalır.
 - `projects`: her durumdan örnek talep ve projeler. Kullanıcılara `Id` ile değil e-posta ile bağlanır
-  (`ownerEmail`). Reddedilen, kaybedilen ve ertelenen projenin `decision`'ı (Talep Ret /
-  Erteleme Formu) vardır; ek geliştirme `parentCode` ile bağlanır ve ana projesinden sonra yazılır.
+  (`ownerEmail`). Reddedilen, kaybedilen ve ertelenen projenin `decision`'ı (ret / erteleme
+  kararı) vardır.
 - Projenin isteğe bağlı `milestones`, `workItems` ve `links` listeleri proje şablonu biçimindedir (anahtarlar yalnızca o
   projede geçerlidir); görevde ayrıca `status`, `assignees` (e-posta), `dueDate` ve etiket adları (`labels`) bulunur.
   Görevler dosyadaki sırayla `GRV-001`'den numaralanır.

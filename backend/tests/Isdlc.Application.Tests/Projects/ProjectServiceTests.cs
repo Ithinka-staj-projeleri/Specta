@@ -140,7 +140,6 @@ public class ProjectServiceTests(DatabaseFixture database)
         Assert.Equal(RequestType.Bug, project.Type);
         Assert.Equal(ProjectPriority.Urgent, project.Priority);
         Assert.Equal(new DateOnly(2027, 1, 15), project.DueDate);
-        Assert.Null(project.ParentProject);
     }
 
     [Fact]
@@ -212,7 +211,7 @@ public class ProjectServiceTests(DatabaseFixture database)
 
         // Ithinka's company administrator is Mert Kaya (Seed/users.json); other tests may add more, so the start is checked.
         Assert.StartsWith(
-            "Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin: ", error.Message);
+            "Talep açmak için «Talep Açma» yetkisi gerekir. Şirket yöneticinizden isteyin: ", error.Message);
         Assert.Contains("Mert Kaya", error.Message);
     }
 
@@ -337,196 +336,19 @@ public class ProjectServiceTests(DatabaseFixture database)
         Assert.Equal((ProjectStatus.Lost, ProjectStatusCategory.Canceled), (project.Status, project.StatusCategory));
     }
 
-    // ---- Add-ons (ek geliştirme, D3) ----
-
-    /// <summary>A project an add-on can be opened on by default: an accepted request (Devam Ediyor).</summary>
-    private async Task<(int Id, string Code)> AcceptedProjectAsync(int analystId, ProjectStatus status = ProjectStatus.Active)
-    {
-        // Short codes: an add-on adds " / EG-01" and codes are at most 20 characters.
-        var code = $"A{Guid.NewGuid():N}"[..8];
-        return (await InsertProjectAsync(analystId, status, code), code);
-    }
-
-    private static CreateProjectDto AddOnRequest(int analystId, int parentId) =>
-        Request(analystId, "Butona yeni alan") with { ParentProjectId = parentId };
+    // ---- Old add-ons (RemoveAddOns) ----
 
     [Fact]
-    public async Task Create_AddOn_IsARequestUnderItsProjectsNumber()
+    public async Task Create_AfterAnOldAddOnCode_TakesTheNextPlainNumber()
     {
+        // An old add-on keeps its code; it is not a Proje No, so the sequence goes on from the plain numbers.
         var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-
-        var addOn = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-
-        Assert.Equal($"{parent.Code} / EG-01", addOn.Code);
-        Assert.Equal(new ParentProjectDto(parent.Id, parent.Code, "Liste testi"), addOn.ParentProject);
-        Assert.Equal(ProjectStatus.UnderReview, addOn.Status);
-    }
-
-    [Fact]
-    public async Task Create_SecondAddOn_GetsTheNextNumberOfThatProject()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-        var other = await AcceptedProjectAsync(analyst);
-        await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-        await CreateAsync(analyst, AddOnRequest(analyst, other.Id));
-
-        var second = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-
-        Assert.Equal($"{parent.Code} / EG-02", second.Code);
-    }
-
-    [Fact]
-    public async Task Create_AddOn_DoesNotTakeAProjectNo()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
         var before = await CreateAsync(analyst, Request(analyst));
-        await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
+        await InsertProjectAsync(analyst, code: $"{before.Code} / EG-01");
 
         var after = await CreateAsync(analyst, Request(analyst));
 
         Assert.Equal(long.Parse(before.Code) + 1, long.Parse(after.Code));
-    }
-
-    [Fact]
-    public async Task Create_AddOnOfAClosedProject_IsAllowed()
-    {
-        // A delivered project still gets add-ons.
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst, ProjectStatus.Closed);
-
-        var addOn = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-
-        Assert.Equal(parent.Id, addOn.ParentProject?.Id);
-    }
-
-    [Theory]
-    [InlineData(ProjectStatus.UnderReview)] // still a request
-    [InlineData(ProjectStatus.Postponed)]
-    [InlineData(ProjectStatus.Rejected)]
-    [InlineData(ProjectStatus.Lost)]
-    [InlineData(ProjectStatus.Redirected)]
-    public async Task Create_AddOnOfAProjectNotAcceptedOrClosed_Throws400(ProjectStatus status)
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst, status);
-
-        var error = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateAsync(analyst, AddOnRequest(analyst, parent.Id)));
-
-        Assert.Equal("Ek geliştirme yalnızca kabul edilmiş (Planlandı, Devam Ediyor) ya da tamamlanmış bir projeye açılabilir.", error.Message);
-    }
-
-    [Fact]
-    public async Task Create_AddOnOfAnAddOn_Throws400()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-        var addOn = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-
-        var error = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateAsync(analyst, AddOnRequest(analyst, addOn.Id)));
-
-        Assert.Equal("Ek geliştirme yalnızca bir yeni yazılım projesine açılabilir.", error.Message);
-    }
-
-    [Fact]
-    public async Task Create_AddOnOfAMissingProject_Throws400()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-
-        var error = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => CreateAsync(analyst, AddOnRequest(analyst, int.MaxValue)));
-
-        Assert.Equal("Ek geliştirmenin ait olduğu proje bulunamadı.", error.Message);
-    }
-
-    [Fact]
-    public async Task Update_AddOnOfAnotherProject_Throws400()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-        var other = await AcceptedProjectAsync(analyst);
-        var addOn = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-
-        var error = await Assert.ThrowsAsync<BusinessRuleException>(() => AsAsync(analyst, s => s.UpdateAsync(
-            addOn.Id, UpdateOf(AddOnRequest(analyst, other.Id)), CancellationToken.None)));
-
-        Assert.Equal("Ek geliştirmenin ait olduğu proje değiştirilemez.", error.Message);
-    }
-
-    [Fact]
-    public async Task Update_NewProjectIntoAnAddOn_Throws400()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-        var created = await CreateAsync(analyst, Request(analyst));
-
-        var error = await Assert.ThrowsAsync<BusinessRuleException>(() => AsAsync(analyst, s => s.UpdateAsync(
-            created.Id, UpdateOf(AddOnRequest(analyst, parent.Id)), CancellationToken.None)));
-
-        Assert.Equal("Yeni yazılım projesi sonradan ek geliştirmeye çevrilemez.", error.Message);
-    }
-
-    [Fact]
-    public async Task Update_AddOnWithItsOwnProject_ChangesTheInformation()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-        var addOn = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-
-        var updated = (await AsAsync(analyst, s => s.UpdateAsync(
-            addOn.Id, UpdateOf(AddOnRequest(analyst, parent.Id)) with { Name = "İmza alanı" },
-            CancellationToken.None))).Result;
-
-        Assert.Equal("İmza alanı", updated.Name);
-        Assert.Equal(addOn.Code, updated.Code);
-    }
-
-    [Fact]
-    public async Task List_ParentProjectId_ListsOnlyThatProjectsAddOnsNewestFirst()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-        var other = await AcceptedProjectAsync(analyst);
-        var first = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-        var second = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-        await CreateAsync(analyst, AddOnRequest(analyst, other.Id));
-
-        var result = await ListAsync(new ProjectFilter { ParentProjectId = parent.Id });
-
-        Assert.Equal([second.Id, first.Id], result.Items.Select(p => p.Id));
-    }
-
-    [Fact]
-    public async Task List_AcceptsAddOns_ListsOnlyAcceptedOrClosedNewProjects()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var accepted = await AcceptedProjectAsync(analyst);
-        var planned = await AcceptedProjectAsync(analyst, ProjectStatus.Planned);
-        var closed = await AcceptedProjectAsync(analyst, ProjectStatus.Closed);
-        await AcceptedProjectAsync(analyst, ProjectStatus.UnderReview);        // still a request
-        await AcceptedProjectAsync(analyst, ProjectStatus.Rejected);
-        await CreateAsync(analyst, AddOnRequest(analyst, accepted.Id));         // an add-on itself
-
-        var result = await ListAsync(new ProjectFilter { AcceptsAddOns = true, PersonId = analyst });
-
-        Assert.Equal(new[] { accepted.Id, planned.Id, closed.Id }.Order(), result.Items.Select(p => p.Id).Order());
-    }
-
-    [Fact]
-    public async Task List_SearchByProjectNo_AlsoFindsItsAddOns()
-    {
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var parent = await AcceptedProjectAsync(analyst);
-        var addOn = await CreateAsync(analyst, AddOnRequest(analyst, parent.Id));
-
-        var result = await ListAsync(new ProjectFilter { Search = parent.Code });
-
-        // The add-on is listed right before its project.
-        Assert.Equal([addOn.Id, parent.Id], result.Items.Select(p => p.Id));
     }
 
     // ---- Update ----
@@ -537,7 +359,6 @@ public class ProjectServiceTests(DatabaseFixture database)
         Description = request.Description,
         Type = request.Type,
         Priority = request.Priority,
-        ParentProjectId = request.ParentProjectId,
         AssigneeIds = request.AssigneeIds,
         DueDate = request.DueDate,
     };

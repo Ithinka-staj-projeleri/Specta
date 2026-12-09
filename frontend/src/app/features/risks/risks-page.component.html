@@ -7,5 +7,5 @@
 </header>
 
 @if (picker.selected(); as project) {
-<app-risk-list [projectId]="project.id" [readOnly]="project.status !== 'Active'" />
+<app-risk-list [projectId]="project.id" [readOnly]="!takesRecords(project.status)" />
 }

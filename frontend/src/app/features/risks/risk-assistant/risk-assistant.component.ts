@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { AgentService } from '../../agents/agent.service';
 import { RiskSuggestions, SuggestedRisk } from '../../agents/models/risk-suggestions';
-import { RISK_CATEGORY_LABELS, RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES } from '../models/risk';
+import { RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES } from '../models/risk';
 
 const MAX_TEXT = 20_000;
 
@@ -28,7 +28,6 @@ export class RiskAssistantComponent {
     readonly use = output<{ index: number; suggestion: SuggestedRisk }>();
     readonly closed = output<void>();
 
-    protected readonly categoryLabels = RISK_CATEGORY_LABELS;
     protected readonly severityLabels = RISK_SEVERITY_LABELS;
     protected readonly severityTones = RISK_SEVERITY_TONES;
     protected readonly maxText = MAX_TEXT;

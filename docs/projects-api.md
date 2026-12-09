@@ -39,7 +39,6 @@ ileten, iletişim, talep kanalı, eski talep türü, talep tarihi, notlar ve tal
 - Mevcut kayıtlarda talep sahibi, talebi ileten (iletişimiyle) ve notlar açıklamanın sonuna eklendi
   (`Talep sahibi: …`, `Talebi ileten: … (…)`, `Notlar: …`); kanal, tür ve talep tarihi bırakıldı (kayıt tarihi `createdAt`).
 - Bu bilgileri isteyen şirket Talep Alanları'ndan kendi alanını açar.
-- Ek geliştirme artık bir talep türü değildir: `parentProjectId` doluysa kayıt ek geliştirmedir.
 - **Tür** (`type`): Emin değilim (`Unsure`), Hata (`Bug`), Tartışma (`Discussion`), Özellik (`Feature`).
 - **Atananlar** (`assignees`): şirketin sıfır ya da daha fazla aktif kullanıcısı (`ProjectAssignee`); yetki aranmaz. Tek
   "Sorumlu" (`ownerId`) bunun yerine geldi; mevcut sorumlu projenin tek atananı oldu.
@@ -47,30 +46,15 @@ ileten, iletişim, talep kanalı, eski talep türü, talep tarihi, notlar ve tal
 
 Faz 4'teki "Talep Kayıt Formu'na uyum" (D1) kararları bununla geçersiz oldu; Proje No kararı (düz sayı) geçerli.
 
-## Ek geliştirme (Faz 4, D3)
+## Ek geliştirme (kaldırıldı)
 
-Kaynak: şirketin ek geliştirme süreci — "Talep alınır ve projeyle ilişkilendirilir. Proje Kayıt Listesi'nden talebin
-ait olduğu proje bulunur." Talep, yeni projeyle **aynı formdan** girer; fark, hangi projeye ait olduğunun seçilmesidir.
+Faz 4'te (D3) eklenen ek geliştirme `RemoveAddOns` migration'ı ile kalktı. Projeye sonradan gelen iş, Azure DevOps'ta aynı
+projeye yeni bir Epic açılması gibi, **aynı projede yeni bir aşama** olarak eklenir; gereksinimleri Gereksinimler sekmesine,
+işleri o aşamanın görevlerine girilir. Proje Tamamlandı'daysa önce Devam Ediyor'a alınır. Ayrı bir talep gerekiyorsa normal
+yeni talep açılır ve sıradaki Proje No'yu alır.
 
-| # | Konu | Karar |
-| --- | --- | --- |
-| D3-1 | Nereden açılır? | Talepler → Yeni talep. Formun başında "Talep neyle ilgili?": **Yeni yazılım projesi** / **Mevcut projeye ek geliştirme**. Ek geliştirmede "İlgili proje" seçilir. Projenin "Ek Geliştirmeler" sekmesindeki "Yeni ek geliştirme" düğmesi aynı formu o proje seçili açar (`/requests/new?parentProjectId=14`) |
-| D3-2 | Ne kaydedilir? | Ana projeye bağlı **ayrı bir kayıt** (`Project.ParentProjectId`), türü `Request`, durumu `UnderReview`. Kendi görevleri, seviyesi, riskleri ve sekmeleri olur. Talep türü `AdditionalModule` (ekranda "Ek geliştirme") |
-| D3-3 | Numarası | Ana projenin Proje No'su + proje içinde sıra: `14 / EG-01`, `14 / EG-02`. Yeni Proje No almaz; Proje No sırasını etkilemez. Sıra 99'dan sonra büyümeye devam eder (`EG-100`) |
-| D3-4 | Hangi projeye açılabilir? | Yalnızca **yeni yazılım projesine** (türü `Request`, ek geliştirme olmayan) ve proje **kabul edilmişse** (Faz 8: `Planned`, `Active`) ya da **tamamlanmışsa** (`Closed`). Değerlendirmedeki, ertelenmiş, reddedilmiş, kaybedilmiş, yönlendirilmiş bir kayda ve bir ek geliştirmenin kendisine açılamaz (400) |
-| D3-5 | Sonradan değişir mi? | Hayır. Yeni proje ek geliştirmeye, ek geliştirme yeni projeye çevrilemez; ait olduğu proje değiştirilemez (400) |
-| D3-6 | Nerede görünür? | Proje listesinde ana projesinin hemen önünde (`14 / EG-02`, `14 / EG-01`, `14`), kendi durumunun sekmesinde; ana projenin "Ek Geliştirmeler" sekmesinde; Proje No ile arama ana projeyi ve ek geliştirmelerini bulur |
-
-
-- **Okuma:** giriş yapmış her kullanıcı.
-- **Talep açma:** **Analiz** yetkisi olan aktif kullanıcı (karar 1). Diğerleri 403 alır.
-- **Güncelleme:** giriş yapmış her aktif kullanıcı (karar 1), yalnızca kayıt alan projede (karar 2).
-- **Durum:** yalnızca durum uçlarıyla; kim neyi değiştirir [work-items.md](work-items.md) → 3.4'te (Tamamlandı'ya alma ve
-  geri açma Proje Yönetimi, reddetme / erteleme / geri alma Onay, gerisi herkes).
-- **Silme yok.** Yanlış açılmış talep Talep Ret / Erteleme Formu ile reddedilir (`POST /projects/{id}/reject`, Onay).
-- **Eş zamanlı düzenleme:** İstemci `rowVersion` göndermez; temel bilgilerde son kaydeden kazanır, her değişiklik
-  denetim kaydında görünür (proje kayıtlarıyla aynı kural). `Project.RowVersion` aynı anda yapılan iki kaydı
-  yakalamaya devam eder (409).
+Mevcut ek geliştirmeler kendi başına proje olarak kalır: kodları (`14 / EG-01`), görevleri ve kayıtları korunur; yalnızca ana
+projeye bağlantıları (`ParentProjectId`) kalktı. Bu kodlar Proje No sırasına katılmaz.
 
 ## Uç noktalar
 
@@ -82,8 +66,8 @@ ait olduğu proje bulunur." Talep, yeni projeyle **aynı formdan** girer; fark, 
 | `POST /projects` | Yeni talep | `201` `ProjectDto` (`Location: /api/v1/projects/{id}`) |
 | `PUT /projects/{projectId}` | Temel bilgileri güncelle | `200` `ProjectDto` |
 | `PUT /projects/{projectId}/status` | Durumu değiştir (Faz 8) | `200` `ProjectDto` |
-| `POST /projects/{projectId}/reject`, `…/postpone`, `…/resume` | Talep Ret / Erteleme Formu, geri alma (Faz 8) | `200` `ProjectDto` |
-| `GET /projects/{projectId}/request-decisions` | Projenin Ret / Erteleme Formları, yeniden eskiye | `200` `RequestDecisionDto[]` |
+| `POST /projects/{projectId}/reject`, `…/postpone`, `…/resume` | Ret / erteleme kararı, geri alma (Faz 8) | `200` `ProjectDto` |
+| `GET /projects/{projectId}/request-decisions` | Projenin ret / erteleme kararları, yeniden eskiye | `200` `RequestDecisionDto[]` |
 | `GET /users` | Formdaki kişi seçimi için kullanıcı listesi (karar 5) | `200` `UserLookupDto[]` |
 
 Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 4.7.
@@ -93,13 +77,11 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 | Parametre | Açıklama |
 | --- | --- |
 | `status` | `ProjectStatus`, birden fazla verilebilir: `?status=Planned&status=Active` |
-| `search` | Proje No (birebir: `14`, 114'ü bulmaz; ek geliştirmeleri `14 / EG-01` de bulunur) ya da proje adında veya talep sahibinde (firma / birim) geçen metin (büyük/küçük harf duyarsız) |
+| `search` | Proje No (birebir: `14`, 114'ü bulmaz) ya da proje adında veya talep sahibinde (firma / birim) geçen metin (büyük/küçük harf duyarsız) |
 | `personId` | Kişinin çalıştığı projeler ("Tüm kişiler" filtresi): atandığı, görev atandığı ya da açık konunun sorumlusu olduğu projeler (`ProjectPeople.WorksOn`; görev bitmiş, konu kapanmış olsa da) |
-| `parentProjectId` | Yalnızca bu projenin ek geliştirmeleri ("Ek Geliştirmeler" sekmesi) |
-| `acceptsAddOns` | `true`: yalnızca ek geliştirme açılabilecek projeler (formdaki "İlgili proje" listesi; karar D3-4) |
 | `page`, `pageSize` | Sayfalama |
 
-**Sıralama:** en yeni proje önce (Proje No azalan); ek geliştirmeler ana projesinin hemen önünde, yeniden eskiye.
+**Sıralama:** en yeni proje önce (Proje No azalan).
 
 ## DTO'lar
 
@@ -111,7 +93,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "id": 1,
   "code": "14",                                     // Proje No
   "name": "Saha Servis Mobil Uygulaması",
-  "parentProject": null,                            // ek geliştirmede { "id": 1, "code": "14", "name": "…" }
   "status": "Active",
   "statusCategory": "Started",                      // saklanmaz, durumdan (karar 17a)
   "workItems": { "total": 14, "completed": 5 },     // görevler; İptal Edildi ve Mükerrer sayılmaz
@@ -143,7 +124,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "description": "Bayilerin sipariş vermesi ve durumunu takip etmesi.",
   "type": "Feature",
   "priority": "Medium",
-  "parentProjectId": null,               // ek geliştirmede ait olduğu proje
   "customValues": {},                     // şirketin kendi alanları (Talep Alanları)
   "templateId": 3,                        // yalnızca POST, isteğe bağlı: proje şablonu (Faz 8 · B7)
   "assigneeIds": [1, 4],      // Atananlar, isteğe bağlı; PUT'ta listenin tamamı
@@ -157,7 +137,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 | `description` | İsteğe bağlı (boşsa boş metin kaydedilir), en fazla 4000 karakter |
 | `type` | Zorunlu ("Tür zorunludur."); formda varsayılan Emin değilim |
 | `priority` | Zorunlu ("Öncelik zorunludur."); formda varsayılan Normal |
-| `parentProjectId` | İsteğe bağlı; doluysa kayıt ek geliştirmedir ve proje karar D3-4'e uymalı. PUT'ta mevcut değerle aynı gönderilir (D3-5) |
 | `templateId` | İsteğe bağlı, yalnızca POST'ta okunur; şirketin aktif şablonu olmalı (`errors.templateId`) |
 | `assigneeIds` | Atananlar; isteğe bağlı. Yeni eklenen her kişi şirketin aktif kullanıcısı olmalı, yetki aranmaz (400 `errors.assigneeIds`: "Seçilen kişi şirketin aktif bir kullanıcısı değil."). Önceden atanmış kişi sonradan pasife alınmışsa listede kalabilir |
 | `dueDate` | İsteğe bağlı |
@@ -168,7 +147,7 @@ Metin alanlarının başındaki ve sonundaki boşluklar kırpılır; yalnızca b
 
 Düz bir sıra numarası: `1`, `2`, `3`… Yeni talep, **şirketin projelerinin en büyük numarası + 1**'i alır;
 yıl değişince sıfırlanmaz. Numara bir kez verilir, değişmez. JSON'da ve veritabanında metin olarak tutulur (`"code": "14"`),
-çünkü ek geliştirmeler (D3) ana projenin numarasıyla gösterilir (`14 / EG-01`).
+çünkü kaldırılan ek geliştirmeler eski kodlarıyla kalır (`14 / EG-01`).
 
 Kaldırılan süreç iyileştirme önerileri `SI-001` kodlarıyla proje olarak kalır; sıraya katılmazlar.
 
@@ -180,11 +159,9 @@ yine olmazsa 409 döner. Açık konulardan farkı: talep formu uzun olduğu içi
 | Durum | Kod | Örnek `detail` |
 | --- | --- | --- |
 | Proje bulunamadı | `404` | "Proje bulunamadı." |
-| Analiz yetkisi olmayan biri talep açmaya çalıştı | `403` | "Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin: Mert Kaya." |
+| Talep Açma yetkisi olmayan biri talep açmaya çalıştı | `403` | "Talep açmak için «Talep Açma» yetkisi gerekir. Şirket yöneticinizden isteyin: Mert Kaya." |
 | Alanlar geçersiz | `400` | `errors.name`: "Başlık zorunludur." |
 | Seçilen şablon yok ya da pasif | `400` | `errors.templateId`: "Seçilen proje şablonu bulunamadı ya da pasif." |
-| Ek geliştirme açılamayacak proje | `400` | "Ek geliştirme yalnızca kabul edilmiş (Planlandı, Devam Ediyor) ya da tamamlanmış bir projeye açılabilir." |
-| Ek geliştirmenin projesi değişti / türü çevrildi | `400` | "Ek geliştirmenin ait olduğu proje değiştirilemez." |
 | Atanan kişi aktif değil | `400` | `errors.assigneeIds`: "Seçilen kişi şirketin aktif bir kullanıcısı değil." |
 | Proje kayıt almıyor (güncelleme) | `409` | "Proje bu durumda kayıt almıyor; kayıt eklenemez veya değiştirilemez." |
 | Aynı anda kaydedildi / numara çakıştı | `409` | "Proje bu arada değiştirildi. Sayfayı yenileyin." |
@@ -248,7 +225,7 @@ Ekran: `features/projects/project-summary`.
 | --- | --- | --- |
 | Proje listesi | `features/projects/project-list` | Filtreler, arama, sayfalama |
 | Talep formu (yeni / düzenle) | `features/projects/project-form` | Başlık, açıklama, tür, öncelik, atananlar, bitiş tarihi ve "Ek bilgiler" (şirketin alanları); doğrulama hataları alan altında. Yeni projede şirketin aktif şablonu varsa "Proje şablonu" seçimi |
-| Proje detayı | `features/projects/project-detail` | Üstte özet, altta sekmeler. Ek geliştirmede ait olduğu proje üstte bağlantı olarak görünür |
+| Proje detayı | `features/projects/project-detail` | Üstte özet, altta sekmeler |
 
 **Proje detayı sekmeleri:** her sekme `projectId` alan ayrı bir bileşendir; sahibi kendi modülünü yazar.
 
@@ -257,7 +234,6 @@ Ekran: `features/projects/project-summary`.
 | Genel Bilgiler | `Projects` | Dide |
 | Görevler | `features/work-items/work-item-list` | Erva (Faz 8 · B4) |
 | Zaman Çizelgesi | `features/audit/project-timeline` | Dide |
-| Ek Geliştirmeler (yalnızca yeni yazılım projesinde) | `features/projects/add-on-list` | Dide (D3) |
 | Gereksinimler, Riskler | Faz 2–3 | Modül sahibi |
 | Açık Konular, Toplantı Tutanakları | `features/open-issues`, `features/meetings` | Erva |
 | Kayıt Geçmişi | `features/audit/audit-log` | Modül sahibi |
@@ -305,7 +281,7 @@ Talep eden: Ayşe Kaya (Örnek Lojistik A.Ş.)",
 | --- | --- |
 | Uydurma yok | Model yalnızca e-postada geçen bilgiyi yazar; geçmeyen alan `null` |
 | Sınırı aşan alan | Formun sınırını aşan metin `null` gelir; gerisi kullanılır |
-| Formda kalan | Atananlar, ek geliştirme seçimi, şirketin alanları: kişi seçer |
+| Formda kalan | Atananlar, şirketin alanları: kişi seçer |
 
 **Ekran:** yeni talep formunun üstünde katlanır bir "E-postadan doldur" kutusu (yalnızca yeni talepte ve servis açıkken).
 "Yapay zekâ ile doldur" yalnızca kişinin henüz doldurmadığı alanları doldurur; uyarılar kutunun altında görünür.
@@ -315,6 +291,6 @@ Talep eden: Ayşe Kaya (Örnek Lojistik A.Ş.)",
 1. **Proje No nereden başlayacak?** Şirketin Proje Kayıt Listesi'nde (032) numara verilmiş projeler varsa uygulamanın
    numaraları onlarla çakışır. Şimdilik 1'den başlar; analistlerden mevcut son numara öğrenilirse başlangıç numarası
    ayar olarak eklenir.
-2. ~~**Talep türü (`requestType`)**~~: 7 Aralık 2026'da kalktı; ek geliştirmenin işareti `parentProjectId`'dir.
-3. **Ek geliştirme numarası** (`14 / EG-01`): akış görselinde biçim yazmıyor; analistlere teyit ettirilecek (phase-4-plan.md → Açık konular 4).
+2. ~~**Talep türü (`requestType`)**~~: 7 Aralık 2026'da kalktı.
+3. ~~**Ek geliştirme numarası** (`14 / EG-01`)~~: 9 Aralık 2026'da ek geliştirmeyle birlikte kalktı.
 4. ~~**Öncelik (`priority`)**~~: 8 Aralık 2026'da talep formuna eklendi.

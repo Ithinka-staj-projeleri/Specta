@@ -30,17 +30,15 @@ public class SearchServiceTests(DatabaseFixture database)
         return await service.SearchAsync(text, CancellationToken.None);
     }
 
-    /// <summary>Changes a test project's Proje No, name, parent or status.</summary>
+    /// <summary>Changes a test project's Proje No, name or status.</summary>
     private async Task SetProjectAsync(
-        int projectId, string? code = null, string? name = null, int? parentProjectId = null,
-        ProjectStatus? status = null)
+        int projectId, string? code = null, string? name = null, ProjectStatus? status = null)
     {
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         var project = await db.Projects.SingleAsync(p => p.Id == projectId);
         project.Code = code ?? project.Code;
         project.Name = name ?? project.Name;
-        project.ParentProjectId = parentProjectId ?? project.ParentProjectId;
         project.Status = status ?? project.Status;
         await db.SaveChangesAsync();
     }
@@ -113,14 +111,15 @@ public class SearchServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Search_ProjectCode_MatchesExactlyAndFindsTheAddOns()
+    public async Task Search_ProjectCode_MatchesExactly()
     {
         var code = NewWord();
         var projectId = await TestProjects.CreateAsync(database);
         await SetProjectAsync(projectId, code: code);
 
-        var addOnId = await TestProjects.CreateAsync(database);
-        await SetProjectAsync(addOnId, code: $"{code} / EG-01", parentProjectId: projectId);
+        // An old add-on's code (RemoveAddOns) only contains the Proje No.
+        var oldAddOnId = await TestProjects.CreateAsync(database);
+        await SetProjectAsync(oldAddOnId, code: $"{code} / EG-01");
 
         // "14" does not find "114": a longer Proje No that only contains the text.
         var otherId = await TestProjects.CreateAsync(database);
@@ -128,7 +127,7 @@ public class SearchServiceTests(DatabaseFixture database)
 
         var result = await SearchAsync(code);
 
-        Assert.Equal(new[] { addOnId, projectId }, result.Projects.Items.Select(p => p.Id));
+        Assert.Equal(new[] { projectId }, result.Projects.Items.Select(p => p.Id));
     }
 
     [Fact]
@@ -146,7 +145,7 @@ public class SearchServiceTests(DatabaseFixture database)
             db.Risks.Add(new Risk
             {
                 ProjectId = projectId, Code = "RSK-001", Title = $"Servis dokümanı eksik {word}",
-                Category = RiskCategory.Technical, Probability = 2, Impact = 2, OwnerUserId = analystId,
+                Probability = 2, Impact = 2, OwnerUserId = analystId,
             });
             db.Requirements.Add(new Requirement
             {
@@ -311,7 +310,7 @@ public class SearchServiceTests(DatabaseFixture database)
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
             Risk NewRisk(string code, RiskStatus status) => new()
             {
-                ProjectId = projectId, Code = code, Title = $"{word} {code}", Category = RiskCategory.Technical,
+                ProjectId = projectId, Code = code, Title = $"{word} {code}",
                 Probability = 2, Impact = 2, OwnerUserId = analystId, Status = status,
             };
             Requirement NewRequirement(string code, RequirementStatus status) => new()

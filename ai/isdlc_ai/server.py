@@ -149,12 +149,14 @@ class RiskSuggestionsRequest(CamelModel):
     project_code: str = Field(min_length=1, max_length=50)
     source_text: str = Field(min_length=1, max_length=MAX_NOTES)
     current_step: str | None = Field(default=None, max_length=1000)
+    # The company's active risk categories; the model picks one of them.
+    categories: list[str] = Field(default_factory=list, max_length=100)
 
 
 class SuggestedRisk(CamelModel):
     title: str
     description: str | None
-    category: str | None  # RiskCategory value, or null when the model gave none
+    category: str | None  # one of the categories sent, or null when none fits
     probability: int | None  # null when the model did not score it (see warnings)
     impact: int | None
     assessment_reason: str | None
@@ -449,6 +451,7 @@ def create_app(
             project_code=request.project_code,
             source_text=request.source_text,
             current_step=request.current_step,
+            categories=[name.strip() for name in request.categories if name.strip()][:100],
         )
         result = _run(lambda: agent.run(source))
 
@@ -457,7 +460,7 @@ def create_app(
                 SuggestedRisk(
                     title=item.risk.title,
                     description=item.risk.description,
-                    category=item.risk.category.value if item.risk.category else None,
+                    category=item.risk.category,
                     probability=item.risk.probability,
                     impact=item.risk.impact,
                     assessment_reason=item.risk.assessment_reason,

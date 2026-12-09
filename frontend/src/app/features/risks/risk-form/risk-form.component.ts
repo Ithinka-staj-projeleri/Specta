@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { Router } from '@angular/router';
 import { CopyLinkButtonComponent } from '../../../shared/components/copy-link-button/copy-link-button.component';
 import { recordLinkFrom } from '../../../shared/models/record-link';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
@@ -10,14 +10,14 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
 import { LookupService } from '../../../shared/services/lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
-    RISK_CATEGORY_LABELS, RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES, RISK_STATUS_LABELS, Risk, RiskCategory, RiskStatus,
-    SaveRisk, severityOf,
+    RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES, RISK_STATUS_LABELS, Risk, RiskStatus, SaveRisk, severityOf,
 } from '../models/risk';
+import { RiskCategoryService } from '../risk-category.service';
 import { RiskService } from '../risk.service';
 import { AgentService } from '../../agents/agent.service';
 import { RiskAssessmentSuggestion, SuggestedRisk } from '../../agents/models/risk-suggestions';
 
-type Field = 'title' | 'description' | 'category' | 'probability' | 'impact' | 'mitigation' | 'ownerUserId' | 'status';
+type Field = 'title' | 'description' | 'categoryId' | 'probability' | 'impact' | 'mitigation' | 'ownerUserId' | 'status';
 
 /** Add or edit a risk. The status can be changed only when editing; a new risk starts as Open. */
 @Component({
@@ -48,21 +48,26 @@ export class RiskFormComponent implements OnInit {
     readonly saved = output<Risk>();
     readonly cancelled = output<void>();
 
-    protected readonly categoryLabels = RISK_CATEGORY_LABELS;
     protected readonly statusLabels = RISK_STATUS_LABELS;
     protected readonly severityLabels = RISK_SEVERITY_LABELS;
     protected readonly severityTones = RISK_SEVERITY_TONES;
-    protected readonly categories = Object.keys(RISK_CATEGORY_LABELS) as RiskCategory[];
+    private readonly _categoryService = inject(RiskCategoryService);
+    private readonly _allCategories = rxResource({ stream: () => this._categoryService.list() });
+    /** The risk's saved category, kept in the list even if it was made inactive later. */
+    private readonly _savedCategoryId = signal<number | null>(null);
+    /** The company's active categories, plus the risk's own category if it was made inactive later. */
+    protected readonly categories = computed(() =>
+        (this._allCategories.value() ?? []).filter(c => c.isActive || c.id === this._savedCategoryId()));
     protected readonly statuses = Object.keys(RISK_STATUS_LABELS) as RiskStatus[];
     protected readonly levels = [1, 2, 3, 4, 5];
     // A failed load leaves the list empty; the error interceptor has already told the user.
     protected readonly users = toSignal(inject(LookupService).users$.pipe(catchError(() => of([]))), { initialValue: [] });
 
-    // Like the prototype: a new risk starts as Technical, 3 × 3, owned by the person adding it.
+    // A new risk starts without a category, 3 × 3, owned by the person adding it.
     protected readonly form = this.fb.nonNullable.group({
         title: ['', [Validators.required, Validators.maxLength(300)]],
         description: ['', Validators.maxLength(2000)],
-        category: this.fb.nonNullable.control<RiskCategory>('Technical'),
+        categoryId: this.fb.control<number | null>(null),
         probability: this.fb.nonNullable.control(3),
         impact: this.fb.nonNullable.control(3),
         mitigation: ['', Validators.maxLength(2000)],
@@ -106,10 +111,11 @@ export class RiskFormComponent implements OnInit {
         this.riskService.get(this.projectId(), id).subscribe({
             next: risk => {
                 this.code.set(risk.code);
+                this._savedCategoryId.set(risk.categoryId);
                 this.form.setValue({
                     title: risk.title,
                     description: risk.description ?? '',
-                    category: risk.category,
+                    categoryId: risk.categoryId,
                     probability: risk.probability,
                     impact: risk.impact,
                     mitigation: risk.mitigation ?? '',
@@ -169,7 +175,7 @@ export class RiskFormComponent implements OnInit {
             title: suggestion.title,
             description: suggestion.description ?? '',
             mitigation: suggestion.mitigation ?? '',
-            ...(suggestion.category ? { category: suggestion.category } : {}),
+            ...(suggestion.categoryId !== null ? { categoryId: suggestion.categoryId } : {}),
             ...(suggestion.probability !== null && suggestion.impact !== null
                 ? { probability: suggestion.probability, impact: suggestion.impact }
                 : {}),
@@ -217,7 +223,7 @@ export class RiskFormComponent implements OnInit {
         const body: SaveRisk = {
             title: value.title.trim(),
             description: value.description.trim() || null,
-            category: value.category,
+            categoryId: value.categoryId,
             probability: Number(value.probability),
             impact: Number(value.impact),
             mitigation: value.mitigation.trim() || null,

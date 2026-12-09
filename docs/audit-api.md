@@ -81,7 +81,7 @@ Plan: [phase-5-plan.md](phase-5-plan.md) → F3. Yeni tablo yoktur; mevcut kayı
 
 | `kind` | Kaynak | `occurredAt` | `performedBy` |
 | --- | --- | --- | --- |
-| `Created` | Projenin kendisi (talep / ek geliştirme / öneri açıldı) | `Project.CreatedAt` | Kayda alan |
+| `Created` | Projenin kendisi (talep açıldı) | `Project.CreatedAt` | Kayda alan |
 | `Step` | Her `StepRecord` (Tamamlandı, Evet, Hayır, Reddedildi, Ertelendi, Geri alındı) | `PerformedAt` | İşlemi yapan |
 | `Meeting` | Her tutanak | Toplantı tarihi (`dateOnly: true`) | Tutanağı yazan |
 | `Decision` | Türü Karar olan açık konular | Kaydın oluşturulduğu an | Kaydeden |

@@ -189,7 +189,6 @@ public class TimelineServiceTests(DatabaseFixture database)
     private static UpdateRiskDto RiskForm(int ownerId, RiskStatus status, string title = "Veri taşıma gecikir") => new()
     {
         Title = title,
-        Category = RiskCategory.Technical,
         Probability = 3,
         Impact = 4,
         OwnerUserId = ownerId,

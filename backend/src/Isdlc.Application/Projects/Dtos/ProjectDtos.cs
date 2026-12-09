@@ -5,9 +5,6 @@ using Isdlc.Domain.Projects;
 
 namespace Isdlc.Application.Projects.Dtos;
 
-/// <summary>The project an add-on belongs to.</summary>
-public record ParentProjectDto(int Id, string Code, string Name);
-
 /// <summary>How far the project's work items are: completed among those not canceled (Faz 8).</summary>
 public record WorkItemProgressDto(int Total, int Completed);
 
@@ -16,7 +13,6 @@ public record ProjectListItemDto(
     int Id,
     string Code, // Proje No
     string Name,
-    ParentProjectDto? ParentProject, // only for an add-on
     ProjectStatus Status,
     WorkItemProgressDto WorkItems,
     RequestType Type,
@@ -44,15 +40,6 @@ public record ProjectFilter
     /// The projects the person works on: assigned to them, or with a work item or an open issue of theirs (ProjectPeople.WorksOn).
     /// </summary>
     public int? PersonId { get; init; }
-
-    /// <summary>Only the add-ons of this project (its "Ek Geliştirmeler" tab).</summary>
-    public int? ParentProjectId { get; init; }
-
-    /// <summary>
-    /// true: only projects an add-on can be opened on (the request form's project list): requests that have been
-    /// accepted (Planned, Active) or are closed, and are not add-ons themselves.
-    /// </summary>
-    public bool? AcceptsAddOns { get; init; }
 }
 
 /// <summary>GET /api/v1/projects/{projectId}. Contract: docs/projects-api.md</summary>
@@ -61,7 +48,6 @@ public record ProjectDto(
     string Code,
     string Name,
     string Description,
-    ParentProjectDto? ParentProject, // only for an add-on
     RequestType Type,
     ProjectStatus Status,
     IReadOnlyList<UserSummaryDto> Assignees, // Atananlar, by name
@@ -98,12 +84,6 @@ public record CreateProjectDto
 
     [Required(ErrorMessage = "Öncelik zorunludur.")]
     public ProjectPriority? Priority { get; init; }
-
-    /// <summary>
-    /// Ek geliştirme: the project the request belongs to; empty for a new project.
-    /// Never changes after the request is opened (an update must send the same value).
-    /// </summary>
-    public int? ParentProjectId { get; init; }
 
     /// <summary>
     /// The company's project template the new project starts from (karar 15b): its milestones and work items are added

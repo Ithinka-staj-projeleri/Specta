@@ -95,12 +95,6 @@ public class CreateProjectDtoTests
     }
 
     [Fact]
-    public void Validate_AddOn_IsValid()
-    {
-        Assert.Empty(Validate(Valid() with { ParentProjectId = 14 }));
-    }
-
-    [Fact]
     public void Validate_UpdateDto_HasTheSameRules()
     {
         var update = new UpdateProjectDto { Name = "" };

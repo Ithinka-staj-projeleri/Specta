@@ -63,12 +63,12 @@ export class ProjectService {
     return this._http.put<Project>(`${this._baseUrl}/${projectId}/status`, { status });
   }
 
-  /** Talep Ret Formu (Onay). */
+  /** rejection decision (Onay). */
   reject(projectId: number, decision: RequestDecisionForm): Observable<Project> {
     return this._http.post<Project>(`${this._baseUrl}/${projectId}/reject`, { decision });
   }
 
-  /** Talep Erteleme Formu with the re-evaluation date (Onay). */
+  /** postponement decision with the re-evaluation date (Onay). */
   postpone(projectId: number, decision: RequestDecisionForm, reevaluationDate: string): Observable<Project> {
     return this._http.post<Project>(`${this._baseUrl}/${projectId}/postpone`, { decision, reevaluationDate });
   }
@@ -78,7 +78,7 @@ export class ProjectService {
     return this._http.post<Project>(`${this._baseUrl}/${projectId}/resume`, { status });
   }
 
-  /** The project's filled-in Talep Ret / Erteleme Formları, newest first. */
+  /** The project's filled-in rejection / postponement decisions, newest first. */
   requestDecisions(projectId: number): Observable<RequestDecision[]> {
     return this._http.get<RequestDecision[]>(`${this._baseUrl}/${projectId}/request-decisions`);
   }

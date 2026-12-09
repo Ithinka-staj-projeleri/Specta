@@ -13,7 +13,7 @@ namespace Isdlc.Application.Projects;
 /// </summary>
 public static class ProjectStatusRules
 {
-    public const string UseDecisionFormMessage = "Reddetmek ve ertelemek için Talep Ret / Erteleme Formu kullanılır.";
+    public const string UseDecisionFormMessage = "Reddetmek ve ertelemek için Reddet ve Ertele düğmeleri kullanılır.";
 
     public const string NotOnHoldMessage = "Proje ertelenmiş ya da reddedilmiş değil.";
 
@@ -44,7 +44,7 @@ public static class ProjectStatusRules
 
     public static bool TakesRecords(ProjectStatus status) => OpenStatuses.Contains(status);
 
-    /// <summary>Set only through the Talep Ret / Erteleme Formu (reject / postpone), never on the status endpoint.</summary>
+    /// <summary>Set only through a rejection or postponement decision (reject / postpone), never on the status endpoint.</summary>
     public static bool IsDecision(ProjectStatus status) => status is ProjectStatus.Rejected or ProjectStatus.Postponed;
 
     /// <summary>

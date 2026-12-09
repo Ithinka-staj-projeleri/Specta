@@ -251,7 +251,7 @@ public class CompanyAiSettingsTests(DatabaseFixture database)
             s => s.DraftRequestFromEmailAsync(new DraftRequestFromEmailDto { EmailText = "Yeni ekran istiyoruz." }, CancellationToken.None)));
 
         // The test's own company may have no administrator, so only the permission part is checked.
-        Assert.StartsWith("Talep açmak için «Analiz» yetkisi gerekir.", error.Message);
+        Assert.StartsWith("Talep açmak için «Talep Açma» yetkisi gerekir.", error.Message);
         Assert.False(agent.WasCalled);
     }
 }

@@ -148,7 +148,6 @@ Pencere 1 → Elif.
 | 8.2 | **Kayıt Geçmişi** | "Görev" süzgecini seç | Görevlerin her değişikliği: eski → yeni değer, kim, ne zaman |
 | 8.3 | Üst bardaki arama (Ctrl+K) | *stok* yaz | Projeler grubunda *20 · Saha Ekibi Stok Takibi*; tutanak, açık konu ve risk de aranabilir |
 | 8.4 | Bir görevin sorumlusuna tıkla (Can Öztürk) | Profil | Uzmanlık alanları, "benimle nasıl çalışılır" notu, açık görevleri ve açık konuları |
-| 8.5 | Menü → Projeler → **14** → **Ek Geliştirmeler** | Göster | *14 / EG-01 · Servis Formuna Müşteri İmzası*: ana projenin numarasıyla, kendi görevleriyle |
 
 *Anlatım: "Projede olan her şey tek yerde ve kayıtlar silinmiyor; görevden kaldırılan sorumlu ya da belge bile geçmişte
 görünüyor."*
@@ -229,7 +228,7 @@ Barkod okuyucu olarak telefon kamerasının yeterli olacağı varsayılıyor.
 
 | Konu | Neden |
 | --- | --- |
-| Talebi reddetme ve erteleme | Proje başlığındaki Durum → **Reddet** / **Ertele** (Onay) Talep Ret / Erteleme Formu'nu açar. Gösterilirse demodaki yeni talep değil, ayrı bir taleple yapılır |
+| Talebi reddetme ve erteleme | Proje başlığındaki Durum → **Reddet** / **Ertele** (Onay) ret ya da erteleme kararını açar. Gösterilirse demodaki yeni talep değil, ayrı bir taleple yapılır |
 | Şirketi pasife alma | Platform Yöneticisi → Şirketler → Düzenle. Gösterilirse o şirketin açık oturumları en geç bir dakika içinde kapanır; demodaki Örnek Lojistik'le yap, Ithinka'yla değil |
 
 ## Bir şey ters giderse
@@ -244,7 +243,7 @@ Barkod okuyucu olarak telefon kamerasının yeterli olacağı varsayılıyor.
 | Örnek projelerin görevleri yok | Veritabanı sıfırlanmadan eski verilerle açılmış; örnek projeler yalnızca hiç proje yokken yüklenir (Hazırlık 1) |
 | Şablon listesinde 3.2'de şablon çıkmıyor | 2. bölüm atlandı ya da şablon pasif; Mert ile 2.1'i yap |
 | Görev "Devam Ediyor"a geçmiyor | Beklediği görev bitmemiş; mesajda adı yazar (5.2). Önce onu tamamla |
-| Talep formu açılmıyor, "yetkisi gerekir" yazıyor | Kişinin Analiz yetkisi yok. Kullanıcılar'dan kutusu işaretlenir; yeniden giriş gerekmez, sayfayı yenile. Şirket yöneticisinde bu olmaz |
+| Talep formu açılmıyor, "yetkisi gerekir" yazıyor | Kişinin Talep Açma yetkisi yok. Kullanıcılar'dan kutusu işaretlenir; yeniden giriş gerekmez, sayfayı yenile. Şirket yöneticisinde bu olmaz |
 
 ## Denendi
 

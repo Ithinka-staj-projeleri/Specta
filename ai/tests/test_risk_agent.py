@@ -2,14 +2,13 @@ import json
 
 from isdlc_ai.agents.risk_agent import RiskAgent, RiskInput
 from isdlc_ai.llm import FakeLlmClient
-from isdlc_ai.schemas import RiskCategory
 
 NOTES = (
     "ERP entegrasyonu için test ortamı henüz yok. Müşteri BT erişimi gelecek cuma gönderecek. "
     "Teknisyenlerin hepsinin Android kullandığı varsayıldı. "
     "Sorular için: bt@musteri.com"
 )
-SOURCE = RiskInput(project_code="ISDLC-2026-014", source_text=NOTES)
+SOURCE = RiskInput(project_code="ISDLC-2026-014", source_text=NOTES, categories=["Teknik", "Tedarikçi"])
 
 
 def identified(*risks):
@@ -17,7 +16,7 @@ def identified(*risks):
 
 
 def risk(title="ERP test ortamı geç gelirse entegrasyon testleri gecikir.",
-         evidence="ERP entegrasyonu için test ortamı henüz yok.", category="Technical"):
+         evidence="ERP entegrasyonu için test ortamı henüz yok.", category="Teknik"):
     return {"title": title, "description": None, "category": category, "evidence": evidence}
 
 
@@ -40,7 +39,7 @@ def test_run_ChainsThreeTasksWithTheirOwnPrompts():
 
     result = RiskAgent(llm).run(SOURCE)
 
-    assert [run.prompt_version for run in result.runs] == ["risk/identify.v2", "risk/assess.v1", "risk/mitigate.v2"]
+    assert [run.prompt_version for run in result.runs] == ["risk/identify.v3", "risk/assess.v1", "risk/mitigate.v2"]
     assert len({system for system, _ in llm.calls}) == 3
     item = result.items[0]
     assert (item.risk.probability, item.risk.impact, item.risk.score) == (4, 5, 20)
@@ -121,12 +120,30 @@ def test_fromTitles_RunsOnlyAssessAndMitigate():
     assert [run.task for run in result.runs] == ["risk.assess", "risk.mitigate"]
 
 
-def test_identify_KeepsTheCategory():
-    llm = FakeLlmClient([identified(risk(category="Supplier"))])
+def test_identify_SendsTheCompanysCategories():
+    llm = FakeLlmClient([identified()])
+
+    RiskAgent(llm).identify(SOURCE)
+
+    _, message = llm.calls[0]
+    assert "Kategoriler:\n- Teknik\n- Tedarikçi" in message
+
+
+def test_identify_KeepsTheCategoryAsTheCompanyWroteIt():
+    llm = FakeLlmClient([identified(risk(category=" tedarikçi "))])
 
     result = RiskAgent(llm).identify(SOURCE)
 
-    assert result.items[0].risk.category == RiskCategory.SUPPLIER
+    assert result.items[0].risk.category == "Tedarikçi"
+    assert result.items[0].warnings == []
+
+
+def test_identify_NoCategories_KeepsTheRiskWithoutCategoryOrWarning():
+    llm = FakeLlmClient([identified(risk(category="Teknik"))])
+
+    result = RiskAgent(llm).identify(RiskInput(project_code="ISDLC-2026-014", source_text=NOTES))
+
+    assert result.items[0].risk.category is None
     assert result.items[0].warnings == []
 
 
