@@ -151,7 +151,7 @@ public class TimelineServiceTests(DatabaseFixture database)
         var requirement = await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).CreateAsync(projectId, new CreateRequirementDto
             {
-                Type = RequirementType.Functional, Title = "Mobil onay", Priority = RequirementPriority.MustHave,
+                Title = "Mobil onay", Priority = RequirementPriority.MustHave,
             }, CancellationToken.None));
 
         async Task SetStatusAsync(RequirementStatus status) => await InScopeAsync((db, userId) =>
@@ -264,7 +264,7 @@ public class TimelineServiceTests(DatabaseFixture database)
         var requirement = await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).CreateAsync(projectId, new CreateRequirementDto
             {
-                Type = RequirementType.Functional, Title = "Raporu PDF al", Priority = RequirementPriority.ShouldHave,
+                Title = "Raporu PDF al", Priority = RequirementPriority.ShouldHave,
             }, CancellationToken.None));
 
         await SetRequirementStatusAsync(projectId, requirement.Id, RequirementStatus.Approved);

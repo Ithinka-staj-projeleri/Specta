@@ -26,9 +26,9 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
             query = query.Where(x => x.Status == status);
         }
 
-        if (filter.Type is { } type)
+        if (filter.TypeId is { } typeId)
         {
-            query = query.Where(x => x.Type == type);
+            query = query.Where(x => x.TypeId == typeId);
         }
 
         if (filter.Priority is { } priority)
@@ -49,7 +49,8 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
             .ThenBy(x => x.Code.Length)
             .ThenBy(x => x.Code)
             .ApplyPaging(pageRequest)
-            .Select(x => new RequirementListItemDto(x.Id, x.Code, x.Type, x.Title, x.Priority, x.Status))
+            .Select(x => new RequirementListItemDto(
+                x.Id, x.Code, x.TypeId, x.Type != null ? x.Type.Name : null, x.Title, x.Priority, x.Status))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<RequirementListItemDto>(items, totalCount);
@@ -84,7 +85,7 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
             Code = OpenIssueRules.FormatCode(CodePrefix, number),
             Status = RequirementStatus.Draft,
         };
-        ApplyContent(requirement, request);
+        await ApplyContentAsync(requirement, request, cancellationToken);
         dbContext.Requirements.Add(requirement);
 
         await SaveNewAsync(requirement, cancellationToken);
@@ -99,7 +100,7 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
         await dbContext.GetWritableProjectAsync(projectId, cancellationToken);
         var requirement = await LoadForUpdateAsync(projectId, requirementId, cancellationToken);
 
-        ApplyContent(requirement, request);
+        await ApplyContentAsync(requirement, request, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return await GetAsync(projectId, requirement.Id, cancellationToken);
@@ -130,16 +131,27 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
             x => x.ProjectId == projectId && x.Id == requirementId, cancellationToken)
         ?? throw new NotFoundException("Gereksinim bulunamadı.");
 
-    private static void ApplyContent(Requirement requirement, CreateRequirementDto request)
+    public const string TypeNotAvailable = "Seçilen gereksinim türü bulunamadı ya da pasif.";
+
+    private async Task ApplyContentAsync(
+        Requirement requirement, CreateRequirementDto request, CancellationToken cancellationToken)
     {
-        // [Required] on the DTO guarantees Type, Title and Priority.
+        // A newly chosen type must be one of the company's active types (another company's is not found);
+        // a type made inactive later may stay on the requirement.
+        if (request.TypeId is { } typeId && typeId != requirement.TypeId
+            && !await dbContext.RequirementTypes.AnyAsync(t => t.Id == typeId && t.IsActive, cancellationToken))
+        {
+            throw new FieldValidationException(new Dictionary<string, string[]> { ["typeId"] = [TypeNotAvailable] });
+        }
+
+        // [Required] on the DTO guarantees Title and Priority.
         var title = request.Title!.Trim();
         if (title.Length == 0)
         {
             throw new BusinessRuleException("Başlık boş olamaz.");
         }
 
-        requirement.Type = request.Type!.Value;
+        requirement.TypeId = request.TypeId;
         requirement.Title = title;
         requirement.Description = OpenIssueRules.Clean(request.Description);
         requirement.AcceptanceCriteria = OpenIssueRules.Clean(request.AcceptanceCriteria);
@@ -176,7 +188,8 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
             x.Id,
             x.ProjectId,
             x.Code,
-            x.Type,
+            x.TypeId,
+            x.Type != null ? x.Type.Name : null,
             x.Title,
             x.Description,
             x.AcceptanceCriteria,

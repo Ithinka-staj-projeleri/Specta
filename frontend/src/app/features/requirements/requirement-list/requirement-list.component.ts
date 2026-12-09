@@ -7,9 +7,10 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import {
   REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_PRIORITY_TONES, REQUIREMENT_STATUS_LABELS, REQUIREMENT_STATUS_TONES,
-  REQUIREMENT_TYPE_LABELS, RequirementListItem, RequirementPriority, RequirementStatus, RequirementType,
+  RequirementListItem, RequirementPriority, RequirementStatus,
 } from '../models/requirement';
 import { RequirementFormComponent } from '../requirement-form/requirement-form.component';
+import { RequirementTypeService } from '../requirement-type.service';
 import { RequirementService } from '../requirement.service';
 
 /**
@@ -36,18 +37,19 @@ export class RequirementListComponent {
   /** The opened record was closed, so the page can remove ?id= from the address. */
   readonly recordClosed = output<void>();
 
-  protected readonly typeLabels = REQUIREMENT_TYPE_LABELS;
   protected readonly priorityLabels = REQUIREMENT_PRIORITY_LABELS;
   protected readonly statusLabels = REQUIREMENT_STATUS_LABELS;
   protected readonly priorityTones = REQUIREMENT_PRIORITY_TONES;
   protected readonly statusTones = REQUIREMENT_STATUS_TONES;
-  protected readonly types = Object.keys(REQUIREMENT_TYPE_LABELS) as RequirementType[];
+  /** The company's types, inactive ones too (old requirements still have them). */
+  private readonly _typeService = inject(RequirementTypeService);
+  protected readonly types = rxResource({ stream: () => this._typeService.list() });
   protected readonly priorities = Object.keys(REQUIREMENT_PRIORITY_LABELS) as RequirementPriority[];
   protected readonly statuses = Object.keys(REQUIREMENT_STATUS_LABELS) as RequirementStatus[];
 
   protected readonly pageSize = 20;
   protected readonly page = signal(1);
-  protected readonly type = signal<RequirementType | ''>('');
+  protected readonly type = signal<number | null>(null);
   protected readonly priority = signal<RequirementPriority | ''>('');
   protected readonly status = signal<RequirementStatus | ''>('');
   protected readonly search = signal('');
@@ -63,7 +65,7 @@ export class RequirementListComponent {
       projectId: this.projectId(),
       page: this.page(),
       filter: {
-        type: this.type() || undefined,
+        typeId: this.type() ?? undefined,
         priority: this.priority() || undefined,
         status: this.status() || undefined,
         search: this.search() || undefined,
@@ -73,7 +75,7 @@ export class RequirementListComponent {
       this._requirementService.list(params.projectId, params.filter, params.page, this.pageSize),
   });
 
-  protected readonly hasFilter = computed(() => !!(this.type() || this.priority() || this.status() || this.search()));
+  protected readonly hasFilter = computed(() => !!(this.type() !== null || this.priority() || this.status() || this.search()));
 
   /** Search runs 300 ms after typing stops, not on every key. */
   private readonly _searchInput = new Subject<string>();
@@ -93,7 +95,7 @@ export class RequirementListComponent {
     this._searchInput.next(text);
   }
 
-  protected setType(value: RequirementType | ''): void {
+  protected setType(value: number | null): void {
     this.applyFilter(() => this.type.set(value));
   }
 

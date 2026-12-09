@@ -141,7 +141,7 @@ public class ProjectSummaryCrossTests(DatabaseFixture database)
             [RequirementStatus.Draft, RequirementStatus.InReview, RequirementStatus.InReview, RequirementStatus.Approved, RequirementStatus.Cancelled];
         await AddAsync(db => db.Requirements.AddRange(statuses.Select((status, i) => new Requirement
         {
-            ProjectId = projectId, Code = $"GR-00{i + 1}", Type = RequirementType.Functional, Title = $"Gereksinim {i}",
+            ProjectId = projectId, Code = $"GR-00{i + 1}", Title = $"Gereksinim {i}",
             Priority = RequirementPriority.ShouldHave, Status = status,
         })));
 

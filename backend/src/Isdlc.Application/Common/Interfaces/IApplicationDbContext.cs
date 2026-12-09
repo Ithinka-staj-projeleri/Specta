@@ -32,6 +32,7 @@ public interface IApplicationDbContext
     DbSet<OpenIssue> OpenIssues { get; }
     DbSet<Meeting> Meetings { get; }
     DbSet<Requirement> Requirements { get; }
+    DbSet<RequirementType> RequirementTypes { get; }
     DbSet<Risk> Risks { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<CustomField> CustomFields { get; }
