@@ -225,6 +225,7 @@ Azure DevOps'ta Task'ın bir User Story'nin altında durması gibi, görev bir g
   sonra iptal edilen gereksinim görevde kalır; görev formundan kaldırılabilir.
 - Gereksinimi görev formundaki **Gereksinim** alanından herkes seçer; görev düzenlemek herkese açık olduğu için yetki aranmaz.
   Gereksinim penceresindeki **Görev ekle** de yalnızca başlıkla yeni görev açar (`POST …/work-items`, `requirementId` dolu).
+  Görev listesinde seçilen görevler toplu değişiklikle bir gereksinime bağlanır ya da gereksinimden çıkarılır (3.6).
 - **İlerleme** (`RequirementProgressDto`, saklanmaz): `total` iptal edilen ve mükerrer olmayan görevlerin sayısı, `done`
   bunların Tamamlandı olanları. Gereksinim listesinde "1/3", gereksinim penceresinde "1/3 tamamlandı" ve bir çubuk görünür.
 - Görev listesinde görevin yanında gereksinimin kodu görünür. Liste süzmesi: `?requirementId=7` (`0` = gereksinimsiz).
@@ -298,13 +299,15 @@ Aşama listesi küçük olduğu için sayfalanmaz.
   "status": "InProgress",
   "priority": "High",
   "milestoneId": 4,
+  "requirementId": 7,
   "dueDate": "2026-12-20",
   "addAssigneeIds": [7], "removeAssigneeIds": [],
   "addLabelIds": [3], "removeLabelIds": []
 }
 ```
 
-- `milestoneId: 0` aşamadan çıkarır, `dueDate: null` için `clearDueDate: true` gönderilir.
+- `milestoneId: 0` aşamadan, `requirementId: 0` gereksinimden çıkarır; `dueDate: null` için `clearDueDate: true` gönderilir.
+- Gereksinim isteğin bütününe bir kez bakılır: başka projenin ya da iptal edilmiş gereksinim `400` (`errors.requirementId`, 3.6a).
 - Cevap: `{ "updated": ["GRV-012", "GRV-013"], "skipped": [ { "code": "GRV-014", "reason": "Bu görev başlamadan önce şu görevler bitmeli: GRV-003 Kapsam onaylanır" } ] }`.
 
 ### 4.2a Görevlerim

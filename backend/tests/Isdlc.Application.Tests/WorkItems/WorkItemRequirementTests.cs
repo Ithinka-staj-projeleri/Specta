@@ -154,6 +154,58 @@ public class WorkItemRequirementTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task Bulk_Requirement_LinksEverySelectedItem_AndZeroTakesThemOff()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var requirement = await NewRequirementAsync(projectId);
+        var first = await NewItemAsync(projectId, "Puan tablosunu oluştur", null);
+        var second = await NewItemAsync(projectId, "Puan hesaplama servisi", null);
+        var untouched = await NewItemAsync(projectId, "Sunucu kurulumu", null);
+
+        var linked = await WorkItemsAsync(s => s.BulkUpdateAsync(
+            projectId, new BulkWorkItemsDto { WorkItemIds = [first.Id, second.Id], RequirementId = requirement.Id }, CancellationToken.None));
+        var afterLink = await GetRequirementAsync(projectId, requirement.Id);
+
+        await WorkItemsAsync(s => s.BulkUpdateAsync(
+            projectId, new BulkWorkItemsDto { WorkItemIds = [first.Id], RequirementId = 0 }, CancellationToken.None));
+        var afterRemove = await GetRequirementAsync(projectId, requirement.Id);
+
+        Assert.Equal([first.Code, second.Code], linked.Updated);
+        Assert.Equal([first.Code, second.Code], afterLink.WorkItems.Select(w => w.Code));
+        Assert.Equal([second.Code], afterRemove.WorkItems.Select(w => w.Code));
+        Assert.DoesNotContain(untouched.Code, afterLink.WorkItems.Select(w => w.Code));
+    }
+
+    [Fact]
+    public async Task Bulk_OtherFieldsOnly_LeaveTheRequirement()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var requirement = await NewRequirementAsync(projectId);
+        var item = await NewItemAsync(projectId, "Panel ekranı", requirement.Id);
+
+        await WorkItemsAsync(s => s.BulkUpdateAsync(
+            projectId, new BulkWorkItemsDto { WorkItemIds = [item.Id], Priority = WorkItemPriority.High }, CancellationToken.None));
+
+        Assert.Equal([item.Code], (await GetRequirementAsync(projectId, requirement.Id)).WorkItems.Select(w => w.Code));
+    }
+
+    [Fact]
+    public async Task Bulk_CancelledRequirement_IsAFieldError_AndNothingChanges()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var requirement = await NewRequirementAsync(projectId);
+        var item = await NewItemAsync(projectId, "Panel ekranı", null);
+        await RequirementsAsync(s => s.UpdateStatusAsync(
+            projectId, requirement.Id, new UpdateRequirementStatusDto { Status = RequirementStatus.Cancelled }, CancellationToken.None));
+
+        var error = await Assert.ThrowsAsync<FieldValidationException>(() => WorkItemsAsync(s => s.BulkUpdateAsync(
+            projectId, new BulkWorkItemsDto { WorkItemIds = [item.Id], RequirementId = requirement.Id }, CancellationToken.None)));
+
+        Assert.Equal([WorkItemService.CancelledRequirement], error.Errors["requirementId"]);
+        Assert.Empty((await GetRequirementAsync(projectId, requirement.Id)).WorkItems);
+    }
+
+    [Fact]
     public async Task List_RequirementFilter_KeepsItsItems_AndZeroKeepsItemsWithoutOne()
     {
         var projectId = await TestProjects.CreateAsync(database);

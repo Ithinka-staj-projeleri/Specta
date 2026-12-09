@@ -68,7 +68,7 @@ export class WorkItemPriorityComponent {
         </svg>
         <span class="sr-only">Engelli</span>
     `,
-    host: { title: 'Beklediği görevler bitmedi' },
+    host: { title: 'Önce bitmesi gereken görevler tamamlanmadı' },
     styles: `
         :host { display: inline-flex; flex: none; color: var(--bad); }
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

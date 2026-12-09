@@ -7,6 +7,7 @@
         <button type="button" role="menuitem" [class.on]="submenu() === 'dueDate'" (click)="submenu.set('dueDate')">Termin ›</button>
         <button type="button" role="menuitem" [class.on]="submenu() === 'label'" (click)="submenu.set('label')">Etiketler ›</button>
         <button type="button" role="menuitem" [class.on]="submenu() === 'milestone'" (click)="submenu.set('milestone')">Aşama ›</button>
+        <button type="button" role="menuitem" [class.on]="submenu() === 'requirement'" (click)="submenu.set('requirement')">Gereksinim ›</button>
     </div>
     @switch (submenu()) {
     @case ('status') {
@@ -64,6 +65,18 @@
         <button type="button" role="menuitem" (click)="change.emit({ milestoneId: ms.id })">{{ ms.name }}</button>
         }
         <button type="button" role="menuitem" (click)="change.emit({ milestoneId: 0 })">Aşamasız</button>
+    </div>
+    }
+    @case ('requirement') {
+    <div class="menu-sub scroll">
+        @for (r of requirements(); track r.id) {
+        <button type="button" role="menuitem" [title]="r.title" (click)="change.emit({ requirementId: r.id })">
+            <span class="code">{{ r.code }}</span>{{ r.title }}
+        </button>
+        } @empty {
+        <p class="empty">Projede gereksinim yok.</p>
+        }
+        <button type="button" role="menuitem" (click)="change.emit({ requirementId: 0 })">Gereksinimsiz</button>
     </div>
     }
     }

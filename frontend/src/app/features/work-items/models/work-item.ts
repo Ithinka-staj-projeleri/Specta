@@ -122,12 +122,13 @@ export interface SaveWorkItem {
     status?: WorkItemStatus;
 }
 
-/** POST .../bulk: a field left out is not changed; milestoneId 0 takes the items out of their milestone. */
+/** POST .../bulk: a field left out is not changed; milestoneId 0 takes the items out of their milestone, requirementId 0 off their requirement. */
 export interface BulkWorkItems {
     workItemIds: number[];
     status?: WorkItemStatus;
     priority?: WorkItemPriority;
     milestoneId?: number;
+    requirementId?: number;
     dueDate?: string;
     clearDueDate?: boolean;
     addAssigneeIds?: number[];

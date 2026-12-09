@@ -1,7 +1,7 @@
 import { Component, HostListener, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { catchError, of } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { DateOnlyPipe } from '../../../shared/pipes/date-only.pipe';
@@ -16,6 +16,7 @@ import { WorkItemBoardComponent } from '../work-item-board/work-item-board.compo
 import { SaveAsTemplateComponent } from '../save-as-template/save-as-template.component';
 import { WorkItemFormComponent } from '../work-item-form/work-item-form.component';
 import { WorkItemService } from '../work-item.service';
+import { RequirementService } from '../../requirements/requirement.service';
 import { AzureDevOpsBadgeComponent } from '../../integrations/azure-devops-work-item/azure-devops-badge.component';
 import { AzureDevOpsProjectStore } from '../../integrations/azure-devops-project.store';
 import {
@@ -113,6 +114,14 @@ export class WorkItemListComponent {
     protected readonly milestones = rxResource({
         params: () => this.projectId(),
         stream: ({ params }) => this.service.milestones(params),
+    });
+
+    private readonly requirementService = inject(RequirementService);
+    /** Requirements the menu can link items to: the project's ones that are not cancelled (at most 100). */
+    protected readonly requirements = rxResource({
+        params: () => this.projectId(),
+        stream: ({ params }) => this.requirementService.list(params, {}, 1, 100)
+            .pipe(map(r => r.items.filter(x => x.status !== 'Cancelled'))),
     });
 
     private readonly labelService = inject(LabelService);
