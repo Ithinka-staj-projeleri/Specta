@@ -17,7 +17,7 @@ Tenant       1 ──── * (her tablo)         (Faz 6: TenantId; Tenants tabl
 Tenant       1 ──── * User                (Platform Yöneticisinde TenantId boş)
 User         1 ──── * UserPermission      (Faz 7 · A2: kullanıcının yetkileri)
 Project      1 ──── * ProjectAssignee     (Atananlar; UserId → User)
-Project      1 ──── * RequestDecision     (Talep Ret / Erteleme Formu)
+Project      1 ──── * RequestDecision     (ret / erteleme kararı)
 Project      1 ──── * Milestone           (Faz 8: aşama)
 Project      1 ──── * WorkItem * ──── 0..1 Milestone   (Faz 8: görev; aşamasız durabilir)
 WorkItem     1 ──── * WorkItemAssignee * ── 1 User     (sorumlular)
@@ -114,7 +114,7 @@ Faz 8 · B8'de kalkan alanlar: `ProcessFlowId`, `CurrentStepId`, `RequiresOffer`
 `RequestType`, `CustomerName`, `RequesterName`, `RequesterContact`, `Notes`, `RequestDate`. Talep sahibi, talebi ileten ve notlar
 migration'da açıklamanın sonuna eklendi; şirket bu bilgileri isterse Talep Alanları'ndan kendi alanını açar.
 
-### `RequestDecision` — Talep Ret / Erteleme Formu (Faz 4 · D2)
+### `RequestDecision` — ret / erteleme kararı (Faz 4 · D2)
 
 Şirketin formu (ISDLC-Form-Analiz-007). Kaydedilince projenin durumu `Rejected` ya da `Postponed` olur (yalnızca Onay
 yetkisiyle); form sonradan değişmez. Kurallar: [work-items.md](work-items.md) → 4.7.
@@ -544,7 +544,7 @@ Tanım şirket verisidir; değer projede (`Project.CustomValues`) anahtarla tutu
 
 | Enum | Değerler |
 | --- | --- |
-| `Permission` | *(Faz 7 · A2; `UserRole`'ün yerini aldı)* *(Faz 8 · B9)* `Analysis` (Analiz), `ProjectManagement` (Proje Yönetimi), `Approval` (Onay). Faz 7'deki `Sales`, `Development`, `Testing` kalktı; satırları migration `RemoveSalesDevelopmentTestingPermissions` sildi, bu işler artık etiket. Türkçe adları yalnızca `PermissionNames`'te yazılır |
+| `Permission` | *(Faz 7 · A2; `UserRole`'ün yerini aldı)* *(Faz 8 · B9)* `Analysis` (Talep Açma), `ProjectManagement` (Proje Yönetimi), `Approval` (Onay). Faz 7'deki `Sales`, `Development`, `Testing` kalktı; satırları migration `RemoveSalesDevelopmentTestingPermissions` sildi, bu işler artık etiket. Türkçe adları yalnızca `PermissionNames`'te yazılır |
 | `RequestChannel` | `Email` (E-posta), `Phone` (Telefon), `Meeting` (Toplantı), `Other` (Diğer). Faz 4 öncesindeki `Written` / `Verbal` migration ile çevrildi |
 | `ProjectPriority` | `Low`, `Medium`, `High` |
 | `ProjectStatus` | *(Faz 8)* `UnderReview` (Değerlendirmede), `Planned` (Planlandı), `Postponed` (Ertelendi), `Active` (Devam Ediyor), `Closed` (Tamamlandı), `Rejected` (Reddedildi), `Lost` (Kaybedildi), `Redirected` (Yönlendirildi) |
@@ -617,8 +617,8 @@ tablosu boşsa yüklenir. Dosyada parola yoktur; geliştirme ortamında test par
 **`Seed/sample-projects.json`** (yalnızca geliştirme ortamı; veritabanında hiç proje yokken yüklenir):
 - `labels`: örnek görevlerin kullandığı etiketler (ad, renk); şirkette aynı adla etiket varsa olduğu gibi kalır.
 - `projects`: her durumdan örnek talep ve projeler. Kullanıcılara `Id` ile değil e-posta ile bağlanır
-  (`ownerEmail`). Reddedilen, kaybedilen ve ertelenen projenin `decision`'ı (Talep Ret /
-  Erteleme Formu) vardır.
+  (`ownerEmail`). Reddedilen, kaybedilen ve ertelenen projenin `decision`'ı (ret / erteleme
+  kararı) vardır.
 - Projenin isteğe bağlı `milestones`, `workItems` ve `links` listeleri proje şablonu biçimindedir (anahtarlar yalnızca o
   projede geçerlidir); görevde ayrıca `status`, `assignees` (e-posta), `dueDate` ve etiket adları (`labels`) bulunur.
   Görevler dosyadaki sırayla `GRV-001`'den numaralanır.

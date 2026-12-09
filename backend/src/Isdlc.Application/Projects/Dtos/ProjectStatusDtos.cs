@@ -11,7 +11,7 @@ public record ChangeProjectStatusDto
     public ProjectStatus? Status { get; init; }
 }
 
-/// <summary>POST /projects/{projectId}/reject — the Talep Ret / Erteleme Formu as a rejection (Onay).</summary>
+/// <summary>POST /projects/{projectId}/reject — a rejection decision (Onay).</summary>
 public record RejectProjectDto
 {
     [Required(ErrorMessage = "Karar bilgileri girilmelidir.")]

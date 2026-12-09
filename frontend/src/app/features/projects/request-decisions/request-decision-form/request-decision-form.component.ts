@@ -42,7 +42,7 @@ export class RequestDecisionFormComponent {
     protected readonly tried = signal(false);
 
     protected readonly title = computed(() =>
-        this.mode() === 'postpone' ? 'Talep Erteleme Formu' : 'Talep Ret Formu');
+        this.mode() === 'postpone' ? 'Erteleme kararı' : 'Ret kararı');
 
     protected readonly submitLabel = computed(() => {
         switch (this.mode()) {

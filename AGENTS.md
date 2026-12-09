@@ -40,7 +40,7 @@ Aşağıdaki liste kesin değildir; kapsam netleştikçe güncellenir.
 | Modül | Kod adı | Kısaca |
 | --- | --- | --- |
 | Giriş ve kullanıcı/rol yönetimi | `Identity` | Kullanıcı girişi, roller |
-| Talepler ve projeler | `Projects` | Talep kaydı, tek proje listesi, proje detayı, projenin durumu ve Talep Ret / Erteleme Formu |
+| Talepler ve projeler | `Projects` | Talep kaydı, tek proje listesi, proje detayı, projenin durumu ve ret / erteleme kararları |
 | Görevler (Faz 8) | `WorkItems` | Projede aşama ve görev, sorumlular, etiketler, bekleme bağlantıları, görev ekleri, proje şablonları (bkz. [docs/work-items.md](docs/work-items.md)) |
 | Gereksinimler | `Requirements` | Gereksinim / User Story kayıtları |
 | Risk yönetimi | `Risks` | Risk kaydı, olasılık × etki skoru |
@@ -160,7 +160,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Kişinin çalıştığı projeler (projeye atanan, görev atanan ya da açık konu sorumlusu; listedeki "Tüm kişiler" filtresi ve paneldeki "Benim projelerim") | `ProjectPeople.WorksOn` (`GET /projects?personId=`) |
 | Proje durumu (Faz 8) | `ProjectStatus` (`UnderReview` Değerlendirmede, `Planned` Planlandı, `Postponed` Ertelendi, `Active` Devam Ediyor, `Closed` Tamamlandı, `Rejected` Reddedildi, `Lost` Kaybedildi, `Redirected` Yönlendirildi); kurallar `ProjectStatusRules` (kategori, kayıt alan durumlar, gereken yetki). Talep = `UnderReview` durumundaki proje; Talepler ve Projeler tek listedir |
 | Durum değiştirme / reddetme / erteleme / geri alma | `IProjectStatusService` (`PUT /projects/{id}/status`, `POST …/reject`, `…/postpone`, `…/resume`; bkz. [docs/work-items.md](docs/work-items.md) → 4.7) |
-| Talep Ret / Erteleme (karar, karar tarihi, gerekçe, yeniden değerlendirme tarihi; kararı veren kaydı oluşturan kullanıcıdır) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `Explanation`, `ReevaluationDate`) |
+| Ret / erteleme kararı (karar, karar tarihi, gerekçe, yeniden değerlendirme tarihi; kararı veren kaydı oluşturan kullanıcıdır) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `Explanation`, `ReevaluationDate`) |
 | Öncelik | `ProjectPriority` (`Low` Düşük, `Medium` Normal, `High` Yüksek, `Urgent` Acil; talep formunda sorulur) |
 | Kullanıcı | `User` |
 | Uzmanlık alanları / "benimle nasıl çalışılır" notu | `User.Expertise` (virgülle ayrılmış metin), `User.WorkingNote` (Faz 5 · F9) |
@@ -170,7 +170,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Platform Yöneticisi / Şirket Yöneticisi | `User.IsPlatformAdmin` (şirketi ve yetkisi yok, `TenantId` boş) / `User.IsTenantAdmin` (işaret; Şirket Yöneticisi bütün yetkilere sahiptir, `PermissionRules.Effective`); `ICurrentUserService.IsPlatformAdmin`, `IsTenantAdmin` |
 | Geçici parola / parola değiştirme | `User.MustChangePassword`; `POST /auth/change-password` (`ChangePasswordDto`, en az 12 karakter, `PasswordRules`) |
 | Şirket içi kullanıcı yönetimi / şirket yönetimi | `IUserAdminService` (`/users/manage`, `POST`/`PUT /users`, `reset-password`; yalnızca Şirket Yöneticisi) / `ITenantService` (`/tenants`; yalnızca Platform Yöneticisi, `GET /tenants/current` herkes) |
-| Yetki / kullanıcının yetkileri (Faz 7, A2; Faz 8 · B9'da üçe indi) | `Permission`: `Analysis` (Analiz: talep açmak), `ProjectManagement` (Proje Yönetimi: aşamalar, bekleme bağlantıları, projeyi Tamamlandı'ya alıp çıkarmak), `Approval` (Onay: ret, erteleme, geri alma; "Onay gerekir" işaretli görevi Tamamlandı'ya almak ve işareti değiştirmek). Adları `PermissionNames.ToDisplayName()`. `UserPermission`: kullanıcı başına sıfır ya da daha fazla. Bunların dışındaki her iş (görev eklemek, düzenlemek, sorumlu, etiket, durum, belge; risk, açık konu, tutanak, gereksinim, panel, arama, yapay zekâ) şirketteki herkese açıktır (bkz. [docs/work-items.md](docs/work-items.md) → Kim ne yapabilir) |
+| Yetki / kullanıcının yetkileri (Faz 7, A2; Faz 8 · B9'da üçe indi) | `Permission`: `Analysis` (Talep Açma: talep açmak), `ProjectManagement` (Proje Yönetimi: aşamalar, bekleme bağlantıları, projeyi Tamamlandı'ya alıp çıkarmak), `Approval` (Onay: ret, erteleme, geri alma; "Onay gerekir" işaretli görevi Tamamlandı'ya almak ve işareti değiştirmek). Adları `PermissionNames.ToDisplayName()`. `UserPermission`: kullanıcı başına sıfır ya da daha fazla. Bunların dışındaki her iş (görev eklemek, düzenlemek, sorumlu, etiket, durum, belge; risk, açık konu, tutanak, gereksinim, panel, arama, yapay zekâ) şirketteki herkese açıktır (bkz. [docs/work-items.md](docs/work-items.md) → Kim ne yapabilir) |
 | Eksik yetki mesajı | Rol ya da hazır yetki seti yoktur; yetkiler kutularından tek tek verilir. `PermissionMessages` (yetkinin adı ve şirket yöneticilerinin adları; ekran ve 403 aynı metni kullanır) |
 | Şirkete özel alan (Faz 7, A6) | `CustomField` / değeri `Project.CustomValues` |
 | Yapay zekâ kullanım kaydı (Faz 7, A9) | `AiUsage`; şirketin modeli `Tenant.AiModel` |

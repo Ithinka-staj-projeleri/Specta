@@ -32,7 +32,7 @@ public class PermissionTests(DatabaseFixture database)
         const string ask = "Şirket yöneticinizden isteyin: Deniz Aydın, Mert Kaya.";
 
         // The names settled for Faz 8 (docs/work-items.md → Açık konular 3): Analiz, Proje Yönetimi, Onay.
-        Assert.Equal($"Talep açmak için «Analiz» yetkisi gerekir. {ask}", PermissionMessages.ForNewRequest(admins));
+        Assert.Equal($"Talep açmak için «Talep Açma» yetkisi gerekir. {ask}", PermissionMessages.ForNewRequest(admins));
         Assert.Equal($"Bu görevi tamamlamak için «Onay» yetkisi gerekir. {ask}", PermissionMessages.ForCompletingWorkItem(admins));
         Assert.Equal($"«Onay gerekir» işaretini değiştirmek için «Onay» yetkisi gerekir. {ask}", PermissionMessages.ForApprovalFlag(admins));
         Assert.Equal(
@@ -44,7 +44,7 @@ public class PermissionTests(DatabaseFixture database)
     [Fact]
     public void Messages_CompanyWithoutAdministrators_EndsTheSentence()
     {
-        Assert.Equal("Talep açmak için «Analiz» yetkisi gerekir. Şirket yöneticinizden isteyin.",
+        Assert.Equal("Talep açmak için «Talep Açma» yetkisi gerekir. Şirket yöneticinizden isteyin.",
             PermissionMessages.ForNewRequest([]));
     }
 
@@ -57,7 +57,7 @@ public class PermissionTests(DatabaseFixture database)
 
         Assert.Equal(
             [
-                (Permission.Analysis, "Analiz"),
+                (Permission.Analysis, "Talep Açma"),
                 (Permission.ProjectManagement, "Proje Yönetimi"),
                 (Permission.Approval, "Onay"),
             ],

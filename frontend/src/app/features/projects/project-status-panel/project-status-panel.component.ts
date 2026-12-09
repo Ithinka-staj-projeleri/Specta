@@ -33,17 +33,17 @@ import { RequestDecisionListComponent } from '../request-decisions/request-decis
 const STATUS_HINTS: Record<ProjectStatus, string> = {
   UnderReview: 'Talep değerlendiriliyor; henüz karar verilmedi.',
   Planned: 'Talep kabul edildi, işe başlanmadı.',
-  Postponed: 'Talep Erteleme Formu ile ertelendi; geri alınana kadar kayıt almaz.',
+  Postponed: 'Talep ertelendi; geri alınana kadar kayıt almaz.',
   Active: 'Proje devam ediyor.',
   Closed: 'Proje tamamlandı; kayıtlar yalnızca okunur.',
-  Rejected: 'Talep Ret Formu ile reddedildi; geri alınana kadar kayıt almaz.',
+  Rejected: 'Talep reddedildi; geri alınana kadar kayıt almaz.',
   Lost: 'Proje kaybedildi; kayıtlar yalnızca okunur.',
   Redirected: 'Talep başka bir yere yönlendirildi; kayıtlar yalnızca okunur.',
 };
 
 /**
  * The project's status on the Genel Bilgiler tab (Faz 8, kararlar 17–17b; docs/work-items.md → 3.4, 4.7): change it,
- * reject or postpone with the Talep Ret / Erteleme Formu, take a postponed or rejected project back, and the filled-in
+ * reject or postpone with the rejection / postponement decision, take a postponed or rejected project back, and the filled-in
  * forms. The screen disables what the user's permissions do not allow; the API decides.
  */
 @Component({

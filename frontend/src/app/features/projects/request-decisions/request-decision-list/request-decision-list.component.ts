@@ -3,7 +3,7 @@ import { DateOnlyPipe } from '../../../../shared/pipes/date-only.pipe';
 import { LocalDatePipe } from '../../../../shared/pipes/local-date-pipe';
 import { REQUEST_DECISION_LABELS, RequestDecision } from '../request-decision';
 
-/** A project's filled-in Talep Ret / Erteleme Formları, newest first, with the form's field names. */
+/** A project's filled-in rejection / postponement decisions, newest first, with the form's field names. */
 @Component({
     selector: 'app-request-decision-list',
     imports: [DateOnlyPipe, LocalDatePipe],

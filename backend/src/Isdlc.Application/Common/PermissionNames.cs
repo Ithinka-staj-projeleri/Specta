@@ -7,7 +7,7 @@ public static class PermissionNames
 {
     public static string ToDisplayName(this Permission permission) => permission switch
     {
-        Permission.Analysis => "Analiz",
+        Permission.Analysis => "Talep Açma",
         Permission.ProjectManagement => "Proje Yönetimi",
         Permission.Approval => "Onay",
         _ => permission.ToString(),

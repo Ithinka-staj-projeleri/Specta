@@ -77,7 +77,7 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
 
     /// <summary>
     /// The sample requests and projects, each in the status the file gives it. A rejected, lost or postponed one has its
-    /// Talep Ret / Erteleme Formu, recorded on the decision date by the first user with the approval permission.
+    /// rejection / postponement decision, recorded on the decision date by the first user with the approval permission.
     /// </summary>
     private async Task SeedSampleProjectsAsync(CancellationToken cancellationToken)
     {

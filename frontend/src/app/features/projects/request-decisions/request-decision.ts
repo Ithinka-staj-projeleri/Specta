@@ -1,4 +1,4 @@
-// The Talep Ret / Erteleme Formu. Contract: docs/work-items.md → 4.7 (Faz 8: on the project, no longer on a step).
+// The rejection / postponement decision. Contract: docs/work-items.md → 4.7 (Faz 8: on the project, no longer on a step).
 
 export type RequestDecisionKind = 'Reject' | 'Postpone';
 
