@@ -338,6 +338,7 @@ Projeye ait olanlar (`Milestone`, `WorkItem`, ilişki satırları, `Attachment`)
 | `Id` | int | |
 | `ProjectId` | int (FK → Project) | |
 | `MilestoneId` | int? (FK → Milestone) | Boşsa görev aşamasızdır |
+| `RequirementId` | int? (FK → Requirement) | Görevin yapıldığı gereksinim (aynı proje); boşsa gereksinimsiz |
 | `Code` | string | `GRV-001`, proje içinde artan; `(ProjectId, Code)` benzersiz |
 | `Title` | string | En fazla 300 |
 | `Description` | string? | Düz metin, en fazla 10000 |

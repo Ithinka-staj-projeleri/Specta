@@ -55,6 +55,16 @@
                 </select>
                 @if (errorFor('milestoneId'); as error) { <span class="error">{{ error }}</span> }
             </label>
+            <label class="field" [class.invalid]="errorFor('requirementId')">
+                Gereksinim
+                <select formControlName="requirementId">
+                    <option [ngValue]="null">Gereksinimsiz</option>
+                    @for (r of requirementOptions(); track r.id) {
+                    <option [ngValue]="r.id">{{ r.code }} · {{ r.title }}{{ r.status === 'Cancelled' ? ' (iptal)' : '' }}</option>
+                    }
+                </select>
+                @if (errorFor('requirementId'); as error) { <span class="error">{{ error }}</span> }
+            </label>
             <label class="field" [class.invalid]="errorFor('dueDate')">
                 Termin
                 <input type="date" formControlName="dueDate" />

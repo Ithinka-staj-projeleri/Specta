@@ -69,6 +69,45 @@
           }
         </label>
       </div>
+
+      @if (requirementId() !== null) {
+        <section class="work-items">
+          <h4>
+            Görevler
+            @if (progress().total) {
+              <span class="muted">· {{ progress().done }}/{{ progress().total }} tamamlandı</span>
+            }
+          </h4>
+          @if (progress().total) {
+            <span class="bar" [title]="progress().done + ' / ' + progress().total + ' görev tamamlandı'">
+              <span [style.width.%]="100 * progress().done / progress().total"></span>
+            </span>
+          }
+          @for (w of workItems(); track w.id) {
+            <div class="work-item-row">
+              <app-work-item-status [status]="w.status" />
+              <a class="code" [routerLink]="workItemLink(w.id).commands" [queryParams]="workItemLink(w.id).queryParams">{{ w.code }}</a>
+              <span class="work-item-title">{{ w.title }}</span>
+            </div>
+          } @empty {
+            <p class="muted small">Bu gereksinime bağlı görev yok. Aşağıdan ekleyebilir ya da görevin formundan bağlayabilirsiniz.</p>
+          }
+          <div class="work-item-add">
+            <input
+              [value]="newWorkItemTitle()"
+              (input)="newWorkItemTitle.set($any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); addWorkItem()"
+              maxlength="300"
+              placeholder="Yeni görevin başlığı"
+              aria-label="Yeni görevin başlığı"
+            />
+            <button type="button" class="button small" [disabled]="addingWorkItem() || !newWorkItemTitle().trim()" (click)="addWorkItem()">
+              {{ addingWorkItem() ? 'Ekleniyor…' : 'Görev ekle' }}
+            </button>
+          </div>
+          @if (workItemError(); as error) { <span class="error">{{ error }}</span> }
+        </section>
+      }
     }
 
     <div class="dialog-actions">

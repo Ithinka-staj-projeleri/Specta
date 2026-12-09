@@ -7,7 +7,7 @@ import {
 function item(id: number, milestoneId: number | null, sortOrder: number, status: WorkItemListItem['status'] = 'Backlog'): WorkItemListItem {
     return {
         id, code: `GRV-00${id}`, title: `Görev ${id}`, status, statusCategory: 'Waiting', priority: 'None', dueDate: null,
-        milestoneId, sortOrder, requiresApproval: false, isBlocked: false, assignees: [], labels: [], attachmentCount: 0,
+        milestoneId, sortOrder, requiresApproval: false, isBlocked: false, assignees: [], labels: [], attachmentCount: 0, requirement: null,
     };
 }
 

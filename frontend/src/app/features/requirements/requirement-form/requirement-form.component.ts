@@ -1,8 +1,8 @@
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CopyLinkButtonComponent } from '../../../shared/components/copy-link-button/copy-link-button.component';
-import { recordLinkFrom } from '../../../shared/models/record-link';
+import { projectRecordLink, recordLinkFrom } from '../../../shared/models/record-link';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import {
@@ -10,15 +10,21 @@ import {
 } from '../models/requirement';
 import { RequirementTypeService } from '../requirement-type.service';
 import { RequirementService } from '../requirement.service';
+import { WorkItemLink } from '../../work-items/models/work-item';
+import { WorkItemStatusComponent } from '../../work-items/work-item-marks.component';
+import { WorkItemService } from '../../work-items/work-item.service';
 
 type Field = 'typeId' | 'priority' | 'title' | 'description' | 'acceptanceCriteria';
 
 const MAX_LENGTHS = { title: 300, description: 4000, acceptanceCriteria: 4000 } as const;
 
-/** Add or edit a requirement. A new one starts as a draft; the status is changed from the list. */
+/**
+ * Add or edit a requirement. A new one starts as a draft; the status is changed from the list. A saved one also shows
+ * its work items with how many are done, and adds a new one by its title (Azure DevOps: the Tasks under a User Story).
+ */
 @Component({
   selector: 'app-requirement-form',
-  imports: [ReactiveFormsModule, CopyLinkButtonComponent],
+  imports: [ReactiveFormsModule, CopyLinkButtonComponent, RouterLink, WorkItemStatusComponent],
   templateUrl: './requirement-form.component.html',
   styleUrl: './requirement-form.component.scss',
 })
@@ -40,6 +46,21 @@ export class RequirementFormComponent implements OnInit {
 
   readonly saved = output<Requirement>();
   readonly cancelled = output<void>();
+  /** A work item was added under the requirement; the list's progress changes. */
+  readonly workItemsChanged = output<void>();
+
+  private readonly _workItemService = inject(WorkItemService);
+
+  /** The work items done for the requirement and how many of them are done (canceled and duplicate ones do not count). */
+  protected readonly workItems = signal<WorkItemLink[]>([]);
+  protected readonly progress = signal({ total: 0, done: 0 });
+  protected readonly newWorkItemTitle = signal('');
+  protected readonly addingWorkItem = signal(false);
+  protected readonly workItemError = signal<string | null>(null);
+
+  protected workItemLink(workItemId: number) {
+    return projectRecordLink(this.projectId(), 'work-items', workItemId);
+  }
 
   protected readonly priorityLabels = REQUIREMENT_PRIORITY_LABELS;
   protected readonly priorities = Object.keys(REQUIREMENT_PRIORITY_LABELS) as RequirementPriority[];
@@ -81,6 +102,8 @@ export class RequirementFormComponent implements OnInit {
       next: (requirement) => {
         this.code.set(requirement.code);
         this._savedTypeId.set(requirement.typeId);
+        this.workItems.set(requirement.workItems);
+        this.progress.set(requirement.progress);
         this.form.setValue({
           typeId: requirement.typeId,
           priority: requirement.priority,
@@ -92,6 +115,34 @@ export class RequirementFormComponent implements OnInit {
       },
       // The error interceptor has already told the user.
       error: () => this.cancelled.emit(),
+    });
+  }
+
+  /** A new work item under the requirement, in Backlog; its other fields are filled in on the work item's own form. */
+  protected addWorkItem(): void {
+    const id = this.requirementId();
+    const title = this.newWorkItemTitle().trim();
+    if (id === null || !title || this.addingWorkItem()) {
+      return;
+    }
+
+    this.addingWorkItem.set(true);
+    this.workItemError.set(null);
+    this._workItemService.create(this.projectId(), {
+      title, description: null, milestoneId: null, requirementId: id, priority: 'None', dueDate: null,
+      assigneeIds: [], labelIds: [], requiresApproval: false,
+    }).subscribe({
+      next: () => this._requirementService.get(this.projectId(), id).subscribe(requirement => {
+        this.workItems.set(requirement.workItems);
+        this.progress.set(requirement.progress);
+        this.newWorkItemTitle.set('');
+        this.addingWorkItem.set(false);
+        this.workItemsChanged.emit();
+      }),
+      error: (err) => {
+        this.addingWorkItem.set(false);
+        this.workItemError.set(fieldErrorsOf(err)['title']?.[0] ?? null);
+      },
     });
   }
 

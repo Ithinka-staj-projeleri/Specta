@@ -94,5 +94,6 @@ public class AuditChangeReaderTests
         Assert.Equal(["WaitsForId", "WorkItemId"], AuditChangeReader.WorkItemFields.Order());
         Assert.Equal("LabelId", AuditChangeReader.LabelField);
         Assert.Equal("MilestoneId", AuditChangeReader.MilestoneField);
+        Assert.Equal("RequirementId", AuditChangeReader.RequirementField);
     }
 }

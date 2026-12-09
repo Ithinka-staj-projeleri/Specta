@@ -1,5 +1,6 @@
 using Isdlc.Domain.Common;
 using Isdlc.Domain.Projects;
+using Isdlc.Domain.WorkItems;
 
 namespace Isdlc.Domain.Requirements;
 
@@ -32,4 +33,7 @@ public class Requirement : AuditableEntity, IAudited, IProjectRecord, ITenantOwn
 
     public RequirementPriority Priority { get; set; }
     public RequirementStatus Status { get; set; } = RequirementStatus.Draft;
+
+    /// <summary>The work items done for this requirement (WorkItem.RequirementId).</summary>
+    public List<WorkItem> WorkItems { get; set; } = [];
 }

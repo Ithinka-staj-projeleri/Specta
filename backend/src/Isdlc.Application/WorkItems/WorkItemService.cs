@@ -9,6 +9,7 @@ using Isdlc.Application.OpenIssues;
 using Isdlc.Application.Projects;
 using Isdlc.Application.WorkItems.Dtos;
 using Isdlc.Domain.Identity;
+using Isdlc.Domain.Requirements;
 using Isdlc.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,6 +61,13 @@ public class WorkItemService(
             query = query.Where(x => x.Assignees.Any(a => a.UserId == assigneeId));
         }
 
+        if (filter.RequirementId is { } requirementId)
+        {
+            query = requirementId == 0
+                ? query.Where(x => x.RequirementId == null)
+                : query.Where(x => x.RequirementId == requirementId);
+        }
+
         if (OpenIssueRules.Clean(filter.Q) is { } text)
         {
             query = query.Where(x => x.Code.Contains(text) || x.Title.Contains(text));
@@ -93,7 +101,8 @@ public class WorkItemService(
                     .OrderBy(l => l.Label.Name)
                     .Select(l => new LabelSummaryDto(l.Label.Id, l.Label.Name, l.Label.Color))
                     .ToList(),
-                x.Attachments.Count(a => a.RemovedAt == null)))
+                x.Attachments.Count(a => a.RemovedAt == null),
+                x.Requirement == null ? null : new WorkItemRequirementDto(x.Requirement.Id, x.Requirement.Code, x.Requirement.Title)))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<WorkItemListItemDto>(items, totalCount);
@@ -181,6 +190,7 @@ public class WorkItemService(
         }
 
         var milestoneId = await ResolveMilestoneAsync(projectId, request.MilestoneId, null, "milestoneId", cancellationToken);
+        var requirementId = await ResolveRequirementAsync(projectId, request.RequirementId, null, cancellationToken);
         var assigneeIds = Distinct(request.AssigneeIds);
         var labelIds = Distinct(request.LabelIds);
         await ValidateAssigneesAsync(assigneeIds, "assigneeIds", cancellationToken);
@@ -197,6 +207,7 @@ public class WorkItemService(
             Code = OpenIssueRules.FormatCode(WorkItemRules.CodePrefix, number),
             Status = WorkItemRules.InitialStatus,
             MilestoneId = milestoneId,
+            RequirementId = requirementId,
             SortOrder = await NextSortOrderAsync(projectId, milestoneId, cancellationToken),
         };
         ApplyContent(item, request);
@@ -251,6 +262,7 @@ public class WorkItemService(
 
         var milestoneId = await ResolveMilestoneAsync(
             projectId, request.MilestoneId, item.MilestoneId, "milestoneId", cancellationToken);
+        item.RequirementId = await ResolveRequirementAsync(projectId, request.RequirementId, item.RequirementId, cancellationToken);
         var assigneeIds = Distinct(request.AssigneeIds);
         var labelIds = Distinct(request.LabelIds);
         var addedAssignees = assigneeIds.Except(item.Assignees.Select(a => a.UserId)).ToList();
@@ -583,6 +595,39 @@ public class WorkItemService(
         };
     }
 
+    public const string RequirementNotFound = "Gereksinim bulunamadı.";
+    public const string CancelledRequirement = "İptal edilmiş gereksinime görev bağlanamaz.";
+
+    /// <summary>
+    /// The requirement an item is done for: null for none (null or 0). It must be a requirement of the project and not
+    /// cancelled, except the one the item already has (it stays when the requirement is cancelled later).
+    /// </summary>
+    private async Task<int?> ResolveRequirementAsync(
+        int projectId, int? requested, int? current, CancellationToken cancellationToken)
+    {
+        if (requested is null or 0)
+        {
+            return null;
+        }
+
+        if (requested == current)
+        {
+            return current;
+        }
+
+        var status = await dbContext.Requirements
+            .Where(r => r.ProjectId == projectId && r.Id == requested)
+            .Select(r => (RequirementStatus?)r.Status)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return status switch
+        {
+            null => throw FieldError("requirementId", RequirementNotFound),
+            RequirementStatus.Cancelled => throw FieldError("requirementId", CancelledRequirement),
+            _ => requested,
+        };
+    }
+
     /// <summary>New assignees are active users of the company (the query filter hides other companies' users).</summary>
     private async Task ValidateAssigneesAsync(List<int> userIds, string field, CancellationToken cancellationToken)
     {
@@ -822,5 +867,6 @@ public class WorkItemService(
                 .Where(u => u.Id == x.UpdatedById)
                 .Select(u => new UserSummaryDto(u.Id, u.FullName))
                 .FirstOrDefault(),
-            x.UpdatedAt);
+            x.UpdatedAt,
+            x.Requirement == null ? null : new WorkItemRequirementDto(x.Requirement.Id, x.Requirement.Code, x.Requirement.Title));
 }

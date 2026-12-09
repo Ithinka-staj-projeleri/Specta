@@ -1,5 +1,6 @@
 using Isdlc.Domain.Common;
 using Isdlc.Domain.Projects;
+using Isdlc.Domain.Requirements;
 
 namespace Isdlc.Domain.WorkItems;
 
@@ -19,6 +20,13 @@ public class WorkItem : AuditableEntity, IAudited, IProjectRecord, ITenantOwned
     /// <summary>A milestone of the same project, or none.</summary>
     public int? MilestoneId { get; set; }
     public Milestone? Milestone { get; set; }
+
+    /// <summary>
+    /// The requirement the item is done for (Azure DevOps: the User Story a Task is a child of), or none. A requirement of
+    /// the same project; at most one per item.
+    /// </summary>
+    public int? RequirementId { get; set; }
+    public Requirement? Requirement { get; set; }
 
     /// <summary>"GRV-001", increasing within the project.</summary>
     public string Code { get; set; } = string.Empty;

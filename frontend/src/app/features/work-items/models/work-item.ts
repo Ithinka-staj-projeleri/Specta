@@ -47,7 +47,14 @@ export interface LabelSummary {
     color: string;
 }
 
-/** A work item named in another one's waiting links. */
+/** The requirement a work item is done for (Azure DevOps: the User Story a Task is a child of). */
+export interface WorkItemRequirement {
+    id: number;
+    code: string;
+    title: string;
+}
+
+/** A work item named in another one's waiting links, or under the requirement it is done for. */
 export interface WorkItemLink {
     id: number;
     code: string;
@@ -73,6 +80,7 @@ export interface WorkItemListItem {
     labels: LabelSummary[];
     /** Attachments not removed; the list shows a paper clip with the count. */
     attachmentCount: number;
+    requirement: WorkItemRequirement | null;
 }
 
 export interface WorkItem extends WorkItemListItem {
@@ -90,11 +98,12 @@ export interface WorkItem extends WorkItemListItem {
     updatedAt: string | null;
 }
 
-/** List filters; milestoneId 0 lists the items without a milestone. */
+/** List filters; milestoneId 0 lists the items without a milestone, requirementId 0 those without a requirement. */
 export interface WorkItemFilter {
     milestoneId?: number;
     labelId?: number;
     assigneeId?: number;
+    requirementId?: number;
     q?: string;
 }
 
@@ -103,6 +112,8 @@ export interface SaveWorkItem {
     title: string;
     description: string | null;
     milestoneId: number | null;
+    /** A requirement of the same project; a newly chosen one must not be cancelled. */
+    requirementId: number | null;
     priority: WorkItemPriority;
     dueDate: string | null;
     assigneeIds: number[];
