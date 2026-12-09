@@ -315,6 +315,12 @@ public class WorkItemService(
             milestoneId = await ResolveMilestoneAsync(projectId, requestedMilestone, null, "milestoneId", cancellationToken);
         }
 
+        int? requirementId = null;
+        if (request.RequirementId is { } requestedRequirement)
+        {
+            requirementId = await ResolveRequirementAsync(projectId, requestedRequirement, null, cancellationToken);
+        }
+
         var addAssignees = Distinct(request.AddAssigneeIds);
         var removeAssignees = Distinct(request.RemoveAssigneeIds);
         var addLabels = Distinct(request.AddLabelIds);
@@ -391,6 +397,11 @@ public class WorkItemService(
             {
                 item.MilestoneId = milestoneId;
                 item.SortOrder = nextSortOrder++;
+            }
+
+            if (request.RequirementId is not null)
+            {
+                item.RequirementId = requirementId;
             }
 
             if (request.ClearDueDate)

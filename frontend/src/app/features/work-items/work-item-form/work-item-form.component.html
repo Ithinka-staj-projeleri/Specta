@@ -132,7 +132,8 @@
 
         @if (item(); as it) {
         <section class="links">
-            <h4>Beklediği görevler</h4>
+            <h4>Önce bitmesi gerekenler</h4>
+            <p class="muted small">Bu görev, aşağıdaki görevler tamamlanmadan başlatılamaz.</p>
             @for (w of it.waitsFor; track w.id) {
             <div class="link-row">
                 <app-work-item-status [status]="w.status" />
@@ -143,7 +144,7 @@
                 }
             </div>
             } @empty {
-            <p class="muted small">Bu görev hiçbir görevi beklemiyor.</p>
+            <p class="muted small">Bu görevden önce bitmesi gereken görev yok.</p>
             }
 
             @if (canLink()) {
@@ -154,8 +155,8 @@
                 </button>
                 }
                 <select [value]="linkTarget() ?? ''" (change)="linkTarget.set($any($event.target).value ? +$any($event.target).value : null)"
-                    aria-label="Beklenecek görev">
-                    <option value="">Görev seçin…</option>
+                    aria-label="Önce bitmesi gereken görev">
+                    <option value="">Önce bitmesi gereken görevi seçin…</option>
                     @for (c of linkCandidates(); track c.id) {
                     <option [value]="c.id">{{ c.code }} · {{ c.title }}</option>
                     }
@@ -166,7 +167,7 @@
             <p class="muted small">Bağlantı eklemek ve kaldırmak için Proje Yönetimi yetkisi gerekir.</p>
             }
 
-            <h4>Bu görevi bekleyenler</h4>
+            <h4>Bu görev bitince başlayabilecekler</h4>
             @for (w of it.waitedBy; track w.id) {
             <div class="link-row">
                 <app-work-item-status [status]="w.status" />
@@ -174,7 +175,7 @@
                 <span class="link-title">{{ w.title }}</span>
             </div>
             } @empty {
-            <p class="muted small">Bu görevi bekleyen görev yok.</p>
+            <p class="muted small">Bu görevin bitmesini bekleyen görev yok.</p>
             }
         </section>
 

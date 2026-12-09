@@ -167,7 +167,7 @@
 
 @if (menu(); as m) {
 <app-work-item-menu [x]="m.x" [y]="m.y" [items]="menuItems()" [users]="users()" [labels]="activeLabels()"
-    [milestones]="activeMilestones()" (change)="applyToMenu($event)" />
+    [milestones]="activeMilestones()" [requirements]="requirements.value() ?? []" (change)="applyToMenu($event)" />
 }
 
 @if (editing(); as target) {

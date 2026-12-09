@@ -151,7 +151,7 @@ public record SaveWorkItemDto
 
 /// <summary>
 /// POST .../work-items/bulk (karar 7d). A field left out is not changed; milestoneId 0 takes the items out of their
-/// milestone and clearDueDate removes the due date.
+/// milestone, requirementId 0 takes them off their requirement and clearDueDate removes the due date.
 /// </summary>
 public record BulkWorkItemsDto
 {
@@ -163,6 +163,10 @@ public record BulkWorkItemsDto
     public WorkItemStatus? Status { get; init; }
     public WorkItemPriority? Priority { get; init; }
     public int? MilestoneId { get; init; }
+
+    /// <summary>A requirement of the same project that is not cancelled, or 0 for none.</summary>
+    public int? RequirementId { get; init; }
+
     public DateOnly? DueDate { get; init; }
     public bool ClearDueDate { get; init; }
 

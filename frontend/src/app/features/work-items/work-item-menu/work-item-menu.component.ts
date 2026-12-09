@@ -1,19 +1,20 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { UserLookup } from '../../../shared/models/user-summary';
 import { Label } from '../models/label';
+import { RequirementListItem } from '../../requirements/models/requirement';
 import {
     BulkWorkItems, Milestone, WORK_ITEM_PRIORITIES, WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUSES,
     WORK_ITEM_STATUS_LABELS, WorkItemListItem,
 } from '../models/work-item';
 import { WorkItemPriorityComponent, WorkItemStatusComponent } from '../work-item-marks.component';
 
-type Submenu = 'status' | 'priority' | 'assignee' | 'dueDate' | 'label' | 'milestone';
+type Submenu = 'status' | 'priority' | 'assignee' | 'dueDate' | 'label' | 'milestone' | 'requirement';
 
 /** The change a menu choice asks for; the list sends it to the bulk endpoint with the items' ids. */
 export type WorkItemChange = Omit<BulkWorkItems, 'workItemIds'>;
 
 /**
- * The right-click menu of the work item list (Linear-like): Durum, Öncelik, Sorumlu, Termin, Etiketler, Aşama.
+ * The right-click menu of the work item list (Linear-like): Durum, Öncelik, Sorumlu, Termin, Etiketler, Aşama, Gereksinim.
  * A person or label is ticked when every item the menu changes has it; choosing it again takes it off all of them.
  */
 @Component({
@@ -33,6 +34,8 @@ export class WorkItemMenuComponent {
     /** Active labels and milestones: inactive ones cannot be given. */
     readonly labels = input<Label[]>([]);
     readonly milestones = input<Milestone[]>([]);
+    /** The project's requirements that are not cancelled. */
+    readonly requirements = input<RequirementListItem[]>([]);
 
     readonly change = output<WorkItemChange>();
 
