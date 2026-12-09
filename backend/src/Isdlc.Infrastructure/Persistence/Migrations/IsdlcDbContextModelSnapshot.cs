@@ -1667,6 +1667,9 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RequirementId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("RequiresApproval")
                         .HasColumnType("bit");
 
@@ -1697,6 +1700,8 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("MilestoneId");
+
+                    b.HasIndex("RequirementId");
 
                     b.HasIndex("TenantId");
 
@@ -2577,6 +2582,11 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Isdlc.Domain.Requirements.Requirement", "Requirement")
+                        .WithMany("WorkItems")
+                        .HasForeignKey("RequirementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Isdlc.Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
@@ -2591,6 +2601,8 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.Navigation("Milestone");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Requirement");
                 });
 
             modelBuilder.Entity("Isdlc.Domain.WorkItems.WorkItemAssignee", b =>
@@ -2714,6 +2726,11 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Isdlc.Domain.Projects.Project", b =>
                 {
                     b.Navigation("Assignees");
+                });
+
+            modelBuilder.Entity("Isdlc.Domain.Requirements.Requirement", b =>
+                {
+                    b.Navigation("WorkItems");
                 });
 
             modelBuilder.Entity("Isdlc.Domain.WorkItems.WorkItem", b =>

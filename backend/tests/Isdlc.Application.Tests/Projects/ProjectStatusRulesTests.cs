@@ -41,8 +41,6 @@ public class ProjectStatusRulesTests
     [InlineData(ProjectStatus.Active, ProjectStatusCategory.Started)]
     [InlineData(ProjectStatus.Closed, ProjectStatusCategory.Completed)]
     [InlineData(ProjectStatus.Rejected, ProjectStatusCategory.Canceled)]
-    [InlineData(ProjectStatus.Lost, ProjectStatusCategory.Canceled)]
-    [InlineData(ProjectStatus.Redirected, ProjectStatusCategory.Canceled)]
     public void CategoryOf_EveryStatus_HasItsCategory(ProjectStatus status, ProjectStatusCategory expected) =>
         Assert.Equal(expected, ProjectStatusRules.CategoryOf(status));
 
@@ -66,8 +64,6 @@ public class ProjectStatusRulesTests
     [InlineData(ProjectStatus.Postponed, false)]
     [InlineData(ProjectStatus.Closed, false)]
     [InlineData(ProjectStatus.Rejected, false)]
-    [InlineData(ProjectStatus.Lost, false)]
-    [InlineData(ProjectStatus.Redirected, false)]
     public void TakesRecords_OnlyOpenStatuses(ProjectStatus status, bool expected) =>
         Assert.Equal(expected, ProjectStatusRules.TakesRecords(status));
 
@@ -84,8 +80,6 @@ public class ProjectStatusRulesTests
     [InlineData(ProjectStatus.Planned)]
     [InlineData(ProjectStatus.Active)]
     [InlineData(ProjectStatus.Closed)]
-    [InlineData(ProjectStatus.Lost)]
-    [InlineData(ProjectStatus.Redirected)]
     public void WhyNotOnStatusEndpoint_OtherStatuses_AreAllowed(ProjectStatus to) =>
         Assert.Null(ProjectStatusRules.WhyNotOnStatusEndpoint(to));
 
@@ -123,10 +117,6 @@ public class ProjectStatusRulesTests
     [InlineData(ProjectStatus.UnderReview, ProjectStatus.Planned)]
     [InlineData(ProjectStatus.Planned, ProjectStatus.Active)]
     [InlineData(ProjectStatus.Active, ProjectStatus.UnderReview)]
-    [InlineData(ProjectStatus.UnderReview, ProjectStatus.Lost)]
-    [InlineData(ProjectStatus.Lost, ProjectStatus.Active)]
-    [InlineData(ProjectStatus.Active, ProjectStatus.Redirected)]
-    [InlineData(ProjectStatus.Redirected, ProjectStatus.Planned)]
     public void WhyCannotChangeStatus_FreeTransitions_NeedNoPermission(ProjectStatus from, ProjectStatus to) =>
         Assert.Null(ProjectStatusRules.WhyCannotChangeStatus(from, to, As()));
 
@@ -173,13 +163,11 @@ public class ProjectStatusRulesTests
     [Theory]
     [InlineData(ProjectStatus.Active)]
     [InlineData(ProjectStatus.Closed)]
-    [InlineData(ProjectStatus.Lost)]
     public void WhyCannotResume_ProjectNotOnHold_IsRefused(ProjectStatus from) =>
         Assert.Equal(ProjectStatusRules.NotOnHoldMessage, ProjectStatusRules.WhyCannotResume(from, ProjectStatus.Active));
 
     [Theory]
     [InlineData(ProjectStatus.Closed)]
-    [InlineData(ProjectStatus.Lost)]
     [InlineData(ProjectStatus.Rejected)]
     [InlineData(ProjectStatus.Postponed)]
     public void WhyCannotResume_ToAStatusThatTakesNoRecords_IsRefused(ProjectStatus to) =>

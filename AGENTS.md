@@ -159,7 +159,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Talebi kayda alan / kayıt tarihi | `Project.CreatedById` / `Project.CreatedAt` |
 | Atananlar (talebin / projenin kişileri; şirketin sıfır ya da daha fazla aktif kullanıcısı, yetki aranmaz. Arayüzde unvan yoktur: "iş analisti", "proje yöneticisi" gibi adlar kullanılmaz) | `ProjectAssignee` (`Project.Assignees`; `ReplaceProjectOwnerWithAssignees` tek sorumluyu, `Project.OwnerId`, atanana çevirdi) |
 | Kişinin çalıştığı projeler (projeye atanan, görev atanan ya da açık konu sorumlusu; listedeki "Tüm kişiler" filtresi ve paneldeki "Benim projelerim") | `ProjectPeople.WorksOn` (`GET /projects?personId=`) |
-| Proje durumu (Faz 8) | `ProjectStatus` (`UnderReview` Değerlendirmede, `Planned` Planlandı, `Postponed` Ertelendi, `Active` Devam Ediyor, `Closed` Tamamlandı, `Rejected` Reddedildi, `Lost` Kaybedildi, `Redirected` Yönlendirildi); kurallar `ProjectStatusRules` (kategori, kayıt alan durumlar, gereken yetki). Talep = `UnderReview` durumundaki proje; Talepler ve Projeler tek listedir |
+| Proje durumu (Faz 8) | `ProjectStatus` (`UnderReview` Değerlendirmede, `Planned` Planlandı, `Postponed` Ertelendi, `Active` Devam Ediyor, `Closed` Tamamlandı, `Rejected` Reddedildi); kurallar `ProjectStatusRules` (kategori, kayıt alan durumlar, gereken yetki). Talep = `UnderReview` durumundaki proje; Talepler ve Projeler tek listedir |
 | Durum değiştirme / reddetme / erteleme / geri alma | `IProjectStatusService` (`PUT /projects/{id}/status`, `POST …/reject`, `…/postpone`, `…/resume`; bkz. [docs/work-items.md](docs/work-items.md) → 4.7) |
 | Ret / erteleme kararı (karar, karar tarihi, gerekçe, yeniden değerlendirme tarihi; kararı veren kaydı oluşturan kullanıcıdır) | `RequestDecision` (`RequestDecisionKind`: `Reject`, `Postpone`; `Explanation`, `ReevaluationDate`) |
 | Öncelik | `ProjectPriority` (`Low` Düşük, `Medium` Normal, `High` Yüksek, `Urgent` Acil; talep formunda sorulur) |
@@ -179,6 +179,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Gereksinim (User Story dahil) | `Requirement` |
 | Gereksinim türü / önceliği / durumu | `RequirementType` (şirketin tanımladığı liste, Etiketler gibi; `Requirement.TypeId` isteğe bağlı; `/requirement-types`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |
 | Kabul ölçütleri | `AcceptanceCriteria` |
+| Gereksinime bağlı görev / gereksinimin ilerlemesi (saklanmaz) | `WorkItem.RequirementId` / `RequirementProgressDto` (bkz. [docs/work-items.md](docs/work-items.md) → 3.6a) |
 | Risk | `Risk` (`Probability`, `Impact`, `Score`; skor saklanmaz, hesaplanır) |
 | Risk kategorisi / durumu / seviyesi | `RiskCategory` (şirketin tanımladığı liste, Gereksinim türleri gibi; `Risk.CategoryId` isteğe bağlı; `/risk-categories`), `RiskStatus` (`Open`, `Monitoring`, `Closed`), `RiskSeverity` (`Low`, `Medium`, `High`) |
 | Önleyici aksiyon | `Risk.Mitigation` |

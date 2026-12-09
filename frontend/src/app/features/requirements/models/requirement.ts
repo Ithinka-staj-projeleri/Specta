@@ -1,5 +1,6 @@
 import { BadgeTone } from '../../../shared/components/status-badge/status-badge.component';
 import { UserSummary } from '../../../shared/models/user-summary';
+import { WorkItemLink } from '../../work-items/models/work-item';
 
 // Shapes of the Requirements API. Contract: docs/requirements-documents-api.md
 
@@ -58,6 +59,13 @@ export interface RequirementListItem {
   title: string;
   priority: RequirementPriority;
   status: RequirementStatus;
+  progress: RequirementProgress;
+}
+
+/** The work items done for the requirement: canceled and duplicate ones are not counted. Never stored. */
+export interface RequirementProgress {
+  total: number;
+  done: number;
 }
 
 export interface Requirement extends RequirementListItem {
@@ -68,6 +76,8 @@ export interface Requirement extends RequirementListItem {
   /** UTC date and time, e.g. "2026-11-09T09:00:00Z". */
   createdAt: string;
   updatedAt: string | null;
+  /** Every work item done for the requirement, canceled ones too, by code. */
+  workItems: WorkItemLink[];
 }
 
 /** List filters; all optional. */

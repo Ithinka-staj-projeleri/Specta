@@ -60,6 +60,7 @@
             <th>Tür</th>
             <th>Öncelik</th>
             <th>Durum</th>
+            <th>Görevler</th>
             @if (!readOnly()) {
               <th><span class="visually-hidden">İşlemler</span></th>
             }
@@ -97,6 +98,16 @@
                   </select>
                 }
               </td>
+              <td class="progress-cell">
+                @if (requirement.progress.total) {
+                  <span class="progress" [title]="requirement.progress.done + ' / ' + requirement.progress.total + ' görev tamamlandı'">
+                    <span class="bar"><span [style.width.%]="100 * requirement.progress.done / requirement.progress.total"></span></span>
+                    {{ requirement.progress.done }}/{{ requirement.progress.total }}
+                  </span>
+                } @else {
+                  <span class="muted" title="Bu gereksinime bağlı görev yok">—</span>
+                }
+              </td>
               @if (!readOnly()) {
                 <td class="actions">
                   <button type="button" class="button small" (click)="editing.set(requirement.id)">Düzenle</button>
@@ -126,5 +137,6 @@
     [requirementId]="target === 'new' ? null : target"
     (saved)="onSaved()"
     (cancelled)="closeForm()"
+    (workItemsChanged)="requirements.reload()"
   />
 }

@@ -56,6 +56,7 @@ Aşamanın kodu yoktur. İlerlemesi saklanmaz, hesaplanır: aşamadaki görevler
 | --- | --- | --- |
 | `Id`, `TenantId`, `ProjectId` | int | |
 | `MilestoneId` | int? (FK → Milestone) | Aynı projenin aktif aşaması ya da boş |
+| `RequirementId` | int? (FK → Requirement) | Görevin yapıldığı gereksinim ya da boş (3.6a) |
 | `Code` | string | `GRV-001`, proje içinde artan (`RecordCodes.NextNumberAsync`); `(ProjectId, Code)` benzersiz |
 | `Title` | string | En fazla 300 karakter, zorunlu |
 | `Description` | string? | En fazla 10000 karakter; düz metin, satır sonları korunur |
@@ -195,10 +196,10 @@ Saf kurallar `WorkItemRules`'tadır ve veritabanısız test edilir. Bir durum de
 | Devam Ediyor | `Active` | `Started` | Herkes | — |
 | Tamamlandı | `Closed` | `Completed` | Proje Yönetimi | Proje Yönetimi |
 | Reddedildi | `Rejected` | `Canceled` | Onay, yalnızca ret kararıyla | Onay |
-| Kaybedildi | `Lost` | `Canceled` | Herkes | Herkes |
-| Yönlendirildi | `Redirected` | `Canceled` | Herkes | Herkes |
 
 - "Kim geri alır": o durumdan başka bir duruma geçirmek. "—" olanlarda geçiş herkese açıktır.
+- Kaybedildi (`Lost`) ve Yönlendirildi (`Redirected`) bir şirketin satış akışından geliyordu; 9 Aralık 2026'da kalktı ve bu
+  projeler Reddedildi oldu (`RemoveLostAndRedirectedStatuses`). Nedeni ret kararında, eski durumu kayıt geçmişinde kalır.
 - Kurallar saf bir sınıfta yazılır (`Projects/ProjectStatusRules.cs`, B8) ve bütün geçişler veritabanısız test edilir.
 - `UnderReview → Active` için ayrı bir kural yoktur; ekran, projede ilk görev başlayınca projeyi "Devam Ediyor"a almayı önerir.
 - Bugünkü "Ret / Erteleme / Geri al" uç noktaları akıştan çıkar ve proje altına taşınır (Bölüm 4.7).
@@ -209,10 +210,26 @@ Bugün proje kayıtları (risk, açık konu, tutanak, gereksinim…) yalnızca `
 (`ProjectAccess.GetWritableProjectAsync`). Talep artık `UnderReview` olarak açıldığı için kural değişir:
 
 - **Yazılabilir:** `UnderReview`, `Planned`, `Active`.
-- **Yalnızca okunur:** `Postponed`, `Closed`, `Rejected`, `Lost`, `Redirected` (409, bugünkü mesaj).
+- **Yalnızca okunur:** `Postponed`, `Closed`, `Rejected` (409, bugünkü mesaj).
 
 Görevler, aşamalar ve ekler de bu kurala uyar. Kural bütün proje kayıtlarını etkilediği için B8'de değişir; B2–B7
 süresince görevler de bugünkü kurala (yalnızca `Active`) uyar.
+
+### 3.6a Gereksinime bağlı görevler
+
+Azure DevOps'ta Task'ın bir User Story'nin altında durması gibi, görev bir gereksinim için yapılabilir (`WorkItem.RequirementId`).
+
+- Bir görev en fazla bir gereksinime bağlanır; gereksinimin sıfır ya da daha fazla görevi olur. Bağlantı isteğe bağlıdır.
+- Gereksinim aynı projeden olmalıdır (değilse `400`, `errors.requirementId`: "Gereksinim bulunamadı.").
+- Yeni seçilen gereksinim iptal edilmiş olamaz (`400`: "İptal edilmiş gereksinime görev bağlanamaz."). Görev bağlandıktan
+  sonra iptal edilen gereksinim görevde kalır; görev formundan kaldırılabilir.
+- Gereksinimi görev formundaki **Gereksinim** alanından herkes seçer; görev düzenlemek herkese açık olduğu için yetki aranmaz.
+  Gereksinim penceresindeki **Görev ekle** de yalnızca başlıkla yeni görev açar (`POST …/work-items`, `requirementId` dolu).
+  Görev listesinde seçilen görevler toplu değişiklikle bir gereksinime bağlanır ya da gereksinimden çıkarılır (3.6).
+- **İlerleme** (`RequirementProgressDto`, saklanmaz): `total` iptal edilen ve mükerrer olmayan görevlerin sayısı, `done`
+  bunların Tamamlandı olanları. Gereksinim listesinde "1/3", gereksinim penceresinde "1/3 tamamlandı" ve bir çubuk görünür.
+- Görev listesinde görevin yanında gereksinimin kodu görünür. Liste süzmesi: `?requirementId=7` (`0` = gereksinimsiz).
+- Değişiklik geçmişinde alan gereksinimin koduyla görünür ("Gereksinim: — → GR-003").
 
 ### 3.6 Toplu değişiklik (karar 7d)
 
@@ -263,10 +280,10 @@ Aşama listesi küçük olduğu için sayfalanmaz.
 
 | İstek | Açıklama | Başarılı cevap |
 | --- | --- | --- |
-| `GET /projects/{projectId}/work-items` | Süzme: `status` (birden fazla), `milestoneId` (`0` = aşamasız), `labelId`, `assigneeId`, `q` (kod ya da başlık). Sıra: aşama sırası, sonra görev sırası. `?page&pageSize` | `200` `PagedResult<WorkItemListItemDto>` |
+| `GET /projects/{projectId}/work-items` | Süzme: `status` (birden fazla), `milestoneId` (`0` = aşamasız), `labelId`, `assigneeId`, `requirementId` (`0` = gereksinimsiz), `q` (kod ya da başlık). Sıra: aşama sırası, sonra görev sırası. `?page&pageSize` | `200` `PagedResult<WorkItemListItemDto>` |
 | `GET /projects/{projectId}/work-items/{id}` | Tek görev: sorumlular, etiketler, `waitsFor`, `waitedBy`, ekler | `200` `WorkItemDto` |
 | `POST /projects/{projectId}/work-items` | Yeni görev (grubunun sonuna eklenir) | `201` `WorkItemDto` |
-| `PUT /projects/{projectId}/work-items/{id}` | Görev formu: başlık, açıklama, aşama, öncelik, termin, sorumlular, etiketler, onay işareti, **durum** | `200` `WorkItemDto` |
+| `PUT /projects/{projectId}/work-items/{id}` | Görev formu: başlık, açıklama, aşama, gereksinim, öncelik, termin, sorumlular, etiketler, onay işareti, **durum** | `200` `WorkItemDto` |
 | `POST /projects/{projectId}/work-items/bulk` | Toplu değişiklik (3.6) | `200` `BulkResultDto` |
 | `PUT /projects/{projectId}/work-items/order` | `{ "milestoneId": 4, "workItemIds": [..] }` bir grubun görevleri yeni sırasıyla. Başka gruptan gelen görev bu gruba taşınır | `204` |
 
@@ -282,13 +299,15 @@ Aşama listesi küçük olduğu için sayfalanmaz.
   "status": "InProgress",
   "priority": "High",
   "milestoneId": 4,
+  "requirementId": 7,
   "dueDate": "2026-12-20",
   "addAssigneeIds": [7], "removeAssigneeIds": [],
   "addLabelIds": [3], "removeLabelIds": []
 }
 ```
 
-- `milestoneId: 0` aşamadan çıkarır, `dueDate: null` için `clearDueDate: true` gönderilir.
+- `milestoneId: 0` aşamadan, `requirementId: 0` gereksinimden çıkarır; `dueDate: null` için `clearDueDate: true` gönderilir.
+- Gereksinim isteğin bütününe bir kez bakılır: başka projenin ya da iptal edilmiş gereksinim `400` (`errors.requirementId`, 3.6a).
 - Cevap: `{ "updated": ["GRV-012", "GRV-013"], "skipped": [ { "code": "GRV-014", "reason": "Bu görev başlamadan önce şu görevler bitmeli: GRV-003 Kapsam onaylanır" } ] }`.
 
 ### 4.2a Görevlerim

@@ -81,18 +81,15 @@ public class FlowRemovalCrossTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task ChangeStatus_LostAndBack_AnyoneMay_AndRecordsFollowTheStatus()
+    public async Task ChangeStatus_ClosedAndBack_RecordsFollowTheStatus()
     {
         var projectId = await TestProjects.CreateAsync(database, ProjectStatus.UnderReview);
         Assert.True(await TakesRecordsAsync(projectId));
 
-        await ChangeAsync(TestProjects.Developer, projectId, ProjectStatus.Lost);
+        await ChangeAsync(TestProjects.ProjectManager, projectId, ProjectStatus.Closed);
         Assert.False(await TakesRecordsAsync(projectId));
 
-        await ChangeAsync(TestProjects.Developer, projectId, ProjectStatus.Redirected);
-        Assert.False(await TakesRecordsAsync(projectId));
-
-        var back = await ChangeAsync(TestProjects.Developer, projectId, ProjectStatus.Planned);
+        var back = await ChangeAsync(TestProjects.ProjectManager, projectId, ProjectStatus.Planned);
         Assert.Equal(ProjectStatus.Planned, back.Status);
         Assert.True(await TakesRecordsAsync(projectId));
     }
@@ -125,7 +122,6 @@ public class FlowRemovalCrossTests(DatabaseFixture database)
 
     [Theory]
     [InlineData(ProjectStatus.Closed)]
-    [InlineData(ProjectStatus.Lost)]
     [InlineData(ProjectStatus.Postponed)]
     public async Task Resume_ToAStatusThatTakesNoRecords_Is400AndStaysOnHold(ProjectStatus to)
     {
@@ -139,7 +135,6 @@ public class FlowRemovalCrossTests(DatabaseFixture database)
 
     [Theory]
     [InlineData(ProjectStatus.Closed)]
-    [InlineData(ProjectStatus.Lost)]
     [InlineData(ProjectStatus.Postponed)]
     public async Task Postpone_ProjectThatTakesNoRecords_Is409AndWritesNoDecision(ProjectStatus status)
     {

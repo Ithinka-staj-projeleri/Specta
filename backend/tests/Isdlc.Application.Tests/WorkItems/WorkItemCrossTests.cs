@@ -98,8 +98,6 @@ public class WorkItemCrossTests(DatabaseFixture database)
     [Theory]
     [InlineData(ProjectStatus.Postponed)]
     [InlineData(ProjectStatus.Rejected)]
-    [InlineData(ProjectStatus.Lost)]
-    [InlineData(ProjectStatus.Redirected)]
     public async Task CreateUpdateAndBulk_ProjectThatTakesNoRecords_AreConflictsWithTheSharedMessage(ProjectStatus status)
     {
         var projectId = await TestProjects.CreateAsync(database);

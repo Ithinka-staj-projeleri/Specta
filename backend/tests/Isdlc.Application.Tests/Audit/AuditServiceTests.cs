@@ -279,6 +279,30 @@ public class AuditServiceTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task List_WorkItemRequirement_ShowsTheRequirementCode()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var item = await TestWorkItems.CreateAsync(database, projectId, "Panel ekranı");
+        var requirementCode = await InScopeAsync(async (db, _) =>
+        {
+            var requirement = new Requirement
+            {
+                ProjectId = projectId, Code = "GR-001", Title = "Bayi puanını görebilmeli", Priority = RequirementPriority.MustHave,
+            };
+            db.Requirements.Add(requirement);
+            await db.SaveChangesAsync();
+            var workItem = await db.WorkItems.SingleAsync(w => w.Id == item);
+            workItem.RequirementId = requirement.Id;
+            await db.SaveChangesAsync();
+            return requirement.Code;
+        });
+
+        var logs = (await ListWorkItemAsync(projectId, item)).Items;
+
+        Assert.Equal(requirementCode, NewValueOf(Assert.Single(logs, l => l.Changes.Any(c => c.Field == "RequirementId")), "RequirementId"));
+    }
+
+    [Fact]
     public async Task List_RemovedAssignee_IsLoggedByWhoRemovedIt()
     {
         var projectId = await TestProjects.CreateAsync(database);

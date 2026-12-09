@@ -7,7 +7,10 @@ namespace Isdlc.Application.WorkItems.Dtos;
 
 public record LabelSummaryDto(int Id, string Name, string Color);
 
-/// <summary>A work item named in another one's waiting links.</summary>
+/// <summary>The requirement a work item is done for (WorkItem.RequirementId).</summary>
+public record WorkItemRequirementDto(int Id, string Code, string Title);
+
+/// <summary>A work item named in another one's waiting links, or under the requirement it is done for.</summary>
 public record WorkItemLinkDto(int Id, string Code, string Title, WorkItemStatus Status);
 
 public record WorkItemListItemDto(
@@ -23,7 +26,8 @@ public record WorkItemListItemDto(
     bool IsBlocked,
     IReadOnlyList<UserSummaryDto> Assignees,
     IReadOnlyList<LabelSummaryDto> Labels,
-    int AttachmentCount)
+    int AttachmentCount,
+    WorkItemRequirementDto? Requirement)
 {
     /// <summary>Derived from the status; never stored.</summary>
     public WorkItemStatusCategory StatusCategory => WorkItemRules.CategoryOf(Status);
@@ -52,7 +56,8 @@ public record WorkItemDto(
     UserSummaryDto CreatedBy,
     DateTime CreatedAt,
     UserSummaryDto? UpdatedBy,
-    DateTime? UpdatedAt)
+    DateTime? UpdatedAt,
+    WorkItemRequirementDto? Requirement)
 {
     /// <summary>Derived from the status; never stored.</summary>
     public WorkItemStatusCategory StatusCategory => WorkItemRules.CategoryOf(Status);
@@ -98,8 +103,8 @@ public record MyWorkItemFilter
 }
 
 /// <summary>
-/// List filters, all optional: ?status=Todo&amp;status=InProgress&amp;milestoneId=4&amp;labelId=3&amp;assigneeId=7&amp;q=GRV-01.
-/// milestoneId=0 lists the items without a milestone.
+/// List filters, all optional: ?status=Todo&amp;status=InProgress&amp;milestoneId=4&amp;labelId=3&amp;assigneeId=7&amp;requirementId=2&amp;q=GRV-01.
+/// milestoneId=0 lists the items without a milestone, requirementId=0 the items without a requirement.
 /// </summary>
 public record WorkItemFilter
 {
@@ -107,6 +112,7 @@ public record WorkItemFilter
     public int? MilestoneId { get; init; }
     public int? LabelId { get; init; }
     public int? AssigneeId { get; init; }
+    public int? RequirementId { get; init; }
 
     [MaxLength(100, ErrorMessage = "Arama metni en fazla 100 karakter olabilir.")]
     public string? Q { get; init; }
@@ -127,6 +133,9 @@ public record SaveWorkItemDto
 
     public int? MilestoneId { get; init; }
 
+    /// <summary>A requirement of the same project, or null / 0 for none. A newly chosen one must not be cancelled.</summary>
+    public int? RequirementId { get; init; }
+
     public WorkItemPriority? Priority { get; init; }
 
     public DateOnly? DueDate { get; init; }
@@ -142,7 +151,7 @@ public record SaveWorkItemDto
 
 /// <summary>
 /// POST .../work-items/bulk (karar 7d). A field left out is not changed; milestoneId 0 takes the items out of their
-/// milestone and clearDueDate removes the due date.
+/// milestone, requirementId 0 takes them off their requirement and clearDueDate removes the due date.
 /// </summary>
 public record BulkWorkItemsDto
 {
@@ -154,6 +163,10 @@ public record BulkWorkItemsDto
     public WorkItemStatus? Status { get; init; }
     public WorkItemPriority? Priority { get; init; }
     public int? MilestoneId { get; init; }
+
+    /// <summary>A requirement of the same project that is not cancelled, or 0 for none.</summary>
+    public int? RequirementId { get; init; }
+
     public DateOnly? DueDate { get; init; }
     public bool ClearDueDate { get; init; }
 

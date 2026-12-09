@@ -4,7 +4,8 @@
         <h2>{{ templateId() === null ? 'Yeni proje şablonu' : 'Proje şablonunu düzenle' }}</h2>
         <p class="hint">
             Yeni proje bu şablondan açılınca aşamalar ve görevler sırasıyla eklenir. Görevler "Bekleyen" durumunda açılır;
-            sorumlu ve termin projede verilir. Şablon sonradan değişse de açılmış projeler etkilenmez.
+            sorumlu ve termin projede verilir. Bir görev, "Önce bitmeli" kısmında seçilen görevler tamamlanmadan başlatılamaz.
+            Şablon sonradan değişse de açılmış projeler etkilenmez.
         </p>
     </div>
 </header>
@@ -99,13 +100,13 @@
                     [style.color]="item.labelIds.includes(l.id) ? labelTextColor(l.color) : null"
                     (click)="toggleLabel(item, l.id)">{{ l.name }}</button>
                 }
-                <span class="waits">
-                    Bekler:
+                <span class="waits" title="Bu görev, buradaki görevler tamamlanmadan başlatılamaz.">
+                    Önce bitmeli:
                     @for (w of waitsFor(item.key); track w) {
                     <span class="chip on link">{{ titleOf(w) }} <button type="button" (click)="removeLink(item.key, w)" aria-label="Bağlantıyı kaldır">×</button></span>
                     }
-                    <select #link (change)="addLink(item.key, link.value); link.value = ''" aria-label="Beklenecek görev">
-                        <option value="">Görev seçin…</option>
+                    <select #link (change)="addLink(item.key, link.value); link.value = ''" aria-label="Önce bitmesi gereken görev">
+                        <option value="">+ Görev ekle…</option>
                         @for (o of linkOptions(item.key); track o.key) { <option [value]="o.key">{{ titleOf(o.key) }}</option> }
                     </select>
                 </span>

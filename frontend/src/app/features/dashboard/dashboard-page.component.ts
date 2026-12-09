@@ -64,7 +64,7 @@ export class DashboardPageComponent {
       return 0;
     }
     const f = this.dashboard.value().summary.finishedThisYear;
-    return f.closed + f.lost + f.rejected + f.redirected;
+    return f.closed + f.rejected;
   });
 
   protected setScope(scope: DashboardScope): void {

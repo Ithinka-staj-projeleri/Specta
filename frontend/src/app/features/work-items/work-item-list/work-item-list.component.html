@@ -139,6 +139,7 @@
                 @if (item.requiresApproval) { <span class="approval" title="Tamamlandı'ya yalnızca Onay yetkisi olan alır">Onay</span> }
                 <app-azure-devops-badge [workItemId]="item.id" />
                 @if (item.attachmentCount) { <app-work-item-attachment-count [count]="item.attachmentCount" /> }
+                @if (item.requirement; as r) { <span class="requirement muted small" [title]="r.title">{{ r.code }}</span> }
                 <app-work-item-labels [labels]="item.labels" />
                 @if (groupBy() === 'status' && item.milestoneId !== null) {
                 <span class="milestone muted small">{{ milestoneName(item.milestoneId) }}</span>
@@ -166,7 +167,7 @@
 
 @if (menu(); as m) {
 <app-work-item-menu [x]="m.x" [y]="m.y" [items]="menuItems()" [users]="users()" [labels]="activeLabels()"
-    [milestones]="activeMilestones()" (change)="applyToMenu($event)" />
+    [milestones]="activeMilestones()" [requirements]="requirements.value() ?? []" (change)="applyToMenu($event)" />
 }
 
 @if (editing(); as target) {

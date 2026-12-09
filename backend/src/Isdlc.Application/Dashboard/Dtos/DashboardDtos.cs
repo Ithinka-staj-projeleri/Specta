@@ -38,7 +38,7 @@ public record DashboardSummaryDto(
     int HighRisks);
 
 /// <summary>Records that finished this year, by their final status.</summary>
-public record FinishedThisYearDto(int Closed, int Lost, int Rejected, int Redirected);
+public record FinishedThisYearDto(int Closed, int Rejected);
 
 /// <summary>How many of the counted projects are in a status.</summary>
 public record ProjectStatusCountDto(ProjectStatus Status, int Count);

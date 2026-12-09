@@ -5,7 +5,9 @@ using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.Common.Models;
 using Isdlc.Application.OpenIssues;
 using Isdlc.Application.Requirements.Dtos;
+using Isdlc.Application.WorkItems.Dtos;
 using Isdlc.Domain.Requirements;
+using Isdlc.Domain.WorkItems;
 using Microsoft.EntityFrameworkCore;
 
 namespace Isdlc.Application.Requirements;
@@ -13,6 +15,9 @@ namespace Isdlc.Application.Requirements;
 public class RequirementService(IApplicationDbContext dbContext, ICurrentUserService currentUser) : IRequirementService
 {
     public const string CodePrefix = "GR";
+
+    /// <summary>Work items that do not count in a requirement's progress.</summary>
+    private static readonly WorkItemStatus[] NotCounted = [WorkItemStatus.Canceled, WorkItemStatus.Duplicate];
 
     public async Task<PagedResult<RequirementListItemDto>> ListAsync(
         int projectId, RequirementFilter filter, PageRequest pageRequest, CancellationToken cancellationToken)
@@ -50,7 +55,10 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
             .ThenBy(x => x.Code)
             .ApplyPaging(pageRequest)
             .Select(x => new RequirementListItemDto(
-                x.Id, x.Code, x.TypeId, x.Type != null ? x.Type.Name : null, x.Title, x.Priority, x.Status))
+                x.Id, x.Code, x.TypeId, x.Type != null ? x.Type.Name : null, x.Title, x.Priority, x.Status,
+                new RequirementProgressDto(
+                    x.WorkItems.Count(w => !NotCounted.Contains(w.Status)),
+                    x.WorkItems.Count(w => w.Status == WorkItemStatus.Done))))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<RequirementListItemDto>(items, totalCount);
@@ -200,5 +208,12 @@ public class RequirementService(IApplicationDbContext dbContext, ICurrentUserSer
                 .Select(u => new UserSummaryDto(u.Id, u.FullName))
                 .First(),
             x.CreatedAt,
-            x.UpdatedAt);
+            x.UpdatedAt,
+            new RequirementProgressDto(
+                x.WorkItems.Count(w => !NotCounted.Contains(w.Status)),
+                x.WorkItems.Count(w => w.Status == WorkItemStatus.Done)),
+            x.WorkItems
+                .OrderBy(w => w.Code.Length).ThenBy(w => w.Code)
+                .Select(w => new WorkItemLinkDto(w.Id, w.Code, w.Title, w.Status))
+                .ToList());
 }

@@ -326,14 +326,14 @@ public class ProjectServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Get_LostProject_ShowsItsStatusAndCategory()
+    public async Task Get_RejectedProject_ShowsItsStatusAndCategory()
     {
         var analyst = await NewUserAsync(Permission.Analysis);
-        var projectId = await InsertProjectAsync(analyst, ProjectStatus.Lost);
+        var projectId = await InsertProjectAsync(analyst, ProjectStatus.Rejected);
 
         var project = (await AsAsync(null, s => s.GetAsync(projectId, CancellationToken.None))).Result;
 
-        Assert.Equal((ProjectStatus.Lost, ProjectStatusCategory.Canceled), (project.Status, project.StatusCategory));
+        Assert.Equal((ProjectStatus.Rejected, ProjectStatusCategory.Canceled), (project.Status, project.StatusCategory));
     }
 
     // ---- Old add-ons (RemoveAddOns) ----
@@ -394,8 +394,6 @@ public class ProjectServiceTests(DatabaseFixture database)
     [InlineData(ProjectStatus.Postponed)]
     [InlineData(ProjectStatus.Closed)]
     [InlineData(ProjectStatus.Rejected)]
-    [InlineData(ProjectStatus.Lost)]
-    [InlineData(ProjectStatus.Redirected)]
     public async Task Update_ProjectThatTakesNoRecords_Throws409(ProjectStatus status)
     {
         var analyst = await NewUserAsync(Permission.Analysis);
@@ -515,7 +513,7 @@ public class ProjectServiceTests(DatabaseFixture database)
         var request = await InsertProjectAsync(analyst, ProjectStatus.UnderReview);
         var planned = await InsertProjectAsync(analyst, ProjectStatus.Planned);
         var active = await InsertProjectAsync(analyst, ProjectStatus.Active);
-        await InsertProjectAsync(analyst, ProjectStatus.Redirected);
+        await InsertProjectAsync(analyst, ProjectStatus.Rejected);
         await InsertProjectAsync(analyst, ProjectStatus.Closed);
 
         var requests = await ListAsync(new ProjectFilter { PersonId = analyst, Status = [ProjectStatus.UnderReview] });
@@ -589,11 +587,11 @@ public class ProjectServiceTests(DatabaseFixture database)
     {
         var analyst = await NewUserAsync(Permission.Analysis);
         await InsertProjectAsync(analyst);
-        var lost = await InsertProjectAsync(analyst, ProjectStatus.Lost);
+        var rejected = await InsertProjectAsync(analyst, ProjectStatus.Rejected);
 
-        var result = await ListAsync(new ProjectFilter { PersonId = analyst, Status = [ProjectStatus.Lost] });
+        var result = await ListAsync(new ProjectFilter { PersonId = analyst, Status = [ProjectStatus.Rejected] });
 
-        Assert.Equal([lost], result.Items.Select(p => p.Id));
+        Assert.Equal([rejected], result.Items.Select(p => p.Id));
     }
 
     [Fact]
