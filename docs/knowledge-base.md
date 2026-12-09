@@ -16,7 +16,7 @@ Yükleme (Şirket Yöneticisi)
                                                                                 (bu makinede)          (şirket etiketiyle)
 
 Soru (herkes)
-  soru ──► backend ──► ai/: soruyu vektöre çevirir ──► Qdrant'ta şirketin en yakın 6 bölümü (benzerlik ≥ 0,25)
+  soru ──► backend ──► ai/: soruyu vektöre çevirir ──► Qdrant'ta şirketin en yakın 6 bölümü (benzerlik ≥ 0,45)
                                                          │
                                   hiçbiri yoksa ◄────────┤  "bulunamadı" (model çağrılmaz, token harcanmaz)
                                                          └─► bölümler + soru maskelenir ──► şirketin metin modeli
@@ -33,28 +33,41 @@ Soru (herkes)
 
 ## Embedding modeli
 
-Varsayılan `google/embeddinggemma-300m` (fastembed ile ONNX, torch yok; ~1,2 GB, ilk kullanımda indirilir, Docker'da
-`isdlc-ai-models` volume'ünde kalır). `KNOWLEDGE_EMBEDDING_MODEL` ile değiştirilir; değişince belgeler yeniden işlenmelidir
-(her model kendi Qdrant koleksiyonunu kullanır).
+Varsayılan `BAAI/bge-m3` (FlagEmbedding ile torch, CPU; ~2,3 GB, ilk kullanımda indirilir, Docker'da `isdlc-ai-models`
+volume'ünde kalır). Depodaki ONNX kopyası ve görseller indirilmez. `KNOWLEDGE_EMBEDDING_MODEL` ile değiştirilir; başka bir
+ad fastembed ile çalışır (ONNX). Model değişince belgeler yeniden işlenmelidir (her model kendi Qdrant koleksiyonunu
+kullanır) ve eşik o modele göre yeniden ayarlanır.
 
-Seçim, fastembed'in desteklediği çok dilli modellerin Türkçe örneklerle karşılaştırılmasıyla yapıldı (5 soru + cevabı
-belgelerde olmayan 2 soru):
+**Karar (9 Aralık 2026, Erva):** Daha büyük model olduğu için (568M parametre, embeddinggemma 300M) BGE-M3'e geçildi; ekip onayı bekliyor.
+Model ayrıca dense vektörün yanında sparse (kelime ağırlığı) vektör de üretir; ileride hibrit arama için kullanılabilir,
+bugün yalnızca dense vektör saklanır.
+
+Karşılaştırma (`ai/evals/knowledge/run_eval.py`; 5 belge, cevabı olan 6 soru, cevabı belgelerde olmayan 2 soru):
+
+| Model | Doğru belge ilk sırada | Doğru belgenin en düşük puanı | En yüksek yanlış belge | En küçük fark | Cevapsız soruda en yüksek | 50 bölüm (CPU) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **BAAI/bge-m3** | 6/6 | 0,51 | 0,57 | 0,03 | 0,51 | 7,8 sn (Windows) |
+| google/embeddinggemma-300m | 6/6 | 0,37 | 0,40 | 0,01 | 0,34 | 2,7 sn (Docker) |
+
+İkisi de doğru belgeyi her soruda ilk sıraya koyuyor; doğru belgeyle en yakın yanlış belge arasındaki fark ikisinde de
+küçük. BGE-M3 belge işlemede belirgin biçimde daha yavaş ve daha çok bellek ister. Örnek seti küçüktür; şirketin gerçek
+belgeleriyle aynı ölçüm tekrarlanmalıdır.
+
+Önceki karşılaştırma (fastembed modelleri, 5 soru + 2 cevapsız soru; embeddinggemma o zaman seçilmişti):
 
 | Model | Doğru belge ilk sırada | Doğru belgenin en düşük puanı | En yüksek yanlış belge | Cevapsız soruda en yüksek | 50 bölüm (CPU) |
 | --- | --- | --- | --- | --- | --- |
-| **google/embeddinggemma-300m** | 5/5 | 0,46 | 0,38 | 0,28 | 7 sn |
+| google/embeddinggemma-300m | 5/5 | 0,46 | 0,38 | 0,28 | 7 sn |
 | intfloat/multilingual-e5-large | 5/5 | 0,82 | 0,80 | 0,78 | 10 sn |
 | Qwen/Qwen3-Embedding-0.6B-Q | 5/5 | 0,39 | 0,37 | 0,30 | 36 sn |
 | paraphrase-multilingual-mpnet-base-v2 | 5/5 | 0,29 | 0,35 | 0,39 | 4 sn |
 
-embeddinggemma doğru bölümü diğerlerinden en açık farkla ayırıyor. e5-large da doğru sıralıyor ama bütün puanları
-birbirine çok yakın.
-
-**"Belgelerde yok" kararını model verir, eşik değil.** Uygulamada bir bölüm birkaç konuyu karıştırınca her biri için puanı
-düşüyor (izin, masraf ve yedekleme aynı bölümdeyken masraf sorusu 0,33 aldı; cevabı olmayan "araç kiralama" sorusu 0,34).
-Bu yüzden eşik (`KNOWLEDGE_MIN_SCORE`) düşük tutulur (0,25): yalnızca soruyla hiç ilgisi olmayan bölümleri eler, öyle bir
-soruda model hiç çağrılmaz. Kalan bölümlerin soruyu cevaplayıp cevaplamadığına model karar verir (`found`). Bölümler de bu
-yüzden kısadır (~600 karakter, 100 karakter örtüşme).
+**"Belgelerde yok" kararını model verir, eşik değil.** BGE-M3'ün puanları yüksek ve birbirine yakındır: işle ilgili ama
+cevabı belgelerde olmayan sorular 0,50–0,51, cevabı olan soruların doğru bölümü 0,51–0,72 aldı. İkisini ayıran güvenli bir
+eşik yoktur. Tamamen konu dışı sorular (hava durumu, yemek tarifi, futbol) ise 0,32–0,42'de kaldı. Bu yüzden eşik
+(`KNOWLEDGE_MIN_SCORE`) 0,45'tir: yalnızca soruyla hiç ilgisi olmayan bölümleri eler, öyle bir soruda model hiç çağrılmaz.
+Kalan bölümlerin soruyu cevaplayıp cevaplamadığına model karar verir (`found`). Bölümler de bu yüzden kısadır (~600
+karakter, 100 karakter örtüşme): birkaç konuyu karıştıran bir bölüm her biri için düşük puan alır.
 
 ## Kim ne yapabilir
 
@@ -117,7 +130,8 @@ createdBy, createdAt, indexedAt`.
 | `POST /v1/knowledge/ask` | `{ tenantId, question, model }` → `{ found, answer, sources[{ documentId, chunkIndex, text, score }], warnings, run, usage }` |
 
 Ayarlar (`ai/.env`): `QDRANT_URL` (boşsa bilgi bankası kapalı; Docker'da compose verir), `KNOWLEDGE_EMBEDDING_MODEL`,
-`KNOWLEDGE_MIN_SCORE`, `KNOWLEDGE_MODEL_CACHE`. Paket: `requirements-knowledge.txt` (fastembed; Docker imajı kurar).
+`KNOWLEDGE_MIN_SCORE`, `KNOWLEDGE_MODEL_CACHE`. Paket: `requirements-knowledge.txt` (FlagEmbedding ve fastembed; torch'un CPU
+sürümüyle Docker imajı kurar).
 İstem: `ai/isdlc_ai/prompts/knowledge/answer.v1.md`.
 
 ## Sonraya bırakılanlar

@@ -22,15 +22,16 @@ class Settings:
     whisper_model: str = "small"
     whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
-    # Bilgi bankası (isdlc_ai/knowledge.py): on only when QDRANT_URL is set and fastembed is installed.
+    # Bilgi bankası (isdlc_ai/knowledge.py): on only when QDRANT_URL is set and the model's library is installed.
     qdrant_url: str | None = None
     qdrant_api_key: str | None = None
     knowledge_embedding_model: str = DEFAULT_EMBEDDING_MODEL
-    # Where the embedding model is downloaded; empty: fastembed's own temporary folder.
+    # Where the embedding model is downloaded; empty: the library's own folder (Hugging Face cache, or fastembed's).
     knowledge_model_cache: str | None = None
-    # Passages less similar to the question than this are not used (cosine, 0–1). Kept low: it only drops passages that
-    # have nothing to do with the question; whether the rest answer it is the model's call (knowledge/answer.v1).
-    knowledge_min_score: float = 0.25
+    # Passages less similar to the question than this are not used (cosine, 0–1). Set for BGE-M3, whose scores sit
+    # high: it only drops passages that have nothing to do with the question (0.32–0.42 on the samples); whether the rest
+    # answer it is the model's call (knowledge/answer.v1). A different model needs its own value.
+    knowledge_min_score: float = 0.45
 
 
 def load_settings() -> Settings:
@@ -50,5 +51,5 @@ def load_settings() -> Settings:
         qdrant_api_key=os.getenv("QDRANT_API_KEY") or None,
         knowledge_embedding_model=os.getenv("KNOWLEDGE_EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
         knowledge_model_cache=os.getenv("KNOWLEDGE_MODEL_CACHE") or None,
-        knowledge_min_score=float(os.getenv("KNOWLEDGE_MIN_SCORE") or 0.25),
+        knowledge_min_score=float(os.getenv("KNOWLEDGE_MIN_SCORE") or 0.45),
     )
