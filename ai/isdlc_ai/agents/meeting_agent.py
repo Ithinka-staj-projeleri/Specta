@@ -49,8 +49,8 @@ class MinutesLlmOutput(BaseModel):
     next_steps: list[str] = Field(default_factory=list)
 
 
-OPEN_ISSUES = Task("meeting.open_issues", "meeting/open_issues.v1", OpenIssuesLlmOutput)
-MINUTES = Task("meeting.minutes", "meeting/minutes.v2", MinutesLlmOutput)
+OPEN_ISSUES = Task("meeting.open_issues", "meeting/open_issues.v2", OpenIssuesLlmOutput)
+MINUTES = Task("meeting.minutes", "meeting/minutes.v3", MinutesLlmOutput)
 
 
 @dataclass
@@ -148,7 +148,7 @@ def _user_message(meeting: MeetingInput) -> str:
         f"Toplantı tarihi: {meeting.meeting_date.isoformat()} ({weekday_tr(meeting.meeting_date)})",
     ]
     if meeting.current_step:
-        lines.append(f"Projenin bulunduğu süreç adımı: {meeting.current_step}")
+        lines.append(f"Projenin şu anki hâli: {meeting.current_step}")
     lines += ["", "Toplantı notları:", '"""', meeting.notes.strip(), '"""']
     return "\n".join(lines)
 

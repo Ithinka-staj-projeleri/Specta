@@ -206,7 +206,7 @@ Sorumlu: Erva. Faz 4'te Ithinka'nın Toplantı ve Ziyaret Tutanağı formlarınd
 **Saklama:** Katılımcılar ayrı tabloda değil, tutanağın `Participants` kolonunda JSON listesi olarak tutulur. Böylece güncellemede
 satır silinmez (kayıt silinmez kuralı) ve katılımcı değişiklikleri tutanağın Kayıt Geçmişi'nde tek alan olarak görünür.
 
-**Yapay zekâ:** Tutanak taslağı (`meeting/minutes.v2`) türü, katılımcıları (ad ve rol), gündemi, özeti ve sonraki adımları önerir.
+**Yapay zekâ:** Tutanak taslağı (`meeting/minutes.v3`) türü, katılımcıları (ad ve rol), gündemi, özeti ve sonraki adımları önerir.
 
 ## Yapay zekâ önerileri (`Agents`)
 

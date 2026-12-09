@@ -39,7 +39,7 @@ def test_run_ChainsThreeTasksWithTheirOwnPrompts():
 
     result = RiskAgent(llm).run(SOURCE)
 
-    assert [run.prompt_version for run in result.runs] == ["risk/identify.v3", "risk/assess.v1", "risk/mitigate.v2"]
+    assert [run.prompt_version for run in result.runs] == ["risk/identify.v4", "risk/assess.v2", "risk/mitigate.v3"]
     assert len({system for system, _ in llm.calls}) == 3
     item = result.items[0]
     assert (item.risk.probability, item.risk.impact, item.risk.score) == (4, 5, 20)
