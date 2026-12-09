@@ -47,6 +47,9 @@ public sealed class AzureDevOpsTestCompany
 
     public FakeAzureDevOpsClient Azure { get; } = new();
 
+    /// <summary>Notifications sent by the synchronization (pulling sends what a change from the screen sends).</summary>
+    public RecordingNotificationService Notifications { get; } = new();
+
     public ICurrentUserService AdminUser => new TestUser(Admin.Id, TenantId, isTenantAdmin: true);
 
     public ICurrentUserService MemberUser => new TestUser(Member.Id, TenantId);
@@ -91,7 +94,7 @@ public sealed class AzureDevOpsTestCompany
         await using var scope = _database.CreateScope(TenantId);
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         return await action(new AzureDevOpsProjectService(
-            db, user ?? AdminUser, Secrets, Azure, new AzureDevOpsSyncService(db, Secrets, Azure)));
+            db, user ?? AdminUser, Secrets, Azure, new AzureDevOpsSyncService(db, Secrets, Azure, Notifications)));
     }
 
     public Task ProjectsAsync(Func<AzureDevOpsProjectService, Task> action, ICurrentUserService? user = null) =>
@@ -102,7 +105,32 @@ public sealed class AzureDevOpsTestCompany
     {
         await using var scope = _database.CreateScope(TenantId);
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        return await new AzureDevOpsSyncService(db, Secrets, Azure).PushPendingAsync(null, null, CancellationToken.None);
+        return await new AzureDevOpsSyncService(db, Secrets, Azure, Notifications).PushPendingAsync(null, null, CancellationToken.None);
+    }
+
+    /// <summary>One run of the background pulling for this company, as the connection's administrator.</summary>
+    public async Task<AzureDevOpsPullSummary> PullAsync(int? projectId = null)
+    {
+        await using var scope = _database.CreateScope(TenantId);
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        return await new AzureDevOpsSyncService(db, Secrets, Azure, Notifications).PullAsync(projectId, CancellationToken.None);
+    }
+
+    /// <summary>A task opened in Specta and already sent to Azure; returns its id and Azure number.</summary>
+    public async Task<(int WorkItemId, int ExternalId)> CreateSentWorkItemAsync(
+        string title = "Kapsam onaylanır", WorkItemStatus status = WorkItemStatus.Backlog, bool requiresApproval = false)
+    {
+        var id = await TestWorkItems.CreateAsync(
+            _database, ProjectId, title, status, requiresApproval: requiresApproval, tenantId: TenantId);
+        await PushAsync();
+        return (id, (await WorkItemLinkAsync(id))!.ExternalId!.Value);
+    }
+
+    public async Task<WorkItem> WorkItemAsync(int workItemId)
+    {
+        await using var scope = _database.CreateScope(TenantId);
+        return await scope.ServiceProvider.GetRequiredService<IsdlcDbContext>().WorkItems
+            .AsNoTracking().Include(w => w.Assignees).SingleAsync(w => w.Id == workItemId);
     }
 
     /// <summary>Links the project to the fake Agile project (User Story) or Basic project (Task), straight in the database.</summary>

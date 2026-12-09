@@ -146,13 +146,14 @@ public class AzureDevOpsProjectService(
             throw new BusinessRuleException(AzureDevOpsSyncRules.NotLinked);
         }
 
-        var summary = await sync.PushPendingAsync(projectId, null, cancellationToken);
-        if (summary is { Blocked: { } reason, Pushed: 0 })
+        var pull = await sync.PullAsync(projectId, cancellationToken);
+        var push = await sync.PushPendingAsync(projectId, null, cancellationToken);
+        if (push is { Blocked: { } reason, Pushed: 0 } && pull.Pulled == 0)
         {
             throw new BusinessRuleException(reason);
         }
 
-        return new AzureDevOpsSyncResultDto(summary.Pushed, 0, summary.Failed);
+        return new AzureDevOpsSyncResultDto(push.Pushed, pull.Pulled, push.Failed);
     }
 
     public async Task<AzureDevOpsWorkItemLinkDto> SendWorkItemAsync(
