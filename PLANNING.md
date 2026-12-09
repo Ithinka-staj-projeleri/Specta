@@ -27,7 +27,7 @@ entity, API ve ekranını uçtan uca yazar.
 | **6 — Çok şirketli yapı** (T1–T8 yapıldı, demo provada denendi) | Sözleşme, şirket başına seed, yapay zekâ ayarları, belgeler ve demo | Ayrım altyapısı (`TenantId`, filtre, migration) | Platform ve şirket yönetimi, yönetim ekranları |
 | **7 — Ayarlanabilirlik** (onaylandı) | Sözleşme, adım ön koşulları, atlama koşulları, akış düzenleme (backend), demo | Şirkete özel alanlar, akış düzenleme ekranı, yapay zekâ modeli ve kullanım | Unvandan yetkiye, yetki ekranları |
 | **8 — Görevler** (taslak, onay bekliyor) | Görevler ve aşamalar (backend, ekran), proje şablonları, demo | Sözleşme, dosya depolama ve belge ekleme, akışın sökülmesi | Soru seti düzenleme, yetkilerin yeni anlamı |
-| **9+ — Entegrasyonlar** (yol haritası) | Faz 8 biterken planlanır | | |
+| **9+ — Entegrasyonlar** (yol haritası) | Faz 8 biterken planlanır | | Azure DevOps entegrasyonu ([docs/azure-devops.md](docs/azure-devops.md), I1–I5) |
 
 Faz 6'dan sonraki yön ve gerekçesi: Bölüm 6 (Yol haritası).
 
@@ -250,6 +250,6 @@ iş analizinden geliştirmeye (kodlama) bağlanabilmek. Bunun için yeni bir pro
 | **6 — Çok şirketli yapı** | `TenantId`, global filtre, şirket başına şablon kopyası, Platform ve Şirket Yöneticisi ([phase-6-plan.md](docs/phase-6-plan.md)) | Aynı kurulumda birbirinden ayrı birden fazla şirket |
 | **7 — Şirkete göre ayarlanabilirlik** | Roller veriye (şirketin tanımladığı roller; adımın sorumlu ve onaylayan rolü bunlardan seçilir). Atlama koşulları sabit üç alan yerine kayıt alanlarına bakan kurallar olarak tanımlanır. Akış düzenleme ekranı (aşama ve adım ekleme, çıkarma, sıralama; migration gerekmez). Formlara şirkete özel ek alanlar (tanımı şirket verisinde, değeri kayıtta). Şirket başına yapay zekâ modeli ve kullanım takibi | Başka bir şirket kendi akışını, rollerini ve form alanlarını kod değişmeden kurar; bu şirketin akışları da aynı motorda bir şablon olur |
 | **8 — Sabit akıştan görevlere** | Akış motoru kalkar; her proje kendi aşamalarını ve görevlerini taşır (Linear gibi). Sabit durumlar, birden fazla sorumlu, etiket, görev ekleri; yeni şirket boş başlar ([phase-8-plan.md](docs/phase-8-plan.md)) | Her şirket çalışma şeklini kendi projelerinde kurar; sabit akış yok |
-| **9 ve sonrası — Entegrasyonlar** | GitHub / Azure DevOps bağlantısı; görevden dış iş (issue) açma ve durumunu geri okuma; kodlama ajanı ayrı servis olarak; e-posta ve takvim bağlantıları | İş analizinden geliştirmeye kesintisiz geçiş |
+| **9 ve sonrası — Entegrasyonlar** | GitHub / Azure DevOps bağlantısı; görevden dış iş (issue) açma ve durumunu geri okuma; kodlama ajanı ayrı servis olarak; e-posta ve takvim bağlantıları. İlki: Azure DevOps ile görevlerin iki yönlü eşitlenmesi ([azure-devops.md](docs/azure-devops.md), onaylandı 9 Aralık 2026) | İş analizinden geliştirmeye kesintisiz geçiş |
 
 Faz 7 ve sonrasının iş listesi ve sorumluları, bir önceki faz biterken o fazın plan dosyasında (`docs/phase-N-plan.md`) yazılır.
