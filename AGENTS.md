@@ -174,7 +174,6 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Eksik yetki mesajı | Rol ya da hazır yetki seti yoktur; yetkiler kutularından tek tek verilir. `PermissionMessages` (yetkinin adı ve şirket yöneticilerinin adları; ekran ve 403 aynı metni kullanır) |
 | Şirkete özel alan (Faz 7, A6) | `CustomField` / değeri `Project.CustomValues` |
 | Yapay zekâ kullanım kaydı (Faz 7, A9) | `AiUsage`; şirketin modeli `Tenant.AiModel` |
-| Ek geliştirme (devam eden projeye ek modül / geliştirme) ve ait olduğu proje | `Project` (`Project.ParentProjectId` dolu; kodu `14 / EG-01`) |
 | Oluşturan / güncelleyen bilgisi | `AuditableEntity` (`CreatedAt`, `CreatedById`, `UpdatedAt`, `UpdatedById`) |
 | Gereksinim (User Story dahil) | `Requirement` |
 | Gereksinim türü / önceliği / durumu | `RequirementType` (şirketin tanımladığı liste, Etiketler gibi; `Requirement.TypeId` isteğe bağlı; `/requirement-types`), `RequirementPriority` (`MustHave`, `ShouldHave`, `CouldHave`, `WontHave`), `RequirementStatus` (`Draft`, `InReview`, `Approved`, `Cancelled`) |

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -16,7 +16,6 @@ import { OpenIssueListComponent } from '../../open-issues/open-issue-list/open-i
 import { RequirementListComponent } from '../../requirements/requirement-list/requirement-list.component';
 import { RiskListComponent } from '../../risks/risk-list/risk-list.component';
 import { WorkItemListComponent } from '../../work-items/work-item-list/work-item-list.component';
-import { AddOnListComponent } from '../add-on-list/add-on-list.component';
 import { ProjectSummaryComponent } from '../project-summary/project-summary.component';
 import { ProjectStatusPanelComponent } from '../project-status-panel/project-status-panel.component';
 import { takesRecords } from '../../../shared/models/project-status';
@@ -36,7 +35,6 @@ type DetailTab =
   | 'general'
   | 'work-items'
   | 'timeline'
-  | 'add-ons'
   | 'requirements'
   | 'risks'
   | 'open-issues'
@@ -64,7 +62,6 @@ type DetailTab =
     RiskListComponent,
     AuditLogComponent,
     ProjectTimelineComponent,
-    AddOnListComponent,
     ProjectSummaryComponent,
     WorkItemListComponent,
   ],
@@ -88,7 +85,6 @@ export class ProjectDetailComponent {
     { key: 'general', label: 'Genel Bilgiler' },
     { key: 'work-items', label: 'Görevler' },
     { key: 'timeline', label: 'Zaman Çizelgesi' },
-    { key: 'add-ons', label: 'Ek Geliştirmeler' },
     { key: 'requirements', label: 'Gereksinimler' },
     { key: 'risks', label: 'Riskler' },
     { key: 'open-issues', label: 'Açık Konular' },
@@ -96,10 +92,7 @@ export class ProjectDetailComponent {
     { key: 'history', label: 'Kayıt Geçmişi' },
   ];
 
-  /** An add-on has no add-ons of its own, so it has no "Ek Geliştirmeler" tab. */
-  readonly tabs = computed(() =>
-    ProjectDetailComponent.ALL_TABS.filter((t) => t.key !== 'add-ons' || !this.loaded()?.parentProject),
-  );
+  readonly tabs = signal(ProjectDetailComponent.ALL_TABS).asReadonly();
 
   readonly projectId = toSignal(this._route.paramMap.pipe(map((params) => Number(params.get('projectId')))), {
     requireSync: true,
@@ -137,27 +130,11 @@ export class ProjectDetailComponent {
     return cause instanceof HttpErrorResponse && cause.status === 404;
   });
 
-  /** Back to the list the project belongs to; an add-on goes back to its project's "Ek Geliştirmeler" tab. */
+  /** Back to the list the project belongs to. */
   readonly backLink = computed(() => {
-    const parent = this.loaded()?.parentProject;
-    if (parent) {
-      return { path: `/projects/${parent.id}`, label: `${parent.code} · ${parent.name}`, query: { tab: 'add-ons' } };
-    }
     return this.loaded()?.status === 'UnderReview'
       ? { path: '/projects', label: 'Talepler', query: { view: 'requests' } }
       : { path: '/projects', label: 'Projeler', query: {} };
-  });
-
-  /**
-   * Whether an add-on can be opened on this project now: a request that has been accepted (Planlandı, Devam Ediyor)
-   * or is closed. The API checks the same rule.
-   */
-  readonly acceptsAddOns = computed(() => {
-    const p = this.loaded();
-    if (!p || p.parentProject) {
-      return false;
-    }
-    return ['Planned', 'Active', 'Closed'].includes(p.status);
   });
 
   /** Records can only be changed while the project takes records (Değerlendirmede, Planlandı, Devam Ediyor). */

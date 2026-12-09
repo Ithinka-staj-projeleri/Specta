@@ -5,7 +5,7 @@ namespace Isdlc.Application.Search.Dtos;
 /// <summary>Up to 5 rows of one kind and how many match in all (docs/search-api.md → S4).</summary>
 public record SearchGroupDto<T>(IReadOnlyList<T> Items, int TotalCount);
 
-/// <summary>A project, a request or an add-on ("14 / EG-01").</summary>
+/// <summary>A project or a request.</summary>
 public record SearchProjectDto(int Id, string Code, string Name, ProjectStatus Status);
 
 /// <summary>An open issue, a risk or a requirement. Status is the record's own status as text ("Open", "Approved").</summary>

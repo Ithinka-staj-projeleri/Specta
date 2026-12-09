@@ -26,14 +26,6 @@ public class ProjectService(
     /// <summary>Work items that count towards progress: all but the canceled ones (İptal Edildi, Mükerrer).</summary>
     private static readonly WorkItemStatus[] CanceledItems = [WorkItemStatus.Canceled, WorkItemStatus.Duplicate];
 
-    /// <summary>
-    /// Projects an add-on can be opened on: requests that have been accepted (Planned, Active) or are closed.
-    /// A request under review, a postponed, rejected, lost or redirected one, and an add-on itself cannot have add-ons.
-    /// </summary>
-    private static readonly Expression<Func<Project, bool>> AcceptsAddOns = p =>
-        p.ParentProjectId == null
-        && (p.Status == ProjectStatus.Planned || p.Status == ProjectStatus.Active || p.Status == ProjectStatus.Closed);
-
     public async Task<PagedResult<ProjectListItemDto>> ListAsync(
         ProjectFilter filter, PageRequest pageRequest, CancellationToken cancellationToken)
     {
@@ -47,13 +39,10 @@ public class ProjectService(
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            // Proje No must match exactly ("14" does not find 114) and also finds the project's add-ons ("14 / EG-01");
-            // the database collation ignores case, so "portal" also finds "Portal".
+            // Proje No must match exactly ("14" does not find 114); the database collation ignores case, so "portal"
+            // also finds "Portal".
             var search = filter.Search.Trim();
-            query = query.Where(p =>
-                p.Code == search
-                || (p.ParentProject != null && p.ParentProject.Code == search)
-                || p.Name.Contains(search));
+            query = query.Where(p => p.Code == search || p.Name.Contains(search));
         }
 
         if (filter.PersonId is { } personId)
@@ -61,33 +50,17 @@ public class ProjectService(
             query = query.Where(ProjectPeople.WorksOn(dbContext, personId));
         }
 
-        if (filter.ParentProjectId is { } parentId)
-        {
-            query = query.Where(p => p.ParentProjectId == parentId);
-        }
-
-        if (filter.AcceptsAddOns == true)
-        {
-            query = query.Where(AcceptsAddOns);
-        }
-
         var totalCount = await query.CountAsync(cancellationToken);
 
         var items = await query
-            // Newest project first, by Proje No; an add-on sits with its project ("14 / EG-02", "14 / EG-01", "14").
-            // Longer numbers first, so "1000" comes before "999".
-            .OrderByDescending(p => (p.ParentProject != null ? p.ParentProject.Code : p.Code).Length)
-            .ThenByDescending(p => p.ParentProject != null ? p.ParentProject.Code : p.Code)
-            .ThenByDescending(p => p.Code.Length)
+            // Newest project first, by Proje No. Longer numbers first, so "1000" comes before "999".
+            .OrderByDescending(p => p.Code.Length)
             .ThenByDescending(p => p.Code)
             .ApplyPaging(pageRequest)
             .Select(p => new ProjectListItemDto(
                 p.Id,
                 p.Code,
                 p.Name,
-                p.ParentProject != null
-                    ? new ParentProjectDto(p.ParentProject.Id, p.ParentProject.Code, p.ParentProject.Name)
-                    : null,
                 p.Status,
                 new WorkItemProgressDto(
                     dbContext.WorkItems.Count(w => w.ProjectId == p.Id && !CanceledItems.Contains(w.Status)),
@@ -126,16 +99,10 @@ public class ProjectService(
                 PermissionMessages.ForNewRequest(await dbContext.TenantAdminNamesAsync(cancellationToken)));
         }
 
-        // An add-on (ek geliştirme) belongs to a project; every other request is a new project.
-        var parent = request.ParentProjectId is { } parentId ? await FindAddOnParentAsync(parentId, cancellationToken) : null;
-
         var template = request.TemplateId is { } templateId ? await LoadTemplateAsync(templateId, cancellationToken) : null;
 
         // A new request is under review (karar 17a); its work is the milestones and work items added to it.
-        var project = new Project
-        {
-            Status = ProjectStatusRules.InitialStatus, ParentProjectId = parent?.Id,
-        };
+        var project = new Project { Status = ProjectStatusRules.InitialStatus };
         ApplyContent(project, request);
         var assigned = await ProjectPeople.SetAssigneesAsync(
             dbContext, project, request.AssigneeIds, "assigneeIds", cancellationToken);
@@ -147,10 +114,9 @@ public class ProjectService(
             ? null
             : await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        await SaveWithNewCodeAsync(project, parent is null
-            ? async () => ProjectCodes.Format(ProjectCodes.NextNumber(await HighestCodeAsync(cancellationToken)))
-            : async () => ProjectCodes.FormatAddOn(
-                parent.Code, ProjectCodes.NextAddOnNumber(await HighestAddOnCodeAsync(parent.Id, cancellationToken))),
+        await SaveWithNewCodeAsync(
+            project,
+            async () => ProjectCodes.Format(ProjectCodes.NextNumber(await HighestCodeAsync(cancellationToken))),
             cancellationToken);
 
         if (template is not null)
@@ -217,14 +183,6 @@ public class ProjectService(
             throw new ConflictException(ProjectAccess.NotWritableMessage);
         }
 
-        // The record stays what it was opened as: a new project or an add-on of the same project.
-        if (request.ParentProjectId != project.ParentProjectId)
-        {
-            throw new BusinessRuleException(project.ParentProjectId is null
-                ? "Yeni yazılım projesi sonradan ek geliştirmeye çevrilemez."
-                : "Ek geliştirmenin ait olduğu proje değiştirilemez.");
-        }
-
         ApplyContent(project, request);
         var assigned = await ProjectPeople.SetAssigneesAsync(
             dbContext, project, request.AssigneeIds, "assigneeIds", cancellationToken);
@@ -269,32 +227,6 @@ public class ProjectService(
         project.CustomValues = result.Json;
     }
 
-    private sealed record AddOnParent(int Id, string Code);
-
-    /// <summary>The project an add-on is opened on; 400 when it does not exist or cannot have add-ons.</summary>
-    private async Task<AddOnParent> FindAddOnParentAsync(int parentId, CancellationToken cancellationToken)
-    {
-        var parent = await dbContext.Projects
-            .AsNoTracking()
-            .Where(p => p.Id == parentId)
-            .Select(p => new { p.Id, p.Code, p.ParentProjectId })
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new BusinessRuleException("Ek geliştirmenin ait olduğu proje bulunamadı.");
-
-        if (parent.ParentProjectId is not null)
-        {
-            throw new BusinessRuleException("Ek geliştirme yalnızca bir yeni yazılım projesine açılabilir.");
-        }
-
-        if (!await dbContext.Projects.Where(p => p.Id == parentId).AnyAsync(AcceptsAddOns, cancellationToken))
-        {
-            throw new BusinessRuleException(
-                "Ek geliştirme yalnızca kabul edilmiş (Planlandı, Devam Ediyor) ya da tamamlanmış bir projeye açılabilir.");
-        }
-
-        return new AddOnParent(parent.Id, parent.Code);
-    }
-
     /// <summary>
     /// Gives the record the next code and saves it. Codes come from "highest + 1", so two requests saved at the
     /// same moment can pick the same code; the unique index stops the second one, which then tries again with a
@@ -328,31 +260,20 @@ public class ProjectService(
     }
 
     /// <summary>
-    /// Highest Proje No among the requests that are not add-ons; add-ons number their records their own way.
-    /// Longer numbers first, so "1000" comes before "999".
+    /// Highest Proje No. Only plain numbers count, so old add-on codes ("14 / EG-01") and the old "SI-001" proposals are
+    /// left out. Longer numbers first, so "1000" comes before "999".
     /// </summary>
     private Task<string?> HighestCodeAsync(CancellationToken cancellationToken)
     {
         return dbContext.Projects
             .AsNoTracking()
             // Only plain numbers count; a record with any other code (e.g. written by hand) is ignored.
-            .Where(p => p.ParentProjectId == null
-                && !EF.Functions.Like(p.Code, "%[^0-9]%"))
+            .Where(p => !EF.Functions.Like(p.Code, "%[^0-9]%"))
             .OrderByDescending(p => p.Code.Length)
             .ThenByDescending(p => p.Code)
             .Select(p => p.Code)
             .FirstOrDefaultAsync(cancellationToken);
     }
-
-    /// <summary>The highest add-on code of the project. Longer codes first, so "EG-100" comes before "EG-99".</summary>
-    private Task<string?> HighestAddOnCodeAsync(int parentId, CancellationToken cancellationToken) =>
-        dbContext.Projects
-            .AsNoTracking()
-            .Where(p => p.ParentProjectId == parentId)
-            .OrderByDescending(p => p.Code.Length)
-            .ThenByDescending(p => p.Code)
-            .Select(p => p.Code)
-            .FirstOrDefaultAsync(cancellationToken);
 
     private Task<bool> IsCodeTakenAsync(string code, CancellationToken cancellationToken) =>
         dbContext.Projects.AsNoTracking().AnyAsync(p => p.Code == code, cancellationToken);
@@ -374,9 +295,6 @@ public class ProjectService(
             p.Code,
             p.Name,
             p.Description,
-            p.ParentProject != null
-                ? new ParentProjectDto(p.ParentProject.Id, p.ParentProject.Code, p.ParentProject.Name)
-                : null,
             p.Type,
             p.Status,
             p.Assignees

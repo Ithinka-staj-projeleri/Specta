@@ -55,12 +55,10 @@ public class SearchService(IApplicationDbContext dbContext) : ISearchService
 
     private async Task<SearchGroupDto<SearchProjectDto>> ProjectsAsync(string search, CancellationToken cancellationToken)
     {
-        // Proje No as in the project list: exact ("14" does not find 114), and it also finds the project's add-ons.
+        // Proje No as in the project list: exact ("14" does not find 114).
         var query = dbContext.Projects
             .AsNoTracking()
-            .Where(p => p.Code == search
-                || (p.ParentProject != null && p.ParentProject.Code == search)
-                || p.Name.Contains(search));
+            .Where(p => p.Code == search || p.Name.Contains(search));
 
         var items = await query
             .OrderBy(p => OpenFirst.Contains(p.Status) ? 0 : 1)

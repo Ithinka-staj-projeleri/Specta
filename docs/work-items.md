@@ -140,7 +140,7 @@ görev, aşama, etiket ve ekler içindir; ilişki satırları bu kuralın istisn
 | Alan | Değişiklik |
 | --- | --- |
 | `Status` | `ProjectStatus`'a `UnderReview` ve `Planned` eklenir (Bölüm 3.4). Yeni kayıt `UnderReview` |
-| `Kind` | **Yeni** `ProjectKind`: `Request`, `Improvement` (karar 16). Süreç İyileştirme kaldırılınca kolon da kalktı (`RemoveProcessImprovements`); ek geliştirme `ParentProjectId` ile ayrılır |
+| `Kind` | **Yeni** `ProjectKind`: `Request`, `Improvement` (karar 16). Süreç İyileştirme kaldırılınca kolon da kalktı (`RemoveProcessImprovements`) |
 | `ProcessFlowId`, `CurrentStepId`, `StepRecords` | Kalkar (karar 14) |
 | `RequiresOffer`, `RequiresNda` | Kalkar (karar 15d, 15e) |
 

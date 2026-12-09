@@ -11,8 +11,7 @@
   } @else {
     <h2>Yeni talep</h2>
     <p class="hint">
-      Talep kaydedildiğinde otomatik bir Proje No alır; ek geliştirme, ait olduğu projenin numarasıyla (ör. 14 / EG-01)
-      numaralanır. Yeni talep Değerlendirmede durumunda başlar.
+      Talep kaydedildiğinde otomatik bir Proje No alır. Yeni talep Değerlendirmede durumunda başlar.
     </p>
   }
 </header>
@@ -35,45 +34,6 @@
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <section class="card">
     <h3>Talep</h3>
-
-    @if (!isEdit()) {
-      <fieldset class="field choice wide">
-        <legend>Talep neyle ilgili? *</legend>
-        <div class="options">
-          <label class="check">
-            <input type="radio" formControlName="isAddOn" [value]="false" />
-            <span>Yeni proje</span>
-          </label>
-          <label class="check">
-            <input type="radio" formControlName="isAddOn" [value]="true" />
-            <span>Mevcut projeye ek geliştirme</span>
-          </label>
-        </div>
-      </fieldset>
-
-      @if (isAddOn()) {
-        <label class="field wide">
-          <span>İlgili proje *</span>
-          <select formControlName="parentProjectId" [class.invalid]="parentProjectError()">
-            <option [ngValue]="null" disabled>Proje seçin</option>
-            @for (parent of parents(); track parent.id) {
-              <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }}</option>
-            }
-          </select>
-          @if (parentProjectError()) {
-            <small class="error">{{ parentProjectError() }}</small>
-          }
-          <small class="muted">Yalnızca kabul edilmiş ya da tamamlanmış projeler listelenir.</small>
-        </label>
-      }
-    } @else if (existing()?.parentProject; as parent) {
-      <div class="field wide">
-        <span class="label">Ek geliştirme · ait olduğu proje</span>
-        <p class="readonly">
-          <a [routerLink]="['/projects', parent.id]">{{ parent.code }} · {{ parent.name }}</a>
-        </p>
-      </div>
-    }
 
     <div class="field wide">
       <label for="project-name">Başlık *</label>

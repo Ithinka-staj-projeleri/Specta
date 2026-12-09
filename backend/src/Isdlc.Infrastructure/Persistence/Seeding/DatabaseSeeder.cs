@@ -93,12 +93,6 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
 
         foreach (var seed in file.Projects)
         {
-            var parent = seed.ParentCode is null
-                ? null
-                : projectsByCode.GetValueOrDefault(seed.ParentCode)
-                    ?? throw new InvalidOperationException(
-                        $"Sample project {seed.Code}: parent {seed.ParentCode} must be listed before it.");
-
             var assignee = FindUser(users, seed.AssigneeEmail, seed.Code);
             var createdById = assignee?.Id ?? FirstUserWith(users, Permission.Analysis).Id;
             var createdAt = Min(ToUtc(seed.OpenedOn), now);
@@ -110,7 +104,6 @@ public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogge
                 Description = seed.Description,
                 Priority = seed.Priority ?? ProjectPriority.Medium,
                 Status = seed.Status,
-                ParentProject = parent,
                 DueDate = seed.DueDate,
                 CreatedAt = createdAt,
                 CreatedById = createdById,
