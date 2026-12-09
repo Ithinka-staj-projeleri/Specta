@@ -7,13 +7,11 @@ import { CustomValue } from './custom-fields/custom-field';
 
 /** Shared with other modules (shared/models/project-status). */
 export type { ProjectStatus, ProjectStatusCategory } from '../../shared/models/project-status';
-export type RequestSource = 'Internal' | 'External' | 'Affiliated';
 export type ProjectPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 /** Tür: what the request is about. */
 export type RequestType = 'Unsure' | 'Bug' | 'Discussion' | 'Feature';
 
 /** Talep / proje or süreç iyileştirme önerisi (Faz 8, karar 16). An add-on is a Request with a parent project. */
-export type ProjectKind = 'Request' | 'Improvement';
 
 /** How far the project's work items are: completed among those not canceled. */
 export interface WorkItemProgress {
@@ -35,7 +33,7 @@ export interface ProjectListItem {
   type: RequestType;
   /** Atananlar, by name; empty when nobody is assigned. */
   assignees: UserSummary[];
-  priority: ProjectPriority | null;
+  priority: ProjectPriority;
   /** When the request was recorded; UTC date and time, e.g. "2026-11-05T09:00:00Z". */
   createdAt: string;
   dueDate: string | null;
@@ -50,10 +48,7 @@ export interface ParentProject {
 
 /** Project detail (GET /api/v1/projects/{id}). */
 export interface Project extends Omit<ProjectListItem, 'workItems'> {
-  kind: ProjectKind;
   description: string;
-  /** İç / dış talep; no longer on the form, kept for the question bank (the subcategory of the project's forms). */
-  source: RequestSource;
   /** Talebi kayda alan. */
   createdBy: UserSummary;
   updatedAt: string | null;

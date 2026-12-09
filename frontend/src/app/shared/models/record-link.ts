@@ -13,10 +13,6 @@ export function projectLink(projectId: number): RecordLink {
   return { commands: ['/projects', projectId] };
 }
 
-export function improvementLink(projectId: number): RecordLink {
-  return { commands: ['/process-improvements', projectId] };
-}
-
 /** /projects/14?tab=risks&id=12: the project opens on the tab, and the tab opens the record. */
 export function projectRecordLink(projectId: number, tab: RecordTab, recordId: number): RecordLink {
   return { commands: ['/projects', projectId], queryParams: { tab, id: String(recordId) } };
@@ -29,14 +25,8 @@ export function recordIdOf(value: string | null): number | null {
   return id > 0 ? id : null;
 }
 
-/**
- * A record's link from the page it is open on: the project or improvement page the user is on (both have record
- * tabs), or the project's page when the record is open on a menu page such as /risks.
- */
+/** A record's link from the page it is open on: always its project's page on the record's tab. */
 export function recordLinkFrom(currentUrl: string, projectId: number, tab: RecordTab, recordId: number): RecordLink {
-  const page = /^\/(projects|process-improvements)\/(\d+)(?=[/?#]|$)/.exec(currentUrl);
-  if (page && Number(page[2]) === projectId) {
-    return { commands: ['/' + page[1], projectId], queryParams: { tab, id: String(recordId) } };
-  }
+  void currentUrl; // every record opens on its project's page (RemoveProcessImprovements)
   return projectRecordLink(projectId, tab, recordId);
 }

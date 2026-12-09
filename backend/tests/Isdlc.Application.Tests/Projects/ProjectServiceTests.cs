@@ -70,7 +70,7 @@ public class ProjectServiceTests(DatabaseFixture database)
     /// <summary>A project written straight to the database, for list and code tests that need a given state.</summary>
     private async Task<int> InsertProjectAsync(
         int analystId, ProjectStatus status = ProjectStatus.Active, string? code = null,
-        string name = "Liste testi", RequestSource source = RequestSource.Internal, ProjectKind kind = ProjectKind.Request)
+        string name = "Liste testi")
     {
         await using var scope = database.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
@@ -79,8 +79,6 @@ public class ProjectServiceTests(DatabaseFixture database)
             Code = code ?? $"T-{Guid.NewGuid():N}"[..14],
             Name = name,
             Description = "Test için oluşturuldu.",
-            Kind = kind,
-            Source = source,
             Assignees = [new ProjectAssignee { UserId = analystId }],
             Status = status,
         };
@@ -100,7 +98,6 @@ public class ProjectServiceTests(DatabaseFixture database)
 
         // Faz 8, karar 17a: a new request is Değerlendirmede; there is no flow step any more.
         Assert.Equal((ProjectStatus.UnderReview, ProjectStatusCategory.Waiting), (project.Status, project.StatusCategory));
-        Assert.Equal(ProjectKind.Request, project.Kind);
         Assert.Matches("^[1-9][0-9]*$", project.Code);
         // CreatedBy is not checked here: AuditableEntityInterceptor takes the user from the fixture's DI container
         // (Elif Yılmaz), not from the TestUser given to the service. In the API both are the signed-in user.
@@ -143,8 +140,6 @@ public class ProjectServiceTests(DatabaseFixture database)
         Assert.Equal(RequestType.Bug, project.Type);
         Assert.Equal(ProjectPriority.Urgent, project.Priority);
         Assert.Equal(new DateOnly(2027, 1, 15), project.DueDate);
-        // Kaynak is no longer on the form: a new request is internal.
-        Assert.Equal(RequestSource.Internal, project.Source);
         Assert.Null(project.ParentProject);
     }
 
@@ -365,7 +360,7 @@ public class ProjectServiceTests(DatabaseFixture database)
 
         Assert.Equal($"{parent.Code} / EG-01", addOn.Code);
         Assert.Equal(new ParentProjectDto(parent.Id, parent.Code, "Liste testi"), addOn.ParentProject);
-        Assert.Equal((ProjectKind.Request, ProjectStatus.UnderReview), (addOn.Kind, addOn.Status));
+        Assert.Equal(ProjectStatus.UnderReview, addOn.Status);
     }
 
     [Fact]
@@ -778,19 +773,6 @@ public class ProjectServiceTests(DatabaseFixture database)
         var result = await ListAsync(new ProjectFilter { PersonId = analyst, Status = [ProjectStatus.Lost] });
 
         Assert.Equal([lost], result.Items.Select(p => p.Id));
-    }
-
-    [Fact]
-    public async Task List_ImprovementProposals_AreNotListed()
-    {
-        // They have their own menu (Süreç İyileştirme).
-        var analyst = await NewUserAsync(Permission.Analysis);
-        var request = await InsertProjectAsync(analyst);
-        await InsertProjectAsync(analyst, kind: ProjectKind.Improvement);
-
-        var result = await ListAsync(new ProjectFilter { PersonId = analyst });
-
-        Assert.Equal([request], result.Items.Select(p => p.Id));
     }
 
     [Fact]

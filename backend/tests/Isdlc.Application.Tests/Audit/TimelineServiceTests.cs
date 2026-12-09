@@ -120,7 +120,7 @@ public class TimelineServiceTests(DatabaseFixture database)
             new MeetingService(db, new TestUser(userId), new RecordingNotificationService(), TimeProvider.System)
                 .CreateAsync(projectId, new CreateMeetingDto
                 {
-                    Type = MeetingType.AnalysisSession,
+                    Type = MeetingType.General,
                     Date = new DateOnly(2026, 11, 5),
                     RecordedByUserId = userId,
                     Participants = [new MeetingParticipantDto { Name = "Elif Yılmaz" }],
@@ -136,7 +136,7 @@ public class TimelineServiceTests(DatabaseFixture database)
         Assert.Equal(new DateTime(2026, 11, 5, 0, 0, 0, DateTimeKind.Utc), meeting.OccurredAt);
         Assert.Equal("TT-001", meeting.RecordCode);
         Assert.Equal("Ekranlar", meeting.Title);
-        Assert.Equal(MeetingType.AnalysisSession, meeting.MeetingType);
+        Assert.Equal(MeetingType.General, meeting.MeetingType);
         Assert.Equal("Ekranlar konuşuldu.", meeting.Note);
 
         var decision = Assert.Single(items, e => e.Kind == TimelineEventKind.Decision);
@@ -151,7 +151,7 @@ public class TimelineServiceTests(DatabaseFixture database)
         var requirement = await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).CreateAsync(projectId, new CreateRequirementDto
             {
-                Type = RequirementType.Functional, Title = "Mobil onay", Priority = RequirementPriority.MustHave,
+                Title = "Mobil onay", Priority = RequirementPriority.MustHave,
             }, CancellationToken.None));
 
         async Task SetStatusAsync(RequirementStatus status) => await InScopeAsync((db, userId) =>
@@ -264,7 +264,7 @@ public class TimelineServiceTests(DatabaseFixture database)
         var requirement = await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).CreateAsync(projectId, new CreateRequirementDto
             {
-                Type = RequirementType.Functional, Title = "Raporu PDF al", Priority = RequirementPriority.ShouldHave,
+                Title = "Raporu PDF al", Priority = RequirementPriority.ShouldHave,
             }, CancellationToken.None));
 
         await SetRequirementStatusAsync(projectId, requirement.Id, RequirementStatus.Approved);

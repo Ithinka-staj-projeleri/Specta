@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { DateOnlyPipe } from '../../../../shared/pipes/date-only.pipe';
 import { LocalDatePipe } from '../../../../shared/pipes/local-date-pipe';
-import { DECISION_REASON_LABELS, REQUEST_DECISION_LABELS, RequestDecision } from '../request-decision';
+import { REQUEST_DECISION_LABELS, RequestDecision } from '../request-decision';
 
 /** A project's filled-in Talep Ret / Erteleme Formları, newest first, with the form's field names. */
 @Component({
@@ -14,5 +14,4 @@ export class RequestDecisionListComponent {
     readonly decisions = input.required<RequestDecision[]>();
 
     protected readonly decisionLabels = REQUEST_DECISION_LABELS;
-    protected readonly reasonLabels = DECISION_REASON_LABELS;
 }

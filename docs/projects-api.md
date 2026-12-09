@@ -43,7 +43,7 @@ ileten, iletişim, talep kanalı, eski talep türü, talep tarihi, notlar ve tal
 - **Tür** (`type`): Emin değilim (`Unsure`), Hata (`Bug`), Tartışma (`Discussion`), Özellik (`Feature`).
 - **Atananlar** (`assignees`): şirketin sıfır ya da daha fazla aktif kullanıcısı (`ProjectAssignee`); yetki aranmaz. Tek
   "Sorumlu" (`ownerId`) bunun yerine geldi; mevcut sorumlu projenin tek atananı oldu.
-- Talep kaynağı (`source`) formda yok; yeni talep iç taleptir. Alan yalnızca soru bankası için duruyor (formların alt kategorisi).
+- Talep kaynağı (`source`) soru bankasıyla birlikte kalktı (migration `RemoveQuestionBank`).
 
 Faz 4'teki "Talep Kayıt Formu'na uyum" (D1) kararları bununla geçersiz oldu; Proje No kararı (düz sayı) geçerli.
 
@@ -117,7 +117,7 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
   "workItems": { "total": 14, "completed": 5 },     // görevler; İptal Edildi ve Mükerrer sayılmaz
   "type": "Feature",                                // Tür
   "assignees": [{ "id": 1, "fullName": "Elif Yılmaz" }],  // Atananlar, ada göre; kimse yoksa []
-  "priority": "High",   // Öncelik; yalnızca süreç iyileştirme önerisinde null
+  "priority": "High",   // Öncelik
   "createdAt": "2026-09-01T09:00:00Z",             // talebin kaydedildiği an
   "dueDate": "2027-02-07"
 }
@@ -125,8 +125,6 @@ Durum uçlarının gövdeleri ve kuralları: [work-items.md](work-items.md) → 
 // ProjectDto = ProjectListItemDto alanları +
 {
   "description": "Saha teknisyenlerinin iş emirlerini mobilde alması...",
-  "source": "Internal",                                // iç / dış talep; formda yok, soru bankası okur
-  "kind": "Request",                                   // Request ya da Improvement (karar 16)
   "customValues": { "bolge": "Ege" },                  // şirkete özel alanlar (Faz 7 · A6)
   "createdBy": { "id": 1, "fullName": "Elif Yılmaz" },      // Talebi kayda alan
   "updatedAt": null
@@ -168,11 +166,11 @@ Metin alanlarının başındaki ve sonundaki boşluklar kırpılır; yalnızca b
 
 ### Proje No
 
-Düz bir sıra numarası: `1`, `2`, `3`… Yeni talep, **şirketin talep ve projelerinin (`Kind = Request`) en büyük numarası + 1**'i alır;
+Düz bir sıra numarası: `1`, `2`, `3`… Yeni talep, **şirketin projelerinin en büyük numarası + 1**'i alır;
 yıl değişince sıfırlanmaz. Numara bir kez verilir, değişmez. JSON'da ve veritabanında metin olarak tutulur (`"code": "14"`),
 çünkü ek geliştirmeler (D3) ana projenin numarasıyla gösterilir (`14 / EG-01`).
 
-Süreç iyileştirme önerileri bu sırayı kullanmaz; kendi kodlarını alır (`SI-001`, [process-improvement-api.md](process-improvement-api.md)).
+Kaldırılan süreç iyileştirme önerileri `SI-001` kodlarıyla proje olarak kalır; sıraya katılmazlar.
 
 İki talep aynı anda aynı numarayı alırsa (`Code` benzersiz) sunucu yeni numarayla **kendisi tekrar dener** (en fazla 3 kez);
 yine olmazsa 409 döner. Açık konulardan farkı: talep formu uzun olduğu için kullanıcıdan tekrar göndermesi istenmez.
@@ -259,7 +257,6 @@ Ekran: `features/projects/project-summary`.
 | Genel Bilgiler | `Projects` | Dide |
 | Görevler | `features/work-items/work-item-list` | Erva (Faz 8 · B4) |
 | Zaman Çizelgesi | `features/audit/project-timeline` | Dide |
-| Talep Analizi | `features/request-analysis` | Dide (Faz 4 · E3) |
 | Ek Geliştirmeler (yalnızca yeni yazılım projesinde) | `features/projects/add-on-list` | Dide (D3) |
 | Gereksinimler, Riskler | Faz 2–3 | Modül sahibi |
 | Açık Konular, Toplantı Tutanakları | `features/open-issues`, `features/meetings` | Erva |

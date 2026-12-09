@@ -58,7 +58,6 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
   "severity": "High",
   "mitigation": "Servis sahibiyle teknik çalıştay; POC ile doğrulama",
   "owner": { "id": 4, "fullName": "Can Öztürk" },
-  "isSharedWithRequester": true,
   "status": "Open"
 }
 
@@ -79,8 +78,7 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
   "probability": 4,
   "impact": 4,
   "mitigation": "Servis sahibiyle teknik çalıştay; POC ile doğrulama",
-  "ownerUserId": 4,
-  "isSharedWithRequester": true
+  "ownerUserId": 4
 }
 
 // UpdateRiskDto (PUT) = CreateRiskDto alanları +
@@ -104,7 +102,6 @@ Prototipte olduğu gibi durum formun bir alanıdır; ayrı bir durum uç noktas�
 | `probability`, `impact` | Zorunlu, 1–5 | "Olasılık 1 ile 5 arasında olmalıdır.", "Etki 1 ile 5 arasında olmalıdır." |
 | `mitigation` | İsteğe bağlı, en fazla 2000 karakter | |
 | `ownerUserId` | Zorunlu; aktif bir kullanıcı olmalı | "Sorumlu seçilmelidir.", "Seçilen sorumlu aktif bir kullanıcı değil." |
-| `isSharedWithRequester` | İsteğe bağlı, varsayılan `false` | |
 | `status` | `PUT`'ta zorunlu. Yeni risk her zaman `Open` başlar | |
 
 ## Hata durumları
@@ -212,7 +209,6 @@ Hatalar: proje yok `404`, proje aktif değil `409`, servis ayarlı değil, çal�
 2. **Skor ve seviye saklanmaz,** her okumada hesaplanır.
 3. **Sorumlu yalnızca ekip üyesidir** (`ownerUserId` zorunlu). Açık konulardaki gibi sistem dışı sorumlu (`ownerName`) yoktur;
    müşteri tarafındaki bir işi takip etmek gerekirse açık konu açılır.
-4. **"Talep Sahibi ile paylaşılır"** (`isSharedWithRequester`) MVP'de yalnızca bir işarettir; listede "Paylaşılır / Dahili" görünür.
-   Prototipte paylaşılan risk Açık Konular Listesi'ne aktarılıyordu (akış 6.3). Bu aktarım `OpenIssues` (Erva) ile birlikte
-   kararlaştırılacak; MVP'de otomatik aktarım yoktur.
+4. **"Talep Sahibi ile paylaşılır"** işareti Ithinka'nın formundan geliyordu; talep sahibi alanı kalktığı için migration
+   `RemoveFormSpecificFields` ile kaldırıldı.
 5. **Durumlar:** `Open` (Açık), `Monitoring` (İzleniyor), `Closed` (Kapandı). Kapanmış risk yeniden açılabilir.

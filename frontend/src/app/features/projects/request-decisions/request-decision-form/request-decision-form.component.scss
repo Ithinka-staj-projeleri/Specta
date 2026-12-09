@@ -24,10 +24,6 @@ fieldset {
     margin: 0;
     padding: 0;
     border: 0;
-
-    &.invalid legend {
-        color: var(--bad);
-    }
 }
 
 legend {
@@ -36,55 +32,8 @@ legend {
     font-weight: 600;
 }
 
-.row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
 .field {
     @include ui.field;
-
-    &.grow {
-        flex: 1 1 220px;
-    }
-}
-
-.reasons {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.check {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-weight: normal;
-    cursor: pointer;
-
-    input {
-        margin-top: 3px;
-    }
-}
-
-.other {
-    width: 100%;
-    margin: 4px 0 0 24px;
-    max-width: calc(100% - 24px);
-    padding: 6px 10px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-    color: var(--fg);
-    font: inherit;
-
-    &.invalid {
-        border-color: var(--bad);
-    }
 }
 
 .error {

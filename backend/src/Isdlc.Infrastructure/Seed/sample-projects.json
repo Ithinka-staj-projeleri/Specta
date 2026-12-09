@@ -27,7 +27,6 @@
       "parentCode": null,
       "name": "Saha Servis Mobil Uygulaması",
       "description": "Saha teknisyenlerinin iş emirlerini mobilde alması, fotoğraflı servis formu doldurması ve ERP ile senkronizasyonu.",
-      "source": "External",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": "High",
       "status": "Active",
@@ -296,7 +295,6 @@
       "parentCode": null,
       "name": "İK İzin Yönetim Modülü",
       "description": "Personel izin talebi, yönetici onayı ve bakiye takibi.",
-      "source": "Internal",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": "Medium",
       "status": "Active",
@@ -428,7 +426,6 @@
       "parentCode": null,
       "name": "B2B Sipariş Portalı",
       "description": "Bayilerin fiyat listesi görüntülemesi, sipariş vermesi ve sipariş durumunu takip etmesi.",
-      "source": "External",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": "Medium",
       "status": "Active",
@@ -526,7 +523,6 @@
       "parentCode": null,
       "name": "Depo Barkod Entegrasyonu",
       "description": "El terminali ile mal kabul ve sevkiyat okutmalarının WMS'e aktarılması.",
-      "source": "External",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": null,
       "status": "Planned",
@@ -603,7 +599,6 @@
       "parentCode": null,
       "name": "Satınalma Onay Akışı",
       "description": "Satınalma taleplerinin tutara göre çok seviyeli onaylanması.",
-      "source": "Internal",
       "assigneeEmail": null,
       "priority": null,
       "status": "UnderReview",
@@ -642,7 +637,6 @@
       "parentCode": null,
       "name": "Kalite Doküman Yönetimi",
       "description": "ISO dokümanlarının sürüm ve onay yönetimi.",
-      "source": "Internal",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": "Medium",
       "status": "Closed",
@@ -743,7 +737,6 @@
       "parentCode": null,
       "name": "Bayi Puan Kampanyası",
       "description": "Bayi alımlarına göre puan ve ödül yönetimi.",
-      "source": "External",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": "Low",
       "status": "Lost",
@@ -752,11 +745,6 @@
       "decision": {
         "decision": "Reject",
         "decisionDate": "2026-08-06",
-        "decidedBy": "Satış Temsilcisi (müşteri görüşmesi)",
-        "reasons": [
-          "BudgetConstraint"
-        ],
-        "reasonOther": null,
         "explanation": "Müşteri teklifi bütçe dışında buldu ve kabul etmedi.",
         "reevaluationDate": null
       }
@@ -766,7 +754,6 @@
       "parentCode": null,
       "name": "Ziyaretçi Kayıt Sistemi",
       "description": "Bina girişinde ziyaretçi kaydı, kart basımı ve ev sahibine bildirim.",
-      "source": "External",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": null,
       "status": "Rejected",
@@ -775,12 +762,6 @@
       "decision": {
         "decision": "Reject",
         "decisionDate": "2026-09-10",
-        "decidedBy": "Mert Kaya",
-        "reasons": [
-          "StrategicMisfit",
-          "InsufficientValue"
-        ],
-        "reasonOther": null,
         "explanation": "Talep şirketin ürün yol haritasıyla örtüşmüyor.",
         "reevaluationDate": null
       }
@@ -790,7 +771,6 @@
       "parentCode": null,
       "name": "Kantin Kart Sistemi",
       "description": "Çalışanların kantin harcamalarını personel kartıyla yapması ve aylık bordroya yansıtılması.",
-      "source": "Internal",
       "assigneeEmail": null,
       "priority": null,
       "status": "Postponed",
@@ -799,12 +779,6 @@
       "decision": {
         "decision": "Postpone",
         "decisionDate": "2026-10-23",
-        "decidedBy": "Mert Kaya",
-        "reasons": [
-          "CapacityShortage",
-          "Prioritization"
-        ],
-        "reasonOther": null,
         "explanation": "Ekip yıl sonuna kadar müşteri projelerinde; talep ocak ayında yeniden değerlendirilecek.",
         "reevaluationDate": "2027-01-15"
       },
@@ -828,7 +802,6 @@
       "parentCode": "14",
       "name": "Servis Formuna Müşteri İmzası",
       "description": "Mobil servis formuna, iş bitiminde müşterinin ekrana imza atabileceği bir alan eklenmesi ve imzanın ERP'ye aktarılması.",
-      "source": "External",
       "assigneeEmail": "elif.yilmaz@isdlc.local",
       "priority": null,
       "status": "Planned",

@@ -81,7 +81,7 @@ Testleri çalıştır (Docker açık olmalı; testler kendi SQL Server konteyner
 dotnet test backend/Isdlc.sln
 ```
 
-Geliştirme ortamında API açılırken migration'lar uygulanır ve Ithinka'nın seed verisi (soru setleri, kullanıcılar, örnek
+Geliştirme ortamında API açılırken migration'lar uygulanır ve Ithinka'nın seed verisi (kullanıcılar, örnek
 projeler) yüklenir. Örnek projeler aşama, görev ve etiketleriyle gelir; veritabanında hiç proje yokken yüklenir. Veritabanını sıfırdan kurmak için `docker compose down -v` ve `docker compose up -d`,
 ardından API'yi yeniden başlat.
 
@@ -124,7 +124,7 @@ indirilir (~1,2 GB). Python ile lokalde çalıştırma ve ayrıntılar: [ai/READ
 
 ## Yeni şirket açma
 
-Uygulamayı kullanan her şirketin kendi kullanıcıları, soru setleri, etiketleri, proje şablonları ve kayıtları vardır; bir
+Uygulamayı kullanan her şirketin kendi kullanıcıları, etiketleri, proje şablonları ve kayıtları vardır; bir
 şirket başkasının hiçbir kaydını göremez. Geliştirme ortamında hazır gelen şirket **Ithinka**'dır (seed kullanıcıları ve örnek
 projeler onundur).
 
@@ -147,9 +147,6 @@ karakterdir. Sonra menüde **Yönetim** bölümünü görür:
 - **Talep Alanları** (`/admin/request-fields`): şirketin talep formuna kendi alanlarını ekler (metin, sayı, tarih, seçim,
   evet / hayır; zorunlu ya da değil). Alan silinmez, pasife alınır; pasif alan formda görünmez, projedeki değeri saklı kalır.
 - **Etiketler** (`/admin/labels`): görevlere verilen etiketler (ad, renk). Etiket silinmez, pasife alınır.
-- **Soru Setleri** (`/admin/question-sets`): formlarda listelenen sorular (talep analizi, risk analizi, iç onay). Yeni şirkette
-  üç set de sorusuz gelir; ortak seçenekleri ve eşikleri hazırdır. Soru eklenir, düzenlenir,
-  sıralanır, pasife alınır; silinmez. Ortak seçeneklerin adları ve eşik aralıkları değiştirilir, anlamları değişmez.
 - **Proje Şablonları** (`/admin/project-templates`): yeni proje açılırken seçilebilen aşama ve görev listeleri. Bir projenin
   Görevler sekmesindeki "Şablon olarak kaydet" ile de oluşturulur.
 - **Şirket Ayarları** (`/admin/settings`): yapay zekâ yardımcıları ve metinlerin dış modele gönderilme izni. Yeni şirkette

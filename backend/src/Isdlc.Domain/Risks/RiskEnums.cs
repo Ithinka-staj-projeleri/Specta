@@ -8,7 +8,7 @@ public enum RiskCategory
     Schedule,
     Cost,
     Data,
-    /// <summary>Güvenlik / KVKK.</summary>
+    /// <summary>Güvenlik / Gizlilik.</summary>
     SecurityPrivacy,
     Supplier,
 }

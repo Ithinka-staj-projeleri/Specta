@@ -3,7 +3,6 @@ using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.Common.Models;
 using Isdlc.Application.Identity;
 using Isdlc.Application.Identity.Dtos;
-using Isdlc.Application.QuestionBank;
 using Isdlc.Application.Tenants.Dtos;
 using Isdlc.Domain.Identity;
 using Isdlc.Domain.Tenants;
@@ -16,7 +15,6 @@ public class TenantService(
     ICurrentUserService currentUser,
     ITenantContext tenantContext,
     IPasswordHasher passwordHasher,
-    IQuestionSetDefaults questionSetDefaults,
     TimeProvider timeProvider) : ITenantService
 {
     public async Task<PagedResult<TenantDto>> ListAsync(PageRequest pageRequest, CancellationToken cancellationToken)
@@ -85,7 +83,6 @@ public class TenantService(
                 PasswordHash = passwordHasher.Hash(admin.TemporaryPassword),
                 CreatedAt = now,
             });
-            await questionSetDefaults.AddMissingAsync(cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

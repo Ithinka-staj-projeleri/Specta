@@ -33,14 +33,25 @@ public class RequirementServiceTests(DatabaseFixture database)
     private Task<RequirementDto> CreateAsync(int projectId, string title = "Mobil cihazdan iş emri kapatma") =>
         AsAsync(TestProjects.Developer, s => s.CreateAsync(projectId, NewRequirement(title), CancellationToken.None));
 
-    private static CreateRequirementDto NewRequirement(string title) => new()
+    private static CreateRequirementDto NewRequirement(string title, int? typeId = null) => new()
     {
-        Type = RequirementType.Functional,
+        TypeId = typeId,
         Title = title,
         Description = "  Depo sorumlusu olarak iş emrini sahadan kapatmak istiyorum.  ",
         AcceptanceCriteria = "   ",
         Priority = RequirementPriority.MustHave,
     };
+
+    /// <summary>A requirement type of the given company (Ithinka by default), written straight to the database.</summary>
+    private async Task<int> CreateTypeAsync(bool isActive = true, int? tenantId = null)
+    {
+        await using var scope = tenantId is { } id ? database.CreateScope(id) : database.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var type = new RequirementType { Name = RequirementTypeServiceTests.UniqueName(), IsActive = isActive };
+        db.RequirementTypes.Add(type);
+        await db.SaveChangesAsync(CancellationToken.None);
+        return type.Id;
+    }
 
     private Task<RequirementDto> SetStatusAsync(int projectId, int requirementId, RequirementStatus status) =>
         AsAsync(TestProjects.Analyst, s => s.UpdateStatusAsync(
@@ -130,10 +141,11 @@ public class RequirementServiceTests(DatabaseFixture database)
         var projectId = await TestProjects.CreateAsync(database);
         var created = await CreateAsync(projectId);
         await SetStatusAsync(projectId, created.Id, RequirementStatus.InReview);
+        var typeId = await CreateTypeAsync();
 
         var updated = await AsAsync(TestProjects.ProjectManager, s => s.UpdateAsync(projectId, created.Id, new UpdateRequirementDto
         {
-            Type = RequirementType.NonFunctional,
+            TypeId = typeId,
             Title = "  İş emri 2 saniyede açılmalı  ",
             Description = null,
             AcceptanceCriteria = "Ortalama açılış süresi 2 saniyenin altında.",
@@ -142,7 +154,8 @@ public class RequirementServiceTests(DatabaseFixture database)
 
         Assert.Equal(created.Code, updated.Code);
         Assert.Equal(RequirementStatus.InReview, updated.Status);
-        Assert.Equal(RequirementType.NonFunctional, updated.Type);
+        Assert.Equal(typeId, updated.TypeId);
+        Assert.NotNull(updated.TypeName);
         Assert.Equal("İş emri 2 saniyede açılmalı", updated.Title);
         Assert.Null(updated.Description);
         Assert.Equal(RequirementPriority.ShouldHave, updated.Priority);
@@ -160,8 +173,80 @@ public class RequirementServiceTests(DatabaseFixture database)
             AsAsync(TestProjects.Analyst, s => s.UpdateAsync(
                 otherProjectId, created.Id, new UpdateRequirementDto
                 {
-                    Type = RequirementType.Business, Title = "Başka proje", Priority = RequirementPriority.CouldHave,
+                    Title = "Başka proje", Priority = RequirementPriority.CouldHave,
                 }, CancellationToken.None)));
+    }
+
+    // ---- Type ----
+
+    [Fact]
+    public async Task Create_WithoutType_HasNoType()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+
+        var created = await CreateAsync(projectId);
+
+        Assert.Null(created.TypeId);
+        Assert.Null(created.TypeName);
+    }
+
+    [Fact]
+    public async Task Create_InactiveType_IsAFieldError()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var typeId = await CreateTypeAsync(isActive: false);
+
+        var error = await Assert.ThrowsAsync<FieldValidationException>(() => AsAsync(TestProjects.Developer,
+            s => s.CreateAsync(projectId, NewRequirement("Pasif tür", typeId), CancellationToken.None)));
+        Assert.Contains("typeId", error.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Create_AnotherCompanysType_IsAFieldError()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var typeId = await CreateTypeAsync(tenantId: database.DenemeId);
+
+        await Assert.ThrowsAsync<FieldValidationException>(() => AsAsync(TestProjects.Developer,
+            s => s.CreateAsync(projectId, NewRequirement("Başka şirketin türü", typeId), CancellationToken.None)));
+    }
+
+    [Fact]
+    public async Task Update_TypeMadeInactiveLater_MayStay()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var typeId = await CreateTypeAsync();
+        var created = await AsAsync(TestProjects.Developer,
+            s => s.CreateAsync(projectId, NewRequirement("Eski tür", typeId), CancellationToken.None));
+        await using (var scope = database.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            (await db.RequirementTypes.SingleAsync(t => t.Id == typeId)).IsActive = false;
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+
+        var updated = await AsAsync(TestProjects.Developer, s => s.UpdateAsync(projectId, created.Id,
+            new UpdateRequirementDto { TypeId = typeId, Title = "Eski tür kalır", Priority = RequirementPriority.MustHave },
+            CancellationToken.None));
+
+        Assert.Equal(typeId, updated.TypeId);
+    }
+
+    [Fact]
+    public async Task List_FilteredByType_ShowsOnlyThatType()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var typeId = await CreateTypeAsync();
+        await AsAsync(TestProjects.Developer,
+            s => s.CreateAsync(projectId, NewRequirement("Türlü", typeId), CancellationToken.None));
+        await CreateAsync(projectId, "Türsüz");
+
+        var result = await AsAsync(TestProjects.Sales, s => s.ListAsync(
+            projectId, new RequirementFilter { TypeId = typeId }, FirstPage, CancellationToken.None));
+
+        var item = Assert.Single(result.Items);
+        Assert.Equal("Türlü", item.Title);
+        Assert.NotNull(item.TypeName);
     }
 
     // ---- Status ----

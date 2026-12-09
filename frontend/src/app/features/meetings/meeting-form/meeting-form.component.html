@@ -18,18 +18,11 @@
             </label>
 
             <label class="field" [class.invalid]="errorFor('date')">
-                {{ isVisit() ? 'Gidiş tarihi' : 'Tarih' }}
+                Tarih
                 <input type="date" formControlName="date" />
                 @if (errorFor('date'); as error) { <span class="error">{{ error }}</span> }
             </label>
 
-            @if (isVisit()) {
-            <label class="field" [class.invalid]="errorFor('returnDate')">
-                Dönüş tarihi
-                <input type="date" formControlName="returnDate" [min]="form.controls.date.value" />
-                @if (errorFor('returnDate'); as error) { <span class="error">{{ error }}</span> }
-            </label>
-            }
 
             <label class="field" [class.invalid]="errorFor('recordedByUserId')">
                 Tutanağı yazan
@@ -57,40 +50,15 @@
             </fieldset>
 
             <label class="field full" [class.invalid]="errorFor('agenda')">
-                {{ isVisit() ? 'Ana gündem' : 'Gündem' }}
+                Gündem
                 <textarea formControlName="agenda" maxlength="4000"></textarea>
                 @if (errorFor('agenda'); as error) { <span class="error">{{ error }}</span> }
             </label>
 
-            @if (isVisit()) {
-            <label class="field full" [class.invalid]="errorFor('plannedActivities')">
-                Planlanan aktiviteler (isteğe bağlı)
-                <textarea formControlName="plannedActivities" maxlength="4000"></textarea>
-                @if (errorFor('plannedActivities'); as error) { <span class="error">{{ error }}</span> }
-            </label>
-            <label class="field full" [class.invalid]="errorFor('completedActivities')">
-                Yapılan aktiviteler (isteğe bağlı)
-                <textarea formControlName="completedActivities" maxlength="4000"></textarea>
-                @if (errorFor('completedActivities'); as error) { <span class="error">{{ error }}</span> }
-            </label>
-            }
-
             <label class="field full" [class.invalid]="errorFor('summary')">
-                {{ isVisit() ? 'Notlar' : 'Toplantı özeti' }} (isteğe bağlı)
+                Toplantı özeti (isteğe bağlı)
                 <textarea formControlName="summary" maxlength="4000"></textarea>
                 @if (errorFor('summary'); as error) { <span class="error">{{ error }}</span> }
-            </label>
-
-            <label class="field" [class.invalid]="errorFor('completedStages')">
-                Tamamlanan aşamalar (isteğe bağlı)
-                <textarea class="short" formControlName="completedStages" maxlength="2000"></textarea>
-                @if (errorFor('completedStages'); as error) { <span class="error">{{ error }}</span> }
-            </label>
-
-            <label class="field" [class.invalid]="errorFor('ongoingStages')">
-                Devam eden aşamalar (isteğe bağlı)
-                <textarea class="short" formControlName="ongoingStages" maxlength="2000"></textarea>
-                @if (errorFor('ongoingStages'); as error) { <span class="error">{{ error }}</span> }
             </label>
 
             <label class="field full" [class.invalid]="errorFor('nextSteps')">

@@ -40,8 +40,5 @@ public class Risk : AuditableEntity, IAudited, IProjectRecord, ITenantOwned
     public int OwnerUserId { get; set; }
     public User OwnerUser { get; set; } = null!;
 
-    /// <summary>Shown to the requester ("Paylaşılır") or kept inside the team ("Dahili").</summary>
-    public bool IsSharedWithRequester { get; set; }
-
     public RiskStatus Status { get; set; } = RiskStatus.Open;
 }

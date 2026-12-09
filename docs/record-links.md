@@ -10,8 +10,8 @@ Yalnızca frontend değişir; yeni uç nokta, tablo ya da kolon yoktur.
 
 | # | Konu | Karar |
 | --- | --- | --- |
-| L1 | Bağlantının biçimi | Proje → `/projects/{id}`; öneri → `/process-improvements/{id}`; proje içi kayıt → `/projects/{projectId}?tab=<sekme>&id=<kayıt id>`. Sekme adları proje detayındakilerdir: `open-issues`, `risks`, `requirements`, `meetings` |
-| L2 | Nerede düğme var? | Proje detayının başlığı, öneri detayının başlığı; açık konu, risk ve gereksinim formu (yalnızca kayıtlı bir kayıt açıkken, "Yeni …" formunda yok); tutanak detayı |
+| L1 | Bağlantının biçimi | Proje → `/projects/{id}` (eski `/process-improvements/{id}` bağlantıları buraya yönlenir); proje içi kayıt → `/projects/{projectId}?tab=<sekme>&id=<kayıt id>`. Sekme adları proje detayındakilerdir: `open-issues`, `risks`, `requirements`, `meetings` |
+| L2 | Nerede düğme var? | Proje detayının başlığı; açık konu, risk ve gereksinim formu (yalnızca kayıtlı bir kayıt açıkken, "Yeni …" formunda yok); tutanak detayı |
 | L3 | Bağlantı açılınca | Proje detayı `tab` sekmesini açar; sekme `id` kaydının formunu (tutanakta detayını) açar. Kayıt yoksa ya da başka projeye aitse form kendi "bulunamadı" hatasını gösterir |
 | L4 | Kayıt kapanınca | Form ya da detay kapanınca adresteki `id` silinir; sayfa yenilenince kayıt yeniden açılmaz. Sekme değişince de `id` silinir |
 | L5 | Kopyalama | Tam adres (`http://…/projects/14?tab=risks&id=12`) panoya yazılır; düğme 2 saniye "Kopyalandı" yazar. Pano kullanılamıyorsa "Kopyalanamadı" yazar ve adres düğmenin `title`'ında görünür |
@@ -22,7 +22,7 @@ Yalnızca frontend değişir; yeni uç nokta, tablo ya da kolon yoktur.
 ## Kod
 
 - `shared/components/copy-link-button`: `app-copy-link-button`, girdi olarak router komutlarını ve sorgu parametrelerini alır.
-- `shared/models/record-link.ts`: bağlantıları kuran saf fonksiyonlar (`projectLink`, `improvementLink`, `projectRecordLink`);
+- `shared/models/record-link.ts`: bağlantıları kuran saf fonksiyonlar (`projectLink`, `projectRecordLink`);
   düğmeler ve genel arama aynı fonksiyonları kullanır.
 - Liste bileşenleri (`app-risk-list`, `app-open-issue-list`, `app-requirement-list`, `app-meeting-list`) `openId` girdisi alır
   ve kapanınca `closedRecord` çıktısı verir; proje detayı `id` parametresini bunlara bağlar.

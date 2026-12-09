@@ -68,7 +68,7 @@ public class MyWorkItemsTests(DatabaseFixture database)
         Assert.Equal(["Gecikmiş", "Yarın", "Gelecek hafta", "Termini yok"], mine.Items.Select(i => i.Title));
         Assert.True(mine.Items[0].IsOverdue);
         Assert.Equal(first, mine.Items[0].Project.Id);
-        Assert.Equal((ProjectKind.Request, ProjectStatus.UnderReview), (mine.Items[1].Project.Kind, mine.Items[1].Project.Status));
+        Assert.Equal(ProjectStatus.UnderReview, mine.Items[1].Project.Status);
     }
 
     [Fact]

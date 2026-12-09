@@ -2,16 +2,13 @@ import { PROJECT_STATUS_LABELS } from '../../shared/models/project-status';
 import { MEETING_TYPE_LABELS } from '../meetings/models/meeting';
 import { OPEN_ISSUE_STATUS_LABELS, OPEN_ISSUE_TYPE_LABELS } from '../open-issues/models/open-issue';
 import {
-    PROJECT_PRIORITY_LABELS, REQUEST_SOURCE_LABELS, REQUEST_TYPE_LABELS,
+    PROJECT_PRIORITY_LABELS, REQUEST_TYPE_LABELS,
 } from '../projects/project-labels';
 import {
-    REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS, REQUIREMENT_TYPE_LABELS,
+    REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS,
 } from '../requirements/models/requirement';
 import { RISK_CATEGORY_LABELS, RISK_STATUS_LABELS } from '../risks/models/risk';
-import {
-    IMPROVEMENT_SOURCE_LABELS, PILOT_RESULT_LABELS,
-} from '../process-improvements/models/process-improvement';
-import { DECISION_REASON_LABELS, REQUEST_DECISION_LABELS } from '../projects/request-decisions/request-decision';
+import { REQUEST_DECISION_LABELS } from '../projects/request-decisions/request-decision';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../work-items/models/work-item';
 import { AuditAction, AuditEntityType } from './models/audit-log';
 
@@ -37,8 +34,8 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {
 };
 
 /**
- * Records that appear only in some projects' history (a process improvement proposal's own fields), so they are named
- * here but not offered as a filter on every project.
+ * Records that appear only in some projects' history, so they are named here but not offered as a filter on every
+ * project. ProcessImprovement: a proposal's fields before RemoveProcessImprovements.
  */
 const OTHER_ENTITY_LABELS: Record<string, string> = {
     ProcessImprovement: 'Süreç iyileştirme önerisi',
@@ -96,7 +93,14 @@ const OTHER_FIELD_LABELS: Record<string, Record<string, string>> = {
 };
 
 const OTHER_VALUE_LABELS: Record<string, Record<string, Record<string, string>>> = {
-    ProcessImprovement: { Source: IMPROVEMENT_SOURCE_LABELS, PilotResult: PILOT_RESULT_LABELS },
+    // Before RemoveProcessImprovements; their old changes stay in the history.
+    ProcessImprovement: {
+        Source: {
+            Retrospective: 'Proje kapanışı / retrospektif', DefectOrComplaint: 'Hata, sapma, müşteri şikâyeti',
+            EmployeeSuggestion: 'Çalışan önerisi', ManagementGoal: 'Yönetim hedefi',
+        },
+        PilotResult: { Met: 'Karşılandı', PartiallyMet: 'Kısmen karşılandı', NotMet: 'Karşılanmadı' },
+    },
     RequestDecision: { Decision: REQUEST_DECISION_LABELS },
 };
 
@@ -169,6 +173,7 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
     Requirement: {
         Code: 'Kod',
         Type: 'Gereksinim türü',
+        TypeId: 'Gereksinim türü',
         Title: 'Başlık',
         Description: 'Açıklama',
         AcceptanceCriteria: 'Kabul ölçütleri',
@@ -232,9 +237,9 @@ const FIELD_LABELS: Record<AuditEntityType, Record<string, string>> = {
 /** Enum fields and their Turkish value names, per entity. */
 const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string, string>>>> = {
     Project: {
-        Source: REQUEST_SOURCE_LABELS,
         Type: REQUEST_TYPE_LABELS,
-        // Fields removed from the request form (SimplifyRequestForm); their old changes stay in the history.
+        // Fields removed from the request form (SimplifyRequestForm, RemoveQuestionBank); their old changes stay in the history.
+        Source: { Internal: 'Kurum içi', External: 'Dış (müşteri)', Affiliated: 'İlişkili şirket' },
         RequestChannel: {
             Email: 'E-posta', Phone: 'Telefon', Meeting: 'Toplantı', Other: 'Diğer', Written: 'Yazılı', Verbal: 'Sözlü',
         },
@@ -246,8 +251,19 @@ const VALUE_LABELS: Partial<Record<AuditEntityType, Record<string, Record<string
         Status: PROJECT_STATUS_LABELS,
     },
     OpenIssue: { Type: OPEN_ISSUE_TYPE_LABELS, Status: OPEN_ISSUE_STATUS_LABELS },
-    Meeting: { Type: MEETING_TYPE_LABELS },
-    Requirement: { Type: REQUIREMENT_TYPE_LABELS, Priority: REQUIREMENT_PRIORITY_LABELS, Status: REQUIREMENT_STATUS_LABELS },
+    Meeting: {
+        Type: {
+            ...MEETING_TYPE_LABELS,
+            // Types before RemoveFormSpecificFields; their old changes stay in the history.
+            RequestInterview: 'Talep Görüşmesi', AnalysisSession: 'Analiz Oturumu', KickOff: 'Proje Başlangıç (Kick-off)',
+            Review: 'Gözden Geçirme', CustomerVisit: 'Müşteri Ziyareti', Handover: 'Devir Görüşmesi',
+            ProjectEvaluation: 'Proje Değerlendirme',
+        },
+    },
+    Requirement: {
+        // The fixed types before AddRequirementTypes; their old changes stay in the history. TypeId shows the type's name.
+        Type: { Business: 'İş gereksinimi', Functional: 'Fonksiyonel', NonFunctional: 'Fonksiyonel olmayan' },
+        Priority: REQUIREMENT_PRIORITY_LABELS, Status: REQUIREMENT_STATUS_LABELS },
     ProjectDocument: { Status: DOCUMENT_STATUS_LABELS },
     Risk: { Category: RISK_CATEGORY_LABELS, Status: RISK_STATUS_LABELS },
     WorkItem: { Status: WORK_ITEM_STATUS_LABELS, Priority: WORK_ITEM_PRIORITY_LABELS },
@@ -306,7 +322,15 @@ export function displayValue(entityType: string, field: string, value: string | 
  * Minutes' participants are stored as a JSON list: [{"Name":"Elif Yılmaz","Role":"İş Analisti"}].
  * Shown as "Elif Yılmaz (İş Analisti), Can Öztürk"; older minutes kept plain text, which is shown as it is.
  */
-/** A decision's reasons are stored as a list of names: ["BudgetConstraint","Prioritization"]. */
+/** Reason categories of decisions before RemoveFormSpecificFields; their old changes stay in the history. */
+const DECISION_REASON_LABELS: Record<string, string> = {
+    StrategicMisfit: 'Stratejik uyumsuzluk', InsufficientValue: 'Yetersiz iş değeri / fayda', BudgetConstraint: 'Bütçe kısıtı',
+    CapacityShortage: 'Kaynak / kapasite yetersizliği', TechnicalInfeasibility: 'Teknik uygulanabilirlik',
+    LegalNonCompliance: 'Yasal / mevzuat uyumu', UnacceptableRisk: 'Kabul edilemez risk', Prioritization: 'Önceliklendirme',
+    InsufficientInformation: 'Yetersiz / belirsiz talep bilgisi', Other: 'Diğer',
+};
+
+/** A decision's reasons were stored as a list of names: ["BudgetConstraint","Prioritization"]. */
 function reasonsOf(entityType: string, field: string, value: string): string | null {
     if (entityType !== 'RequestDecision' || field !== 'Reasons' || !value.startsWith('[')) {
         return null;
@@ -314,7 +338,7 @@ function reasonsOf(entityType: string, field: string, value: string): string | n
 
     try {
         const list = JSON.parse(value) as string[];
-        return list.map(reason => DECISION_REASON_LABELS[reason as keyof typeof DECISION_REASON_LABELS] ?? reason).join(', ');
+        return list.map(reason => DECISION_REASON_LABELS[reason] ?? reason).join(', ');
     } catch {
         return null;
     }

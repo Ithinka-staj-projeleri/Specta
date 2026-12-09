@@ -1,17 +1,5 @@
 namespace Isdlc.Domain.Projects;
 
-public enum RequestSource
-{
-    Internal,
-    External,
-
-    /// <summary>
-    /// Group companies / related parties (İlişkili şirket). The question bank's third subcategory;
-    /// not an option on the company's request form, so the request form does not offer it.
-    /// </summary>
-    Affiliated,
-}
-
 /// <summary>Öncelik: Düşük, Normal, Yüksek, Acil. Asked on the request form; Normal unless chosen.</summary>
 public enum ProjectPriority
 {
@@ -49,16 +37,6 @@ public enum ProjectStatus
 
     /// <summary>Planlandı (Faz 8, karar 17a): accepted, work has not started.</summary>
     Planned,
-}
-
-/// <summary>What the record is (Faz 8, karar 16); replaces the flow's use. An add-on is a Request with a parent project.</summary>
-public enum ProjectKind
-{
-    /// <summary>Talep / proje (ek geliştirme dahil).</summary>
-    Request,
-
-    /// <summary>Süreç iyileştirme önerisi (SI-001), with its ProcessImprovement.</summary>
-    Improvement,
 }
 
 /// <summary>

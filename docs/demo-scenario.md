@@ -14,7 +14,7 @@ kullanıcıları, etiketleri, soruları ve şablonlarıyla kullanabiliyor; iki �
 
 | # | Ne | Nasıl |
 | --- | --- | --- |
-| 1 | **Temiz veritabanı** | `docker compose down -v` ve `docker compose up -d`, sonra API'yi başlat. Ithinka'nın soru setleri, 7 kullanıcısı, Platform Yöneticisi ve örnek projeler (aşama, görev ve etiketleriyle) baştan yüklenir. Whisper modelini yeniden indirmemek için yalnızca veritabanı volume'ünü silmek yeterli: `docker compose rm -sf mssql`, `docker volume rm isdlc_isdlc-mssql-data`, `docker compose up -d mssql`. Görev eklerinin klasörünü de boşalt (`Storage:RootPath`, varsayılan `App_Data/files`) |
+| 1 | **Temiz veritabanı** | `docker compose down -v` ve `docker compose up -d`, sonra API'yi başlat. Ithinka'nın 7 kullanıcısı, Platform Yöneticisi ve örnek projeler (aşama, görev ve etiketleriyle) baştan yüklenir. Whisper modelini yeniden indirmemek için yalnızca veritabanı volume'ünü silmek yeterli: `docker compose rm -sf mssql`, `docker volume rm isdlc_isdlc-mssql-data`, `docker compose up -d mssql`. Görev eklerinin klasörünü de boşalt (`Storage:RootPath`, varsayılan `App_Data/files`) |
 | 2 | Gizli ayarlar | `Jwt:SigningKey` ve `Identity:TestPassword` tanımlı olmalı (README → Backend) |
 | 3 | Yapay zekâ servisi | `ai/.env` içinde `GEMINI_API_KEY`, sonra `docker compose --profile ai up -d --build`. Yeni talep formunda "E-postadan doldur (yapay zekâ)" görünüyor mu kontrol et |
 | 4 | Uygulama | API (`dotnet run --project backend/src/Isdlc.Api`) ve frontend (`frontend` klasöründe `npm start`): http://localhost:4200 |
@@ -116,7 +116,7 @@ Proje → **Toplantı Tutanakları** → "+ Tutanak oluştur".
 
 | # | Yapılacak | Görülmesi gereken |
 | --- | --- | --- |
-| 6.1 | Tür: Analiz Oturumu, tarih: bugün, tutanağı yazan: Elif Yılmaz | — |
+| 6.1 | Tür: Genel Toplantı, tarih: bugün, tutanağı yazan: Elif Yılmaz | — |
 | 6.2 | *(İsteğe bağlı)* **Ses kaydından metne çevir** → sahte kayıt | Kayıt metne çevrilip "Ham toplantı notları"na eklenir. Kayıt bilgisayarda işlenir, dışarı gönderilmez. İlk çağrıda model indirilecekse daha uzun sürer. Metni okuyup düzelt, sonra 6.3'teki notu yapıştır |
 | 6.3 | Ham notlara sahte toplantı notunu yapıştır → **Yapay zekâ ile karar ve aksiyonları çıkar** | Yarım dakika kadar sürer. Sonra "1 karar ve 1 aksiyon forma eklendi". Aksiyon (mobil ekran taslakları) **Can Öztürk**'e, termin "cuma"nın tarihi. Katılımcılar, gündem, özet ve sonraki adımlar boş alanlara önerilir; formda yeri olmayan bağımlılık, soru ve varsayım ayrı listelenir |
 | 6.4 | Katılımcıları ve gündemi kontrol et, **Tutanağı kaydet** | `TT-001` · "1 karar · 1 aksiyon · 1 aksiyon açık". Açık Konular'da `AK-001` (aksiyon, Can Öztürk) ve `AK-002` (karar, kapandı), ikisinde de "Tutanak: TT-001" |
@@ -162,7 +162,7 @@ Pencere 3 → Platform Yöneticisi.
 | 9.1 | Giriş | `platform@isdlc.local` ile gir | Doğrudan **Şirketler** ekranı; menüde yalnızca bu var. Listede Ithinka (7 kullanıcı) |
 | 9.2 | "+ Yeni şirket" | Ad *Örnek Lojistik A.Ş.*, kod *ornek-lojistik*; ilk yönetici *Deniz Aydın*, *deniz.aydin@ornek-lojistik.example*. Geçici parola form tarafından üretilir. **Şirketi aç** | "Örnek Lojistik A.Ş. açıldı. İlk yönetici …, geçici parola …. Kişiye iletin; ilk girişte değiştirecek." Listede 1 kullanıcıyla yeni şirket |
 | 9.3 | Çıkış → Deniz ile geçici parolayla giriş | — | **Parolanızı değiştirin**; başka bir sayfaya gidilemez. Yeni parola (en az 12 karakter) → panel |
-| 9.4 | Gösterge Paneli ve menü | Göster | "Merhaba, Deniz"; her sayı 0. Menüde **Yönetim → Kullanıcılar, Talep Alanları, Etiketler, Soru Setleri, Proje Şablonları, Şirket Ayarları** |
+| 9.4 | Gösterge Paneli ve menü | Göster | "Merhaba, Deniz"; her sayı 0. Menüde **Yönetim → Kullanıcılar, Talep Alanları, Etiketler, Proje Şablonları, Şirket Ayarları** |
 | 9.5 | Arama ve adres çubuğu | *stok* ara; Ithinka projesinin adresini yapıştır | **Sonuç bulunamadı.** ve **Proje bulunamadı.** Ithinka'nın kaydı görünmez |
 | 9.6 | Projeler → "+ Yeni talep" | Formu aç, **Vazgeç** | Form açılır: şirket yöneticisi bütün yetkilere sahiptir, ilk girişte talep açabilir |
 | 9.7 | Yönetim → Kullanıcılar → Deniz → **Düzenle** | Göster, **Vazgeç** | Listede **Tüm yetkiler**; formda üç kutu işaretli ve kilitli: "Şirket yöneticisi bütün yetkilere sahiptir" |
@@ -180,13 +180,11 @@ Pencere 3 → Deniz. Örnek Lojistik'in taleplerinde bölge belli olmalı, depo 
 | --- | --- | --- | --- |
 | 10.1 | Yönetim → Talep Alanları → "+ Yeni alan" | *Bölge*, tür *Seçim*, seçenekler *Marmara*, *Ege*, *İç Anadolu*, **Zorunlu**. Kaydet | Listede "Bölge · Zorunlu · Seçim · Aktif" |
 | 10.2 | Yönetim → Etiketler | *Depo* (yeşil) ve *Yazılım* (mavi) ekle | İki etiket, önizlemedeki renkleriyle |
-| 10.3 | Yönetim → Soru Setleri → *Talep Anlama Soru Listesi* | "+ Yeni soru": *Kaç depoda kullanılacak?*, kaydet | Set boştu; ilk soru **1** numarayla eklenir. Ortak seçenekler ve eşikler hazır gelir |
 | 10.4 | Yönetim → Proje Şablonları → "+ Yeni şablon" | Ad *Depo projesi*. "+ Aşama" *Keşif* ve *Kurulum*. Keşif'e "+ Görev" *Depo yerinde incelenir* (etiket Depo); Kurulum'a *Barkod okuyucular kurulur* (etiket Yazılım, **Onay gerekir**, **Bekler**: *Depo yerinde incelenir*). Kaydet | Listede *Depo projesi · 2 aşama · 2 görev* |
 | 10.5 | Projeler → "+ Yeni talep" | *Depo Stok Takibi*, talep sahibi *Ege Depo Birimi*, ileten *Selin Koç*, açıklama, e-posta, kurum içi, şablon *Depo projesi*. Bölge'yi boş bırakıp kaydet; sonra *Ege* seç, kaydet | Önce Bölge'nin altında "Bu alan zorunludur." Sonra **No 1** (numaralar her şirkette 1'den başlar); Görevler'de iki aşama, `GRV-001`, `GRV-002` kilitli |
-| 10.6 | Proje → **Talep Analizi** | Göster | Formda 10.3'te eklenen soru |
 
-*Anlatım: "Şirket kendi formuna alan, kendi görevlerine etiket, kendi analizine soru ve kendi işine şablon ekledi. Kod
-değişmedi. Değişiklik yalnızca Örnek Lojistik'te: Ithinka'nın soruları ve şablonları aynı."*
+*Anlatım: "Şirket kendi formuna alan, kendi görevlerine etiket ve kendi işine şablon ekledi. Kod
+değişmedi. Değişiklik yalnızca Örnek Lojistik'te: Ithinka'nın etiketleri ve şablonları aynı."*
 
 ### Kapanış (1 dk)
 
@@ -231,7 +229,6 @@ Barkod okuyucu olarak telefon kamerasının yeterli olacağı varsayılıyor.
 
 | Konu | Neden |
 | --- | --- |
-| Süreç iyileştirme (`SI-001`) | Menü → Süreç İyileştirme → "+ Yeni öneri". Zaman varsa gösterilir; öneri de görevlerle yürür |
 | Talebi reddetme ve erteleme | Proje başlığındaki Durum → **Reddet** / **Ertele** (Onay) Talep Ret / Erteleme Formu'nu açar. Gösterilirse demodaki yeni talep değil, ayrı bir taleple yapılır |
 | Şirketi pasife alma | Platform Yöneticisi → Şirketler → Düzenle. Gösterilirse o şirketin açık oturumları en geç bir dakika içinde kapanır; demodaki Örnek Lojistik'le yap, Ithinka'yla değil |
 

@@ -5,14 +5,10 @@ başka bir görev çıkarır. Hazırladığın tutanak bir **taslaktır**; iş a
 
 ## Toplantı türleri (`meeting_type`)
 
-- `RequestInterview` (Talep Görüşmesi): Talep sahibiyle talebin ilk kez konuşulduğu görüşme.
-- `AnalysisSession` (Analiz Oturumu): Gereksinimlerin, iş akışlarının ayrıntılı konuşulduğu oturum.
-- `KickOff` (Proje Başlangıç): Projenin resmî başlangıcı; ekip, plan ve sorumluluklar tanıtılır.
-- `Review` (Gözden Geçirme): Hazırlanan bir doküman, tasarım veya çıktının birlikte incelenmesi.
-- `Internal` (Departman İçi): Yalnızca şirket içi ekibin katıldığı toplantı.
-- `CustomerVisit` (Müşteri Ziyareti): Müşterinin yerinde yapılan ziyaret.
-- `Handover` (Devir Görüşmesi): Projenin başka bir ekibe veya destek birimine devri.
-- `ProjectEvaluation` (Proje Değerlendirme): Proje sonunda yapılan değerlendirme.
+- `General` (Genel Toplantı): Proje ekibinin konuyu birlikte çalıştığı toplantı; analiz, başlangıç, devir gibi.
+- `Customer` (Müşteri Toplantısı): Müşteri ya da talep sahibiyle yapılan görüşme veya ziyaret.
+- `Internal` (İç Toplantı): Yalnızca şirket içi ekibin katıldığı toplantı.
+- `Status` (Durum Toplantısı): İlerlemenin, bir çıktının veya projenin sonucunun gözden geçirildiği toplantı.
 
 ## Kurallar
 

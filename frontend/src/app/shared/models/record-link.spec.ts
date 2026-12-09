@@ -1,9 +1,8 @@
-import { improvementLink, projectLink, projectRecordLink, recordIdOf, recordLinkFrom } from './record-link';
+import { projectLink, projectRecordLink, recordIdOf, recordLinkFrom } from './record-link';
 
 describe('record links', () => {
-  it('builds the project, improvement and record links', () => {
+  it('builds the project and record links', () => {
     expect(projectLink(14)).toEqual({ commands: ['/projects', 14] });
-    expect(improvementLink(30)).toEqual({ commands: ['/process-improvements', 30] });
     expect(projectRecordLink(14, 'risks', 12)).toEqual({ commands: ['/projects', 14], queryParams: { tab: 'risks', id: '12' } });
   });
 });
@@ -21,11 +20,9 @@ describe('recordIdOf', () => {
 });
 
 describe('recordLinkFrom', () => {
-  it('keeps the project or improvement page the record is open on', () => {
+  it('keeps the project page the record is open on', () => {
     expect(recordLinkFrom('/projects/14?tab=risks', 14, 'risks', 12))
       .toEqual({ commands: ['/projects', 14], queryParams: { tab: 'risks', id: '12' } });
-    expect(recordLinkFrom('/process-improvements/30?tab=meetings&id=4', 30, 'meetings', 5))
-      .toEqual({ commands: ['/process-improvements', 30], queryParams: { tab: 'meetings', id: '5' } });
   });
 
   it("uses the project's page on a menu page or another project's page", () => {
@@ -46,9 +43,8 @@ describe('record links (cross tests)', () => {
     }
   });
 
-  it('puts no query in a project or improvement link, so it opens on its first tab', () => {
+  it('puts no query in a project link, so it opens on its first tab', () => {
     expect(projectLink(14).queryParams).toBeUndefined();
-    expect(improvementLink(30).queryParams).toBeUndefined();
   });
 
   it('reads an id with leading zeros as the same record and refuses anything that is not only digits', () => {
@@ -63,15 +59,5 @@ describe('record links (cross tests)', () => {
     const expected = { commands: ['/projects', 14], queryParams: { tab: 'risks', id: '12' } };
     expect(recordLinkFrom('/projects/14/', 14, 'risks', 12)).toEqual(expected);
     expect(recordLinkFrom('/projects/14#ozet', 14, 'risks', 12)).toEqual(expected);
-  });
-
-  it("uses the record's project when another improvement is open", () => {
-    expect(recordLinkFrom('/process-improvements/31?tab=meetings', 30, 'meetings', 5))
-      .toEqual({ commands: ['/projects', 30], queryParams: { tab: 'meetings', id: '5' } });
-  });
-
-  it('does not take a page whose number only starts with the project id', () => {
-    expect(recordLinkFrom('/process-improvements/300', 30, 'meetings', 5))
-      .toEqual({ commands: ['/projects', 30], queryParams: { tab: 'meetings', id: '5' } });
   });
 });

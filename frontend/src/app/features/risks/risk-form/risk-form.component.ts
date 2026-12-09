@@ -67,7 +67,6 @@ export class RiskFormComponent implements OnInit {
         impact: this.fb.nonNullable.control(3),
         mitigation: ['', Validators.maxLength(2000)],
         ownerUserId: this.fb.control<number | null>(inject(AuthService).user()?.id ?? null),
-        isSharedWithRequester: this.fb.nonNullable.control(false),
         status: this.fb.nonNullable.control<RiskStatus>('Open'),
     });
 
@@ -115,7 +114,6 @@ export class RiskFormComponent implements OnInit {
                     impact: risk.impact,
                     mitigation: risk.mitigation ?? '',
                     ownerUserId: risk.owner.id,
-                    isSharedWithRequester: risk.isSharedWithRequester,
                     status: risk.status,
                 });
                 this.loading.set(false);
@@ -224,7 +222,6 @@ export class RiskFormComponent implements OnInit {
             impact: Number(value.impact),
             mitigation: value.mitigation.trim() || null,
             ownerUserId: value.ownerUserId!,
-            isSharedWithRequester: value.isSharedWithRequester,
             ...(id === null ? {} : { status: value.status }),
         };
 

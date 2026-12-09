@@ -6,9 +6,7 @@ using Isdlc.Domain.KnowledgeBase;
 using Isdlc.Domain.Meetings;
 using Isdlc.Domain.Notifications;
 using Isdlc.Domain.OpenIssues;
-using Isdlc.Domain.ProcessImprovements;
 using Isdlc.Domain.Projects;
-using Isdlc.Domain.QuestionBank;
 using Isdlc.Domain.Requirements;
 using Isdlc.Domain.Risks;
 using Isdlc.Domain.Tenants;
@@ -35,14 +33,9 @@ public interface IApplicationDbContext
     DbSet<OpenIssue> OpenIssues { get; }
     DbSet<Meeting> Meetings { get; }
     DbSet<Requirement> Requirements { get; }
+    DbSet<RequirementType> RequirementTypes { get; }
     DbSet<Risk> Risks { get; }
     DbSet<Notification> Notifications { get; }
-    DbSet<QuestionSet> QuestionSets { get; }
-    DbSet<Question> Questions { get; }
-    DbSet<QuestionOption> QuestionOptions { get; }
-    DbSet<Questionnaire> Questionnaires { get; }
-    DbSet<QuestionAnswer> QuestionAnswers { get; }
-    DbSet<ProcessImprovement> ProcessImprovements { get; }
     DbSet<CustomField> CustomFields { get; }
     DbSet<AiUsage> AiUsages { get; }
     DbSet<Milestone> Milestones { get; }

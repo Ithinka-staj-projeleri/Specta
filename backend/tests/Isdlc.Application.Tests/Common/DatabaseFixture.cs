@@ -4,7 +4,6 @@ using Isdlc.Domain.Identity;
 using Isdlc.Domain.Tenants;
 using Isdlc.Infrastructure;
 using Isdlc.Infrastructure.Persistence;
-using Isdlc.Infrastructure.QuestionBank;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +26,7 @@ public class DatabaseFixture : IAsyncLifetime
 
     private ServiceProvider _services = null!;
 
-    /// <summary>Deneme A.Ş.: active; users in TestTenants and a copy of the seed question sets (test data).</summary>
+    /// <summary>Deneme A.Ş.: active; users in TestTenants (test data).</summary>
     public int DenemeId { get; private set; }
 
     /// <summary>An inactive company opened before the startup seed ran; the seed must leave it untouched.</summary>
@@ -57,11 +56,9 @@ public class DatabaseFixture : IAsyncLifetime
         await _services.InitializeDatabaseAsync(isDevelopment: true);
 
         // The other companies exist before the second startup: the startup seeds only Ithinka (Faz 8: a new company
-        // starts empty), gives the others the three empty question sets they lack (B6-1) and writes nothing new for
-        // Ithinka. Deneme's test copy of the seed sets is written first, so the startup finds its sets complete.
+        // starts empty) and writes nothing new for Ithinka.
         DenemeId = await AddTenantAsync(TestTenants.DenemeCode, TestTenants.DenemeName, isActive: true);
         InactiveTenantId = await AddTenantAsync("pasif-sirket", "Pasif Şirket", isActive: false);
-        await AddDenemeQuestionSetsAsync();
         await _services.InitializeDatabaseAsync(isDevelopment: true);
         await AddDenemeUsersAsync();
 
@@ -113,16 +110,6 @@ public class DatabaseFixture : IAsyncLifetime
         db.Tenants.Add(tenant);
         await db.SaveChangesAsync();
         return tenant.Id;
-    }
-
-    /// <summary>
-    /// Test data: Deneme gets its own copy of the seed question sets, so the separation tests of forms have a second
-    /// company with questions (a real new company starts without any and enters its own).
-    /// </summary>
-    private async Task AddDenemeQuestionSetsAsync()
-    {
-        await using var scope = CreateScope(DenemeId);
-        await scope.ServiceProvider.GetRequiredService<QuestionSetSeeder>().SeedAsync();
     }
 
     private async Task AddDenemeUsersAsync()

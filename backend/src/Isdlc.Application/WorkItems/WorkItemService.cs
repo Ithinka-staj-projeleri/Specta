@@ -142,7 +142,7 @@ public class WorkItemService(
             .ThenBy(x => x.Code)
             .ApplyPaging(pageRequest)
             .Select(x => new MyWorkItemDto(
-                new MyWorkItemProjectDto(x.Project.Id, x.Project.Code, x.Project.Name, x.Project.Kind, x.Project.Status),
+                new MyWorkItemProjectDto(x.Project.Id, x.Project.Code, x.Project.Name, x.Project.Status),
                 x.Id,
                 x.Code,
                 x.Title,

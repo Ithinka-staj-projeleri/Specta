@@ -9,7 +9,6 @@ using Isdlc.Application.Requirements;
 using Isdlc.Application.Requirements.Dtos;
 using Isdlc.Application.Tests.Common;
 using Isdlc.Domain.Projects;
-using Isdlc.Domain.QuestionBank;
 using Isdlc.Domain.Audit;
 using Isdlc.Domain.Meetings;
 using Isdlc.Domain.Requirements;
@@ -77,7 +76,7 @@ public class AuditServiceTests(DatabaseFixture database)
         var requirement = await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).CreateAsync(projectId, new CreateRequirementDto
             {
-                Type = RequirementType.Functional, Title = "Mobil onay", Priority = RequirementPriority.MustHave,
+                Title = "Mobil onay", Priority = RequirementPriority.MustHave,
             }, CancellationToken.None));
         await InScopeAsync((db, userId) =>
             new RequirementService(db, new TestUser(userId)).UpdateStatusAsync(projectId, requirement.Id,
@@ -136,7 +135,7 @@ public class AuditServiceTests(DatabaseFixture database)
             new MeetingService(db, new TestUser(userId), new RecordingNotificationService(), TimeProvider.System)
                 .CreateAsync(projectId, new CreateMeetingDto
                 {
-                    Type = MeetingType.AnalysisSession,
+                    Type = MeetingType.General,
                     Date = new DateOnly(2026, 11, 5),
                     RecordedByUserId = userId,
                     Participants = [new MeetingParticipantDto { Name = "Elif Yılmaz" }, new MeetingParticipantDto { Name = "Can Öztürk" }],
@@ -156,7 +155,7 @@ public class AuditServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task List_RiskHasItsCode_QuestionnaireHasNone()
+    public async Task List_Risk_HasItsCode()
     {
         var projectId = await TestProjects.CreateAsync(database);
         var developerId = await TestProjects.UserIdAsync(database, TestProjects.Developer);
@@ -167,24 +166,13 @@ public class AuditServiceTests(DatabaseFixture database)
                 ProjectId = projectId, Code = "RSK-001", Title = "ERP gecikmesi", Category = RiskCategory.Technical,
                 Probability = 4, Impact = 5, OwnerUserId = developerId,
             });
-            db.Questionnaires.Add(new Questionnaire
-            {
-                ProjectId = projectId,
-                QuestionSetId = await db.QuestionSets.Where(s => s.Code == "request-analysis").Select(s => s.Id).SingleAsync(),
-                Subcategory = RequestSource.Internal,
-                Participants = "Elif Yılmaz",
-            });
             await db.SaveChangesAsync();
         });
 
         var risk = Assert.Single((await ListAsync(projectId, "Risk")).Items);
-        var form = Assert.Single((await ListAsync(projectId, "Questionnaire")).Items);
 
         Assert.Equal("RSK-001", risk.RecordCode);
         Assert.Equal("Can Öztürk", NewValueOf(risk, "OwnerUserId"));
-        // One form per set and project, with no code of its own (docs/audit-api.md).
-        Assert.Null(form.RecordCode);
-        Assert.Equal("Elif Yılmaz", NewValueOf(form, "Participants"));
     }
 
     // ---- Filter, paging and project boundary ----
@@ -199,7 +187,7 @@ public class AuditServiceTests(DatabaseFixture database)
             await InScopeAsync((db, userId) => new RequirementService(db, new TestUser(userId)).CreateAsync(id,
                 new CreateRequirementDto
                 {
-                    Type = RequirementType.Business, Title = title, Priority = RequirementPriority.CouldHave,
+                    Title = title, Priority = RequirementPriority.CouldHave,
                 }, CancellationToken.None));
         }
 

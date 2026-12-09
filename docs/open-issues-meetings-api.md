@@ -106,7 +106,7 @@ Bütün uç noktalar AGENTS.md'deki ortak kurallara uyar: `/api/v1/` öneki, enu
 {
   "id": 4,
   "code": "TT-002",
-  "type": "AnalysisSession",
+  "type": "General",
   "date": "2026-11-02",
   "participants": "Elif Yılmaz, Can Öztürk, Müşteri BT",
   "decisionCount": 1,
@@ -119,7 +119,7 @@ Bütün uç noktalar AGENTS.md'deki ortak kurallara uyar: `/api/v1/` öneki, enu
   "id": 4,
   "projectId": 1,
   "code": "TT-002",
-  "type": "AnalysisSession",
+  "type": "General",
   "date": "2026-11-02",
   "participants": "Elif Yılmaz, Can Öztürk, Müşteri BT",
   "agenda": "ERP servisleri ve iş emri yaşam döngüsü",
@@ -132,7 +132,7 @@ Bütün uç noktalar AGENTS.md'deki ortak kurallara uyar: `/api/v1/` öneki, enu
 
 // CreateMeetingDto (POST)
 {
-  "type": "AnalysisSession",
+  "type": "General",
   "date": "2026-11-02",
   "participants": "Elif Yılmaz, Can Öztürk, Müşteri BT",
   "agenda": "ERP servisleri ve iş emri yaşam döngüsü",
@@ -157,48 +157,36 @@ Bütün uç noktalar AGENTS.md'deki ortak kurallara uyar: `/api/v1/` öneki, enu
 **Aktarım** (`POST`): tutanak ve açık konular tek `SaveChanges` ile kaydedilir.
 - Her aksiyon → `OpenIssue(Type = Action, Status = Open)`, verilen sorumlu ve terminle.
 - Her karar → `OpenIssue(Type = Decision, Status = Closed)`, sorumlu kaydeden kullanıcı, termin toplantı tarihi.
-- Hepsinin `SourceMeetingId`'si yeni tutanaktır. (Talep Analizi'nden aktarılan kayıtlar da aynı biçimde `SourceQuestionAnswerId` taşır; bkz. question-bank-api.md → "Talep Analizi (E3)".) Kodlar sırayla verilir (`AK-004`, `AK-005`…): önce aksiyonlar, sonra kararlar, girildikleri sırayla.
+- Hepsinin `SourceMeetingId`'si yeni tutanaktır. Kodlar sırayla verilir (`AK-004`, `AK-005`…): önce aksiyonlar, sonra kararlar, girildikleri sırayla.
 - Bir satır hatalıysa hiçbir şey kaydedilmez; mesaj satırı söyler: "2. aksiyon: Seçilen sorumlu aktif bir kullanıcı değil.", "3. karar en fazla 300 karakter olabilir.".
   Biçim hataları alan adıyla döner: `errors["actions[0].title"]`.
 - Tutanak detayında ve listedeki sayılarda türü `Decision` olan kayıtlar karar, diğerleri aksiyon sayılır;
   `openActionCount` kapanmamış aksiyonlardır.
 
-### Faz 4 · E4: toplantı ve ziyaret tutanakları
+### Faz 4 · E4: tutanak alanları
 
-Durum: **taslak, ekip onayı bekliyor.** Sorumlu: Erva. Plan: [phase-4-plan.md](phase-4-plan.md) → E4.
-Kaynak: Toplantı Tutanağı (004) ve Ziyaret Tutanağı (005). Taslak, bu formların önceki sürümleri
-(ITH.FRM.08 Toplantı / Ziyaret Tutanağı) ve plandaki alan listesiyle yazıldı; 004 ve 005 ile karşılaştırılıp kesinleşir.
+Sorumlu: Erva. Faz 4'te Ithinka'nın Toplantı ve Ziyaret Tutanağı formlarından gelen ziyaret alanları (`returnDate`,
+`plannedActivities`, `completedActivities`) ve ISDLC aşama alanları (`completedStages`, `ongoingStages`) migration
+`RemoveFormSpecificFields` ile kalktı; sekiz toplantı türü dört genel türe indi.
 
-**Ziyaret tutanağı ayrı bir kayıt değildir:** türü `CustomerVisit` (Müşteri Ziyareti) olan tutanaktır. Kod (`TT-001`), liste,
-kararlar ve aksiyonların açık konulara aktarılması aynen kalır. Ziyarete özgü alanlar yalnızca bu türde girilir.
-
-**Yeni alanlar**
+**Toplantı türü** (`type`): `General` (Genel Toplantı), `Customer` (Müşteri Toplantısı), `Internal` (İç Toplantı), `Status`
+(Durum Toplantısı). Eski türler: Talep Görüşmesi ve Müşteri Ziyareti → `Customer`; Gözden Geçirme ve Proje Değerlendirme →
+`Status`; Departman İçi → `Internal`; diğerleri → `General`.
 
 | Alan | Formda | Kural |
 | --- | --- | --- |
-| `recordedByUserId` | Tutanağı yazan / notları yazan | Zorunlu, aktif bir kullanıcı. Yeni tutanak formunda giriş yapan kişiyle dolu gelir |
-| `participants` | Katılanlar ve rolleri | **Metin yerine satırlar:** `[{ "name": "Hakan Yıldız", "role": "Depo Müdürü (Demo Lojistik)" }]`. En az 1, en fazla 30 satır; `name` zorunlu (en fazla 100), `role` isteğe bağlı (en fazla 100). Sırası korunur |
-| `summary` | Toplantı özeti / notlar | İsteğe bağlı, en fazla 4000 karakter |
-| `completedStages` | Tamamlanan aşamalar | İsteğe bağlı, en fazla 2000 karakter. Formda projenin süreç durumundan önerilir (tamamlanan bölümler); kişi değiştirebilir |
-| `ongoingStages` | Devam eden aşamalar | İsteğe bağlı, en fazla 2000 karakter. Formda mevcut bölüm ve adımla önerilir |
+| `recordedByUserId` | Tutanağı yazan | Zorunlu, aktif bir kullanıcı. Yeni tutanak formunda giriş yapan kişiyle dolu gelir |
+| `participants` | Katılımcılar | Ad + rol satırları: `[{ "name": "Hakan Yıldız", "role": "Depo Müdürü (Demo Lojistik)" }]`. En az 1, en fazla 30 satır; `name` zorunlu (en fazla 100), `role` isteğe bağlı (en fazla 100). Sırası korunur |
+| `summary` | Toplantı özeti | İsteğe bağlı, en fazla 4000 karakter |
 | `nextSteps` | Sonraki adımlar | İsteğe bağlı, en fazla 2000 karakter |
-| `returnDate` | Dönüş tarihi (ziyaret) | Yalnızca ziyarette; `date` (gidiş tarihi) ile aynı ya da sonra. Ziyarette zorunlu |
-| `plannedActivities` | Planlanan aktiviteler (ziyaret) | Yalnızca ziyarette, isteğe bağlı, en fazla 4000 karakter |
-| `completedActivities` | Yapılan aktiviteler (ziyaret) | Yalnızca ziyarette, isteğe bağlı, en fazla 4000 karakter |
 
-- `date` ziyarette **gidiş tarihi** olarak gösterilir; `agenda` ziyarette "Ana gündem"dir.
-- Ziyaret alanları başka türde gönderilirse `400`: "Dönüş tarihi ve aktiviteler yalnızca müşteri ziyaretinde girilir."
-  Tür ziyaretten başka bir türe çevrilirken bu alanlar boş gönderilir.
-- Formdaki "Firma" ayrıca tutulmaz (projede de talep sahibi alanı yok; şirket isterse Talep Alanları'ndan ekler). Ziyaret formundaki "Açık konular"
-  tutanağın aksiyonlarıdır (Açık Konular'a aktarılır), "Notlar" `summary`'dir.
-- Listede `participants` yerine `participantNames` döner ("Elif Yılmaz, Can Öztürk, Hakan Yıldız"); ziyarette `returnDate` de döner.
+- Listede `participants` yerine `participantNames` döner ("Elif Yılmaz, Can Öztürk, Hakan Yıldız").
 
 ```jsonc
 // CreateMeetingDto (POST) — UpdateMeetingDto (PUT) aynı alanları decisions ve actions olmadan alır
 {
-  "type": "CustomerVisit",
-  "date": "2026-11-18",                                   // ziyarette gidiş tarihi
-  "returnDate": "2026-11-19",
+  "type": "Customer",
+  "date": "2026-11-18",
   "recordedByUserId": 1,
   "participants": [
     { "name": "Elif Yılmaz", "role": "İş Analisti" },
@@ -206,11 +194,7 @@ kararlar ve aksiyonların açık konulara aktarılması aynen kalır. Ziyarete �
   ],
   "agenda": "Depoda mevcut sayım sürecinin yerinde incelenmesi",
   "summary": "Sayım kâğıtla yapılıyor; farklar ay sonunda Excel'de eşleştiriliyor.",
-  "completedStages": "Talep ve ön analiz",
-  "ongoingStages": "Teklif ve anlaşma — 7. adım: Kapsam ve efor",
   "nextSteps": "Ekran taslakları depo ekibiyle gözden geçirilecek.",
-  "plannedActivities": "- Sayım sürecini izleme\n- Depo listesinin alınması",
-  "completedActivities": "- Sayım süreci izlendi\n- Depo listesi bir hafta içinde gelecek",
   "decisions": [ "İlk fazda tablet desteği olmayacak." ],
   "actions": [ { "title": "Depo listesi", "ownerUserId": null, "ownerName": "Hakan Yıldız", "dueDate": "2026-11-26" } ]
 }
@@ -222,19 +206,7 @@ kararlar ve aksiyonların açık konulara aktarılması aynen kalır. Ziyarete �
 **Saklama:** Katılımcılar ayrı tabloda değil, tutanağın `Participants` kolonunda JSON listesi olarak tutulur. Böylece güncellemede
 satır silinmez (kayıt silinmez kuralı) ve katılımcı değişiklikleri tutanağın Kayıt Geçmişi'nde tek alan olarak görünür.
 
-**Mevcut kayıtlar:** Migration, eski `Participants` metnini virgülden bölüp sırasıyla satırlara çevirir (rol boş), `RecordedById`
-tutanağı oluşturan kişidir. Diğer yeni alanlar boş kalır.
-
-**Yapay zekâ:** Tutanak taslağı (`minutes`) bu alanlara göre güncellendi (`meeting/minutes.v2`): katılımcılar ad ve rol
-satırları olarak, ayrıca özet ve sonraki adımlar önerilir (aşağıda "Yapay zekâ önerileri").
-
-**Uygulama sırası** (her biri ayrı PR): 1) bu sözleşme, 2) entity, migration, servis ve testler, 3) ekran, 4) yapay zekâ taslağının yeni alanları.
-
-**Ekip onayı bekleyen kararlar**
-1. Ziyaret ayrı bir kayıt değil, `CustomerVisit` türünde tutanaktır.
-2. Katılımcılar serbest metin yerine ad + rol satırlarıdır (`MeetingParticipant`, tutanakta JSON olarak). Sistem kullanıcısına bağlanmaz; Talep Sahibi tarafı da yazılabilsin diye ad yazılır.
-3. Tamamlanan / devam eden aşamalar süreçten **önerilen** serbest metindir; toplantı anındaki durum olarak saklanır, süreç ilerleyince değişmez.
-4. Toplantı formundaki "Konu" ayrı alan olmaz, `agenda`'dır; "İlgili birimler" katılımcıların rolünde yazılır. 004 farklıysa bu madde değişir.
+**Yapay zekâ:** Tutanak taslağı (`meeting/minutes.v2`) türü, katılımcıları (ad ve rol), gündemi, özeti ve sonraki adımları önerir.
 
 ## Yapay zekâ önerileri (`Agents`)
 
@@ -264,7 +236,7 @@ formu doldurur, kişi düzenleyip tutanağı yukarıdaki `POST /meetings` ile ka
   "modelName": "gemini-...",
   // Tutanağın üst bilgileri; ajan hazırlayamadıysa null (kararlar ve aksiyonlar yine gelir)
   "minutes": {
-    "type": "AnalysisSession",
+    "type": "General",
     "typeReason": "Gereksinimler ayrıntılı konuşulmuş.",
     "participants": [
       { "name": "Elif Yılmaz", "role": null },

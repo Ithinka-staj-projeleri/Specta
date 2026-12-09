@@ -46,7 +46,6 @@ internal static class SeedFiles
         string? ParentCode,
         string Name,
         string Description,
-        RequestSource Source,
         string? AssigneeEmail,
         ProjectPriority? Priority,
         ProjectStatus Status,
@@ -80,14 +79,11 @@ internal static class SeedFiles
     public record SampleLinkSeed(string WorkItemKey, string WaitsForKey);
 
     /// <summary>
-    /// The Talep Ret / Erteleme Formu of a rejected, lost or postponed sample project.
+    /// The decision of a rejected, lost or postponed sample project.
     /// </summary>
     public record DecisionSeed(
         RequestDecisionKind Decision,
         DateOnly DecisionDate,
-        string DecidedBy,
-        List<DecisionReason> Reasons,
-        string? ReasonOther,
         string Explanation,
         DateOnly? ReevaluationDate);
 }

@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Isdlc.Application.Common.Exceptions;
 using Isdlc.Application.Meetings;
 using Isdlc.Application.Meetings.Dtos;
 using Isdlc.Domain.Meetings;
@@ -7,71 +6,11 @@ using Isdlc.Domain.Meetings;
 namespace Isdlc.Application.Tests.Meetings;
 
 /// <summary>
-/// The minutes' field rules without a database: visit fields, participants and the request attributes.
+/// The minutes' field rules without a database: participants and the request attributes.
 /// Contract: docs/open-issues-meetings-api.md → Faz 4 · E4.
 /// </summary>
 public class MeetingRulesTests
 {
-    private static readonly DateOnly Departure = new(2026, 11, 18);
-
-    private static void Check(MeetingType type, DateOnly? returnDate = null, string? planned = null, string? done = null) =>
-        MeetingRules.CheckVisitFields(type, Departure, returnDate, planned, done);
-
-    // ---- Visit fields ----
-
-    [Theory]
-    [InlineData(0)]  // same day
-    [InlineData(1)]
-    [InlineData(10)]
-    public void CheckVisitFields_VisitReturningOnOrAfterDeparture_IsValid(int days)
-    {
-        Check(MeetingType.CustomerVisit, Departure.AddDays(days), "Sayımı izleme", "Sayım izlendi");
-    }
-
-    [Fact]
-    public void CheckVisitFields_VisitWithoutActivities_IsValid()
-    {
-        Check(MeetingType.CustomerVisit, Departure);
-    }
-
-    [Fact]
-    public void CheckVisitFields_VisitWithoutReturnDate_Throws()
-    {
-        var ex = Assert.Throws<BusinessRuleException>(() => Check(MeetingType.CustomerVisit));
-
-        Assert.Equal(MeetingRules.ReturnDateRequired, ex.Message);
-    }
-
-    [Fact]
-    public void CheckVisitFields_ReturnBeforeDeparture_Throws()
-    {
-        var ex = Assert.Throws<BusinessRuleException>(() => Check(MeetingType.CustomerVisit, Departure.AddDays(-1)));
-
-        Assert.Equal(MeetingRules.ReturnBeforeDeparture, ex.Message);
-    }
-
-    public static TheoryData<MeetingType> OtherTypes() =>
-        new(Enum.GetValues<MeetingType>().Where(t => t != MeetingType.CustomerVisit));
-
-    [Theory]
-    [MemberData(nameof(OtherTypes))]
-    public void CheckVisitFields_OtherTypeWithoutVisitFields_IsValid(MeetingType type)
-    {
-        Check(type, planned: "   ", done: "");  // blank text is no value
-    }
-
-    [Theory]
-    [MemberData(nameof(OtherTypes))]
-    public void CheckVisitFields_OtherTypeWithAnyVisitField_Throws(MeetingType type)
-    {
-        Assert.Equal(MeetingRules.VisitFieldsOnlyOnVisit,
-            Assert.Throws<BusinessRuleException>(() => Check(type, returnDate: Departure)).Message);
-        Assert.Equal(MeetingRules.VisitFieldsOnlyOnVisit,
-            Assert.Throws<BusinessRuleException>(() => Check(type, planned: "Depo turu")).Message);
-        Assert.Equal(MeetingRules.VisitFieldsOnlyOnVisit,
-            Assert.Throws<BusinessRuleException>(() => Check(type, done: "Depo turu yapıldı")).Message);
-    }
-
     // ---- Participants ----
 
     [Fact]
@@ -112,8 +51,8 @@ public class MeetingRulesTests
 
     private static UpdateMeetingDto ValidUpdate() => new()
     {
-        Type = MeetingType.AnalysisSession,
-        Date = Departure,
+        Type = MeetingType.General,
+        Date = new DateOnly(2026, 11, 18),
         RecordedByUserId = 1,
         Participants = [new MeetingParticipantDto { Name = "Elif Yılmaz" }],
         Agenda = "Kapsam",
@@ -153,11 +92,7 @@ public class MeetingRulesTests
 
     [Theory]
     [InlineData(nameof(UpdateMeetingDto.Summary), 4000, "Toplantı özeti en fazla 4000 karakter olabilir.")]
-    [InlineData(nameof(UpdateMeetingDto.CompletedStages), 2000, "Tamamlanan aşamalar en fazla 2000 karakter olabilir.")]
-    [InlineData(nameof(UpdateMeetingDto.OngoingStages), 2000, "Devam eden aşamalar en fazla 2000 karakter olabilir.")]
     [InlineData(nameof(UpdateMeetingDto.NextSteps), 2000, "Sonraki adımlar en fazla 2000 karakter olabilir.")]
-    [InlineData(nameof(UpdateMeetingDto.PlannedActivities), 4000, "Planlanan aktiviteler en fazla 4000 karakter olabilir.")]
-    [InlineData(nameof(UpdateMeetingDto.CompletedActivities), 4000, "Yapılan aktiviteler en fazla 4000 karakter olabilir.")]
     public void UpdateDto_TextAtItsLimit_IsValid_OneMore_HasTurkishMessage(string field, int limit, string message)
     {
         UpdateMeetingDto With(int length)

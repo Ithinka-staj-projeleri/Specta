@@ -10,14 +10,15 @@
       <p class="muted">Yükleniyor…</p>
     } @else {
       <div class="grid">
-        <label class="field" [class.invalid]="errorFor('type')">
+        <label class="field" [class.invalid]="errorFor('typeId')">
           Tür
-          <select formControlName="type">
-            @for (t of types; track t) {
-              <option [value]="t">{{ typeLabels[t] }}</option>
+          <select formControlName="typeId">
+            <option [ngValue]="null">—</option>
+            @for (t of types(); track t.id) {
+              <option [ngValue]="t.id">{{ t.name }}</option>
             }
           </select>
-          @if (errorFor('type'); as error) {
+          @if (errorFor('typeId'); as error) {
             <span class="error">{{ error }}</span>
           }
         </label>

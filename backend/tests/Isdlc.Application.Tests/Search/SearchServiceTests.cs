@@ -88,7 +88,7 @@ public class SearchServiceTests(DatabaseFixture database)
         Assert.All(
             new[]
             {
-                result.Projects.TotalCount, result.Improvements.TotalCount, result.OpenIssues.TotalCount,
+                result.Projects.TotalCount, result.OpenIssues.TotalCount,
                 result.Meetings.TotalCount, result.Risks.TotalCount, result.Requirements.TotalCount,
             },
             count => Assert.Equal(0, count));
@@ -132,21 +132,6 @@ public class SearchServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Search_ImprovementProposal_IsInItsOwnGroupOnly()
-    {
-        var word = NewWord();
-        var proposalId = await TestProjects.CreateAsync(database, kind: ProjectKind.Improvement);
-        await SetProjectAsync(proposalId, name: $"Toplantı notları {word}");
-
-        var result = await SearchAsync(word);
-
-        Assert.Equal(proposalId, Assert.Single(result.Improvements.Items).Id);
-        Assert.Empty(result.Projects.Items);
-    }
-
-    // ---- Records inside projects ----
-
-    [Fact]
     public async Task Search_RecordTitles_FindEachKindWithItsProject()
     {
         var word = NewWord();
@@ -165,12 +150,12 @@ public class SearchServiceTests(DatabaseFixture database)
             });
             db.Requirements.Add(new Requirement
             {
-                ProjectId = projectId, Code = "GR-001", Type = RequirementType.Functional,
+                ProjectId = projectId, Code = "GR-001",
                 Title = $"Stok sayımı {word}", Priority = RequirementPriority.MustHave,
             });
             db.Meetings.Add(new Meeting
             {
-                ProjectId = projectId, Code = "TT-001", Type = MeetingType.AnalysisSession,
+                ProjectId = projectId, Code = "TT-001", Type = MeetingType.General,
                 Date = new DateOnly(2026, 11, 20), RecordedById = analystId, Agenda = $"Kapsam görüşmesi {word}",
             });
             await db.SaveChangesAsync();
@@ -277,7 +262,6 @@ public class SearchServiceTests(DatabaseFixture database)
     private static void AssertEmpty(SearchResultDto result)
     {
         Assert.Empty(result.Projects.Items);
-        Assert.Empty(result.Improvements.Items);
         Assert.Empty(result.OpenIssues.Items);
         Assert.Empty(result.Meetings.Items);
         Assert.Empty(result.Risks.Items);
@@ -315,20 +299,6 @@ public class SearchServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Search_ImprovementCode_FindsTheProposal()
-    {
-        // A unique code that is still a number: "SI-<letters>" would count as the highest proposal code ("longer first")
-        // and leave every later proposal of the shared database without a number (409).
-        var code = $"SI-{Random.Shared.Next(900_000_000, 999_999_999)}";
-        var proposalId = await TestProjects.CreateAsync(database, kind: ProjectKind.Improvement);
-        await SetProjectAsync(proposalId, code: code);
-
-        var result = await SearchAsync(code);
-
-        Assert.Equal(proposalId, Assert.Single(result.Improvements.Items).Id);
-    }
-
-    [Fact]
     public async Task Search_RisksAndRequirements_ClosedOrCancelledComeLast()
     {
         // S5: a newer closed risk and a newer cancelled requirement come after the older open ones.
@@ -346,7 +316,7 @@ public class SearchServiceTests(DatabaseFixture database)
             };
             Requirement NewRequirement(string code, RequirementStatus status) => new()
             {
-                ProjectId = projectId, Code = code, Type = RequirementType.Functional, Title = $"{word} {code}",
+                ProjectId = projectId, Code = code, Title = $"{word} {code}",
                 Priority = RequirementPriority.MustHave, Status = status,
             };
 

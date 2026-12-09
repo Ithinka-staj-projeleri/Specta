@@ -2,7 +2,6 @@ using Isdlc.Application.Common.Exceptions;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Application.Common.Models;
 using Isdlc.Application.Identity;
-using Isdlc.Application.QuestionBank;
 using Isdlc.Application.Tenants;
 using Isdlc.Application.Tenants.Dtos;
 using Isdlc.Application.Tests.Common;
@@ -40,7 +39,6 @@ public class TenantServiceTests(DatabaseFixture database)
         user,
         scope.ServiceProvider.GetRequiredService<ITenantContext>(),
         scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-        scope.ServiceProvider.GetRequiredService<IQuestionSetDefaults>(),
         TimeProvider.System);
 
     private static string NewCode() => $"sirket-{Guid.NewGuid():N}"[..20];
@@ -92,16 +90,12 @@ public class TenantServiceTests(DatabaseFixture database)
         // The request goes back to working as nobody's company.
         Assert.Null(contextAfter);
 
-        // Faz 8, karar 15: nothing is copied; the company sets up its own work, questions and labels. B6-1: the three
-        // question set types are there, without questions.
-        var (sets, questions, labels, templates, admin) = await InCompanyAsync(tenant.Id, async db => (
-            await db.QuestionSets.OrderBy(s => s.Code).Select(s => s.Code).ToListAsync(),
-            await db.Questions.CountAsync(),
+        // Faz 8, karar 15: nothing is copied; the company sets up its own work and labels.
+        var (labels, templates, admin) = await InCompanyAsync(tenant.Id, async db => (
             await db.Labels.CountAsync(),
             await db.ProjectTemplates.CountAsync(),
             await db.Users.SingleAsync()));
-        Assert.Equal(["internal-approval", "request-analysis", "risk-analysis"], sets);
-        Assert.Equal((0, 0, 0), (questions, labels, templates));
+        Assert.Equal((0, 0), (labels, templates));
         Assert.Equal((request.Admin!.Email, true, true), (admin.Email, admin.IsTenantAdmin, admin.MustChangePassword));
         // The administrator account starts with no permission (karar 4); it gives itself some if it also works in the flow.
         Assert.Equal(0, await InCompanyAsync(tenant.Id, db => db.UserPermissions.CountAsync()));

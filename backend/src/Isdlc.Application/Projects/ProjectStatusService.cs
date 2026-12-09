@@ -93,28 +93,20 @@ public class ProjectStatusService(
     {
         await dbContext.GetProjectAsync(projectId, cancellationToken);
 
-        // Newest first. Reasons are read as a list column, so the rows are mapped after loading.
-        var decisions = await dbContext.RequestDecisions
+        // Newest first.
+        return await dbContext.RequestDecisions
             .AsNoTracking()
             .Where(d => d.ProjectId == projectId)
             .OrderByDescending(d => d.CreatedAt)
             .ThenByDescending(d => d.Id)
-            .Select(d => new
-            {
-                d.Id, d.Decision, d.DecisionDate, d.DecidedBy, d.Reasons, d.ReasonOther, d.Explanation, d.ReevaluationDate,
-                RecordedBy = dbContext.Users
+            .Select(d => new RequestDecisionDto(
+                d.Id, d.Decision, d.DecisionDate, d.Explanation, d.ReevaluationDate,
+                dbContext.Users
                     .Where(u => u.Id == d.CreatedById)
                     .Select(u => new UserSummaryDto(u.Id, u.FullName))
                     .First(),
-                d.CreatedAt,
-            })
+                d.CreatedAt))
             .ToListAsync(cancellationToken);
-
-        return decisions
-            .Select(d => new RequestDecisionDto(
-                d.Id, d.Decision, d.DecisionDate, d.DecidedBy, d.Reasons, d.ReasonOther, d.Explanation,
-                d.ReevaluationDate, d.RecordedBy, d.CreatedAt))
-            .ToList();
     }
 
     private async Task<Project> LoadAsync(int projectId, CancellationToken cancellationToken) =>
@@ -148,9 +140,6 @@ public class ProjectStatusService(
         ProjectId = project.Id,
         Decision = kind,
         DecisionDate = form.DecisionDate!.Value,
-        DecidedBy = form.DecidedBy!.Trim(),
-        Reasons = form.Reasons!.Distinct().ToList(),
-        ReasonOther = form.Reasons!.Contains(DecisionReason.Other) ? form.ReasonOther?.Trim() : null,
         Explanation = form.Explanation!.Trim(),
         ReevaluationDate = reevaluationDate,
     };

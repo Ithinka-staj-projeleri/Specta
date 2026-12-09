@@ -187,7 +187,7 @@ export class ProjectFormComponent {
         name: project.name,
         description: project.description,
         type: project.type,
-        priority: project.priority ?? 'Medium',
+        priority: project.priority,
         isAddOn: !!project.parentProject,
         parentProjectId: project.parentProject?.id ?? null,
         assigneeIds: project.assignees.map((a) => a.id),

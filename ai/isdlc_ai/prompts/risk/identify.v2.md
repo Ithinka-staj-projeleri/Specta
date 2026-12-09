@@ -25,7 +25,7 @@ olumsuz etkileyecek bir belirsizliktir.
    - `Schedule`: takvim, termin, gecikme
    - `Cost`: bütçe, maliyet, lisans ücreti
    - `Data`: veri kalitesi, veri aktarımı, saklama
-   - `SecurityPrivacy`: güvenlik, KVKK, kişisel veri
+   - `SecurityPrivacy`: güvenlik, gizlilik, kişisel veri
    - `Supplier`: tedarikçi, dış firma, üçüncü taraf servis
    Birden fazlası uyuyorsa riskin **asıl nedenine** en yakın olanı seç.
 5. `evidence`: Riskin dayandığı cümleyi metinden **olduğu gibi** kopyala.
