@@ -2,7 +2,8 @@
 
 Specta'daki görevlerin (`WorkItem`, `GRV-001`) Azure Boards'taki işlerle iki yönlü eşitlenmesi: veri modeli, eşitleme
 kuralları, uç noktalar, yetkiler, şirket ayrımı ve erişim anahtarının saklanması.
-Durum: **onaylandı** (9 Aralık 2026, Baran). Sorumlu: Baran. Uygulama: I2–I5 (Bölüm 13). Yol haritasındaki yeri: [PLANNING.md](../PLANNING.md) → Faz 9+.
+Durum: **onaylandı** (9 Aralık 2026, Baran) ve **uygulandı** (I2–I5). Bu metin uygulamanın son halidir; uygulama sırasında
+sözleşmeden ayrılan yerler Bölüm 16'da toplandı. Sorumlu: Baran. Uygulama: I2–I5 (Bölüm 13). Yol haritasındaki yeri: [PLANNING.md](../PLANNING.md) → Faz 9+.
 
 Bütün uç noktalar AGENTS.md Bölüm 7'deki ortak kurallara uyar. Aşağıdaki yollar `/api/v1/` olmadan yazıldı.
 
@@ -34,10 +35,10 @@ REST API düz `HttpClient` ile çağrılır; anahtarı şifrelemek için ASP.NET
 | Azure DevOps bağlantısı | `AzureDevOpsConnection` | Şirketin organizasyon adresi ve şifreli erişim anahtarı; şirket başına bir tane |
 | Projenin Azure bağlantısı | `AzureDevOpsProjectLink` | Specta projesinin bağlı olduğu Azure DevOps projesi ve iş türü |
 | Görevin Azure karşılığı | `AzureDevOpsWorkItemLink` | Görevin Azure'daki işin numarası, adresi ve eşitleme durumu |
-| Eşitleme durumu | `AzureDevOpsSyncStatus` | `Pending` (Gönderilecek), `Synced` (Eşit), `Failed` (Hata), `Paused` (Durduruldu) |
+| Eşitleme durumu | `AzureDevOpsSyncStatus` | `Pending` (Gönderilecek), `Synced` (Eşitlendi), `Failed` (Hata), `Paused` (Durduruldu); saklanmaz, hesaplanır (Bölüm 3) |
 | Erişim anahtarı | PAT (Personal Access Token) | Azure DevOps'ta kişinin oluşturduğu anahtar. Gereken izinler: **Work Items (Read & write)**, **Project and Team (Read)** |
 
-Modülün kod adı `Integrations` (backend `Isdlc.*/Integrations/AzureDevOps/`, frontend `features/integrations/`). İleride
+Modülün kod adı `Integrations` (backend `Isdlc.*/Integrations/`, frontend `features/integrations/`). İleride
 GitHub gibi başka bağlantılar da aynı modüle gelir.
 
 ## 3. Veri modeli
@@ -55,7 +56,8 @@ Bütün yeni entity'ler `ITenantOwned` uygular, `AuditableEntity`'den türer. B�
 | `IsActive` | bool | Kapalıysa hiçbir eşitleme çalışmaz |
 | `ActorUserId` | int (FK → User) | Azure'dan gelen değişiklikleri Specta'ya yazan kullanıcı: bağlantıyı son kaydeden Şirket Yöneticisi (Bölüm 5.3) |
 | `LastCheckedAt` | `DateTime?` | Bağlantının son başarılı kullanıldığı an |
-| `LastError` | string? | En fazla 1000 karakter; Türkçe, ekranda gösterilir |
+| `LastError` | string? | En fazla 1000 karakter; Türkçe, ekranda gösterilir. Doluysa eşitleme durur; bağlantı yeniden kaydedilince silinir (5.4) |
+| `LastPulledAt` | `DateTime?` | Bütün bağlı projelerin Azure'dan son okunduğu turun başlangıcı; sonraki tur bundan 1 dakika öncesinden okur (5.2). Proje bağlantısında değil burada tutulur: proje bağlantısı `IAudited`, her dakika yazmak denetim kaydına her dakika satır eklerdi |
 
 `IAudited` taşımaz (proje kaydı değil), `TokenHint` dışındaki anahtar bilgisi hiçbir loga yazılmaz.
 
@@ -69,24 +71,32 @@ Bütün yeni entity'ler `ITenantOwned` uygular, `AuditableEntity`'den türer. B�
 | `WorkItemType` | string | En fazla 128 karakter. Görevlerin Azure'da açılacağı iş türü (`Task`, `Issue`, `Product Backlog Item`…); listeden seçilir |
 | `AreaPath` | string? | En fazla 256 karakter; boşsa projenin varsayılanı |
 | `IsActive` | bool | Bağlantı kaldırılınca `false`; görevlerin bağlantıları durur (`Paused`) ama silinmez |
-| `LastSyncedAt` | `DateTime?` | Son başarılı çekme anı (Bölüm 5) |
+| `LastSyncedAt` | `DateTime?` | **Kullanılmıyor** (çekmenin başlangıç noktası `AzureDevOpsConnection.LastPulledAt`); kaldırılacak (Bölüm 15) |
 | + `AuditableEntity` | | `IAudited`, `IProjectRecord`: bağlama ve kaldırma projenin geçmişinde görünür |
 
 ### `AzureDevOpsWorkItemLink` (tablo `AzureDevOpsWorkItemLinks`)
 
 | Alan | Tür | Not |
 | --- | --- | --- |
-| `Id`, `TenantId`, `ProjectId`, `WorkItemId` | int | `WorkItemId` benzersiz |
+| `Id`, `TenantId`, `ProjectId` | int | |
+| `WorkItemId` | int | Benzersiz: görev başına bir satır |
+| `AzureProjectId` | Guid | Görevin gönderildiği Azure projesi. Proje bağlantısınınkiyle aynı değilse satır `Paused` |
 | `ExternalId` | int? | Azure'daki işin numarası; ilk gönderimden önce boş. `(TenantId, ExternalId)` benzersiz (boş değilse) |
 | `ExternalUrl` | string? | En fazla 500 karakter; Azure'daki işin web adresi |
-| `ExternalRevision` | int? | Specta'nın son gördüğü ya da yazdığı revizyon; kendi yazdığı değişikliği geri çekmemek için |
+| `ExternalRevision` | int? | Specta'nın son gördüğü ya da yazdığı revizyon; aynı değişikliği iki kez çekmemek için |
 | `ExternalState` | string? | En fazla 128 karakter; Azure'daki durumun adı (`Active`, `Doing`…), ekranda gösterilir |
-| `Status` | `AzureDevOpsSyncStatus` | Bölüm 2 |
-| `NeedsPush` | bool | Görev Specta'da değişti, Azure'a henüz yazılmadı |
-| `LastSyncedAt` | `DateTime?` | |
-| `LastError` | string? | En fazla 1000 karakter; Türkçe |
-| `Attempts` | int | Art arda başarısız gönderim sayısı; 5 olunca `Failed` (Bölüm 5.4) |
+| `ChangeCount` | int | Görevin eşitlenen bir alanı her değiştiğinde artar (5.1) |
+| `PushedChangeCount` | int | Gönderim, gönderdiği andaki `ChangeCount`'u yazar |
+| `IsFailed` | bool | Gönderimden vazgeçildi (5.4); "Yeniden gönder" kaldırır |
+| `Attempts` | int | Art arda Azure'a ulaşılamayan gönderim sayısı; 5 olunca `IsFailed` |
+| `LastSyncedAt` | `DateTime?` | Son başarılı gönderim ya da çekme |
+| `LastError` | string? | En fazla 1000 karakter; Türkçe. Gönderim hatası ya da Azure'dan gelen durumun uygulanmama nedeni (4.2) |
 | + `AuditableEntity` | | `IAudited` **taşımaz**: her eşitleme bir satır yazardı. Görevin kendi değişiklikleri zaten denetim kaydına yazılır |
+
+**Durum saklanmaz, hesaplanır** (`AzureDevOpsSyncRules.StatusOf`), şu sırayla:
+`Paused` (proje bu Azure projesine bağlı değil) → `Failed` (`IsFailed`) → `Pending` (`ChangeCount > PushedChangeCount`) →
+`Synced`. İki sayaç bir bayrak yerine kullanılır: görev kaydedilirken yalnızca `ChangeCount`, gönderim yalnızca
+`PushedChangeCount` yazılır; EF yalnızca değişen kolonu güncellediği için gönderim sırasında yapılan bir değişiklik kaybolmaz.
 
 `WorkItem`'a kolon eklenmez.
 
@@ -98,7 +108,7 @@ Bütün yeni entity'ler `ITenantOwned` uygular, `AuditableEntity`'den türer. B�
 | `Description` | `System.Description` (HTML) | **Yalnızca işi açarken** (satır sonları `<br>` olur) | Hayır |
 | `Status` | `System.State` | Her değişiklikte (4.1) | Her değişiklikte (4.1, 4.2) |
 | `Priority` | `Microsoft.VSTS.Common.Priority` | `Urgent`=1, `High`=2, `Medium`=3, `Low`=4, `None`=alan boş | 1–4 aynı eşleme; boş = `None`. İş türünde alan yoksa atlanır |
-| Sorumlular | `System.AssignedTo` (tek kişi) | Sorumlulardan e-postası Azure'da bulunan ilk kişi; yoksa boş | E-postası şirketin aktif kullanıcısıyla eşleşiyorsa ve zaten sorumlu değilse **eklenir**; diğer sorumlular çıkarılmaz. Azure'da boşaltılması Specta'yı değiştirmez |
+| Sorumlular | `System.AssignedTo` (tek kişi) | İlk eklenen sorumlunun e-postası; sorumlu yoksa boş. Azure kişiyi tanımazsa (400) iş sorumlusuz gönderilir | E-postası şirketin aktif kullanıcısıyla eşleşiyorsa ve zaten sorumlu değilse **eklenir**; diğer sorumlular çıkarılmaz. Azure'da boşaltılması Specta'yı değiştirmez |
 
 Açıklama iki yönlü eşitlenmez, çünkü Azure HTML tutar, Specta düz metin; her turda biçim kaybolurdu.
 
@@ -106,7 +116,8 @@ Açıklama iki yönlü eşitlenmez, çünkü Azure HTML tutar, Specta düz metin
 
 Azure'da her sürecin (Basic, Agile, Scrum, CMMI ya da şirketin kendi süreci) durum adları farklıdır; ama her durumun sabit
 bir **kategorisi** vardır (`Proposed`, `InProgress`, `Resolved`, `Completed`, `Removed`). Eşleme ada değil kategoriye göre
-yapılır; iş türünün durumları bağlanırken okunur (`GET …/workitemtypes/{type}/states`) ve önbellekte tutulur.
+yapılır; iş türlerinin durumları her turun başında bir kez okunur (`GET {org}/{project}/_apis/wit/workitemtypes`) ve o
+turda tekrar okunmaz.
 
 | Specta | → Azure kategorisi (o kategorideki ilk durum) |
 | --- | --- |
@@ -124,7 +135,9 @@ yapılır; iş türünün durumları bağlanırken okunur (`GET …/workitemtype
 | `Completed` | `Done` |
 | `Removed` | Görev `Canceled` ya da `Duplicate` ise değişmez; değilse `Canceled` |
 
-Kural: **kategori aynıysa Specta'daki durum değişmez.** Böylece iki taraf birbirini sürekli değiştirmez.
+Kural: **kategori aynıysa Specta'daki durum değişmez.** Kodda: görevin durumu (Specta → Azure tablosuna göre) zaten bu
+kategoriye gidiyorsa değişmez (`AzureDevOpsSyncRules.FromCategory`). Böylece iki taraf birbirini sürekli değiştirmez; iş
+türünde `Removed` yokken iptal edilmiş görev `Completed`'da iptal kalır, `Removed` varken `Completed` görevi `Done` yapar.
 
 ### 4.2 Azure'dan gelen değişiklik Specta'nın kurallarına uyar
 
@@ -132,31 +145,49 @@ Azure'dan gelen durum değişikliği, ekrandan yapılan değişiklikle aynı kur
 
 - **"Onay gerekir" işaretli görev:** Azure'da tamamlansa bile Specta'da **değişmez**. Bağlantı `LastError`'a
   "Azure'da tamamlandı; görev onay gerektirdiği için Specta'da Onay yetkisi olan biri tamamlamalı." yazılır, durum `Synced`
-  kalır. Azure'daki durum geri alınmaz.
-- **Beklediği görevler bitmemiş:** `InProgress`, `InReview`, `Done`'a geçiş **uygulanmaz**; mesaj "Azure'da başlatıldı; bu
-  görev şu görevleri bekliyor: GRV-003 …" olur.
+  kalır. Azure'daki durum geri alınmaz. (Görev Specta'da sonradan değişip gönderilirse Azure'daki durum Specta'nınkine döner.)
+- **Beklediği görevler bitmemiş:** `InProgress`, `InReview`, `Done`'a geçiş **uygulanmaz**; mesaj "Azure'daki durum Specta'ya
+  yazılmadı. " + ekrandaki mesaj ("Bu görev başlamadan önce şu görevler bitmeli: GRV-003 …") olur.
+- Sonra kurala takılmayan bir değişiklik gelince mesaj silinir.
 - **Proje kayıt almıyor** (`Postponed`, `Closed`, `Rejected`, `Lost`, `Redirected`): Azure'dan hiçbir değişiklik yazılmaz,
   projenin bağlantısı bu durumda çekilmez.
 - Başlık, öncelik ve sorumlu yine yazılır; yalnızca kurala takılan alan atlanır.
-- Bildirimler (work-items.md → 7) ekrandan yapılan değişiklikteki gibi gider.
+- Bildirimler (work-items.md → 7) ekrandan yapılan değişiklikteki gibi gider: sorumlu eklendi, onayınızı bekliyor, artık
+  başlayabilir. Metinler `WorkItemService`'tekilerin kopyasıdır; biri değişirse ikisi birlikte değişir.
 
 ### 4.3 Çakışma: son değişen kazanır
 
-İki taraf da son eşitlemeden sonra değiştiyse, değişiklik zamanı daha yeni olan kazanır: Specta'da görevin `UpdatedAt`'ı,
-Azure'da `System.ChangedDate`. Kaybeden tarafın değişikliği üzerine yazılır; görevin geçmişinde (Specta) ve işin geçmişinde
-(Azure) ikisi de görünür. Alan alan birleştirme yapılmaz.
+İki taraf da son eşitlemeden sonra değiştiyse (görev `Pending` iken Azure'da yeni bir revizyon varsa), değişiklik zamanı
+daha yeni olan kazanır: Specta'da görevin `UpdatedAt`'ı, Azure'da `System.ChangedDate`. Azure ancak **kesin olarak daha
+yeniyse** kazanır (`AzureDevOpsSyncRules.AzureWins`):
+
+- **Azure kazanırsa** Azure'daki değerler göreve yazılır ve `PushedChangeCount = ChangeCount` olur; Specta'nın gönderilmemiş
+  değişikliği gönderilmez.
+- **Specta kazanırsa** göreve hiçbir şey yazılmaz; Specta'nın değişikliği aynı turda gönderilir ve Azure'dakinin üzerine yazar.
+
+Kaybeden tarafın değişikliği görevin geçmişinde (Specta) ve işin geçmişinde (Azure) görünür. Alan alan birleştirme yapılmaz;
+`412` / `test /rev` kullanılmaz.
 
 ## 5. Eşitleme nasıl çalışır
 
 ### 5.1 Specta → Azure
 
-- Bağlı projede görev **açılınca** `AzureDevOpsWorkItemLink` satırı `Pending` ve `NeedsPush = true` olarak aynı transaction'da
-  yazılır. Görev **değişince** (form, toplu değişiklik, sıralama hariç) eşitlenen bir alan değiştiyse `NeedsPush = true` olur.
+- Görev değişiklikleri `AzureDevOpsChangeInterceptor` (EF `SaveChangesInterceptor`, `Isdlc.Infrastructure/Integrations/`)
+  ile yakalanır; görev modülü entegrasyonu bilmez, hangi servis değiştirirse değiştirsin (form, toplu değişiklik, şablon)
+  aynı kural çalışır:
+  - Bağlı projede görev **açılınca** aynı kayıtta `AzureDevOpsWorkItemLink` satırı (`ChangeCount = 1`) yazılır.
+  - Başlık, durum ya da öncelik değişince, sorumlu eklenip çıkarılınca `ChangeCount` artar. Açıklama, termin, sıra
+    değişikliği saymaz.
+  - Aynı kayıtta satırın `ExternalRevision`'ı da yazılıyorsa değişiklik Azure'dan gelmiştir (5.2, çekme): sayılmaz ve geri
+    gönderilmez.
 - İstek Azure'u **beklemez**: görevi kaydetmek Azure kapalıyken de çalışır. Gönderimi arka plan işi yapar (5.2), genelde bir
   dakika içinde.
 - Gönderim: `ExternalId` boşsa iş açılır (`POST {org}/{project}/_apis/wit/workitems/${type}`), doluysa güncellenir
-  (`PATCH {org}/_apis/wit/workitems/{id}`, JSON Patch, `test /rev` ile). Açılan işe `Specta` etiketi (`System.Tags`) ve
-  açıklamanın sonuna Specta'daki görevin bağlantısı eklenir.
+  (`PATCH {org}/_apis/wit/workitems/{id}`, JSON Patch). Açılan işe `Specta` etiketi (`System.Tags`) eklenir. Açıklamanın sonuna
+  Specta bağlantısı eklenmez: uygulamanın kendi adresini bildiği bir ayar yok.
+- Sorumlu Azure organizasyonunda yoksa (400) iş sorumlusuz yeniden gönderilir.
+- Bir turda en fazla 200 görev gönderilir; kalanlar sonraki tura kalır. Her görevden sonra kaydedilir, böylece Azure'un
+  verdiği numara kaybolmaz ve iş iki kez açılmaz.
 
 ### 5.2 Arka plan işi
 
@@ -164,19 +195,31 @@ Azure'da `System.ChangedDate`. Kaybeden tarafın değişikliği üzerine yazıl�
 `AzureDevOps:SyncIntervalSeconds`):
 
 1. `Tenants` tablosundan (filtresi yok) aktif şirketler okunur. Her şirket için **yeni bir DI kapsamı** açılır ve
-   `ITenantContext.Use(tenantId)` çağrılır; şirketin bağlantısı yoksa ya da pasifse atlanır. `IgnoreQueryFilters` kullanılmaz.
-2. **Gönder:** `NeedsPush` olan satırlar gönderilir.
-3. **Çek:** her aktif proje bağlantısı için WIQL ile `LastSyncedAt`'tan (1 dakika pay bırakarak) sonra değişen, `Specta`
-   etiketli ve bağlantısı olan işler okunur; numaraları 200'erli gruplarla okunur (`GET {org}/_apis/wit/workitems?ids=…`).
-   Revizyonu `ExternalRevision`'dan büyük olanlar Bölüm 4'e göre Specta'ya yazılır.
-4. Bir şirketin hatası diğerlerini durdurmaz; loga şirket kodu ve hata yazılır (anahtar yazılmaz).
+   `ITenantContext.Use(tenantId)` çağrılır; şirketin bağlantısı yoksa, kapalıysa ya da `LastError`'u doluysa atlanır.
+   `IgnoreQueryFilters` kullanılmaz.
+2. **Önce çek:** kayıt alan her bağlı proje için WIQL ile (`POST {org}/{project}/_apis/wit/wiql?timePrecision=true`)
+   projenin `LastPulledAt`'tan 1 dakika önce ve sonra değişen işleri okunur. **Etikete göre süzülmez:** sonuç, Specta'nın
+   bağlı işleriyle kesiştirilir (Azure'da etiketi silinen iş de çekilir). Numaralar 200'erli gruplarla okunur
+   (`GET {org}/_apis/wit/workitems?ids=…&fields=…&errorPolicy=omit`). Revizyonu `ExternalRevision`'dan büyük olanlar Bölüm
+   4'e göre Specta'ya yazılır.
+3. **Sonra gönder:** `Pending` satırlar gönderilir (5.1). Sıra önemlidir: önce gönderilseydi Specta'nın eski değişikliği
+   Azure'daki daha yeni değişikliğin üzerine yazardı (4.3).
+4. `LastPulledAt` yalnızca bütün projeleri okuyan ve yarıda kalmayan bir turdan sonra ilerler. Tek projenin "Şimdi eşitle"si
+   ve Azure'a ulaşılamadığı için yarıda kalan tur ilerletmez; sonraki tur aynı değişiklikleri yeniden okur.
+5. Bir şirketin hatası diğerlerini durdurmaz; loga şirket kimliği ve hata yazılır (anahtar yazılmaz).
+
+Bilinen sınır: proje bağlantısı kaldırılıp yeniden kurulursa, aradaki sürede Azure'da yapılan değişiklikler iş yeniden
+değişene kadar çekilmez.
 
 `AzureDevOps:Enabled` (varsayılan `true`) kapalıysa iş çalışmaz; testlerde kapalıdır, testler eşitlemeyi doğrudan çağırır.
 
 ### 5.3 Azure'dan gelen değişikliği kim yazmış görünür
 
 Arka plan işinde giriş yapan kullanıcı yoktur; ama `AuditableEntityInterceptor` bir kullanıcı ister. İş, bağlantının
-`ActorUserId`'si (bağlantıyı son kaydeden Şirket Yöneticisi) olarak çalışır. Görevin geçmişinde değişikliği o kişi yapmış
+`ActorUserId`'si (bağlantıyı son kaydeden Şirket Yöneticisi) olarak çalışır: `IBackgroundUser.ActAs(userId, tenantId)`
+(`Isdlc.Application/Common/Interfaces/`). API'de `CurrentUserService` hem `ICurrentUserService` hem `IBackgroundUser`'dır;
+istekte JWT'yi okur (`HttpCurrentUserService`), arka planda `ActAs` ile verilen kullanıcıyı döner ve o sırada Şirket
+Yöneticisi sayılmaz. Görevin geçmişinde değişikliği o kişi yapmış
 görünür; değişiklik geçmişinde satırın yanına "Azure DevOps" işareti konur (denetim kaydına `Source` alanı eklenmez, ekran
 bunu `AzureDevOpsWorkItemLink`'ten bilir — açık konu 2). `ActorUserId` pasif kullanıcıysa eşitleme durur ve bağlantı
 "Bağlantıyı kuran kullanıcı pasif; bağlantıyı yeniden kaydedin." hatasını gösterir.
@@ -185,11 +228,12 @@ bunu `AzureDevOpsWorkItemLink`'ten bilir — açık konu 2). `ActorUserId` pasif
 
 | Durum | Ne olur |
 | --- | --- |
-| Azure'a ulaşılamıyor, 5xx, zaman aşımı (10 sn) | Satır `Pending` kalır, `Attempts` artar, sonraki turda yeniden denenir. 5 denemede `Failed` |
+| Azure'a ulaşılamıyor, 429, 5xx, zaman aşımı (10 sn) | Yazma sırasında: satır `Pending` kalır, `Attempts` artar, sonraki turda yeniden denenir; 5 denemede `Failed`. Liste ya da okuma sırasında: tur durur, deneme sayılmaz |
 | 401 / 403 (anahtar geçersiz, süresi dolmuş, izni yok) | Şirketin bütün eşitlemesi durur: bağlantının `LastError`'u "Erişim anahtarı geçersiz ya da süresi dolmuş." olur, anahtar yeniden kaydedilene kadar iş o şirketi atlar |
-| 412 (revizyon çakışması) | Önce çekilir (4.3), sonra yeniden gönderilir |
 | 404 (Azure'daki iş silinmiş) | Satır `Failed`, "Azure'daki iş bulunamadı (silinmiş olabilir)." Görev yeniden gönderilebilir (yeni iş açılır) |
-| 400 (iş türünde zorunlu alan, geçersiz durum) | Satır `Failed`, Azure'un mesajı kısaltılarak `LastError`'a yazılır |
+| 400 (iş türünde zorunlu alan, geçersiz durum) | Satır `Failed`, "Azure DevOps işi kabul etmedi: " + Azure'un mesajı (300 karakterde kesilir) |
+| İş türü Azure projesinden silinmiş | Satır `Failed`, "Seçilen iş türü bu Azure DevOps projesinde yok." |
+| Bağlantıyı kuran kullanıcı pasif | Bağlantının `LastError`'u "Bağlantıyı kuran kullanıcı pasif; bağlantıyı yeniden kaydedin."; eşitleme durur |
 | Data Protection anahtarı kayıp (şifre çözülemiyor) | Bağlantı "Erişim anahtarı okunamadı; yeniden girin." Eşitleme durur |
 
 `Failed` satır elle yeniden denenir (Bölüm 6.3). Görevi kaydetmek hiçbir hatada bozulmaz.
@@ -211,11 +255,12 @@ bunu `AzureDevOpsWorkItemLink`'ten bilir — açık konu 2). `ActorUserId` pasif
 | İstek | Kim | Açıklama | Başarılı cevap |
 | --- | --- | --- | --- |
 | `GET /integrations/azure-devops/projects` | Proje Yönetimi | Azure'daki projeler (`{ id, name }`), bağlama ekranının listesi | `200` |
-| `GET /integrations/azure-devops/projects/{azureProjectId}/work-item-types` | Proje Yönetimi | İş türleri (`{ name, states: [{ name, category }] }`) | `200` |
-| `GET /projects/{projectId}/azure-devops` | Herkes | Projenin bağlantısı ve sayılar (`pending`, `synced`, `failed`); bağlı değilse `linked: false` | `200` `AzureDevOpsProjectLinkDto` |
-| `PUT /projects/{projectId}/azure-devops` | Proje Yönetimi | `{ azureProjectId, workItemType, areaPath?, sendExistingItems }`. `sendExistingItems: true` ise projenin iptal edilmemiş, bağlantısı olmayan görevleri `Pending` olur | `200` `AzureDevOpsProjectLinkDto` |
+| `GET /integrations/azure-devops/projects/{azureProjectId}/work-item-types` | Proje Yönetimi | İş türleri (`{ name, states: [{ name, category }], hasPriority }`) | `200` |
+| `GET /projects/{projectId}/azure-devops` | Herkes | Projenin bağlantısı ve sayılar (`pending`, `synced`, `failed`); bağlı değilse `linked: false`; şirketin bağlantısı yoksa ya da kapalıysa `available: false`; eşitleme durduysa `connectionError` | `200` `AzureDevOpsProjectLinkDto` |
+| `PUT /projects/{projectId}/azure-devops` | Proje Yönetimi | `{ azureProjectId, workItemType, areaPath?, sendExistingItems }`. `sendExistingItems: true` ise projenin iptal ve mükerrer olmayan, bağlantısı olmayan görevleri `Pending` olur. Proje kayıt almıyorsa 409; bağlıyken başka Azure projesi seçilirse 400 | `200` `AzureDevOpsProjectLinkDto` |
 | `POST /projects/{projectId}/azure-devops/remove` | Proje Yönetimi | Bağlantıyı kaldır (`IsActive = false`); görevlerin bağlantıları `Paused` olur. Azure'daki işler silinmez | `204` |
-| `POST /projects/{projectId}/azure-devops/sync` | Herkes | Projeyi hemen eşitle (5.2'nin 2 ve 3. adımı, yalnızca bu proje). Bekler, en fazla 30 saniye | `200` `{ pushed, pulled, failed }` |
+| `GET /projects/{projectId}/azure-devops/work-items` | Herkes | Projenin görevlerinin Azure karşılıkları (`AzureDevOpsWorkItemLinkDto` listesi, 6.3) | `200` |
+| `POST /projects/{projectId}/azure-devops/sync` | Herkes | Projeyi hemen eşitle (5.2'nin 2 ve 3. adımı, yalnızca bu proje): önce çeker, sonra gönderir. Eşitleme durmuşsa ve hiçbir şey yapılamadıysa 400 ve nedeni | `200` `{ pushed, pulled, failed }` |
 
 Bağlı bir projenin iş türü değiştirilirse yalnızca yeni açılan işler yeni türde açılır. Başka bir Azure projesine geçmek için
 önce bağlantı kaldırılır; eski görevler eski işlerine bağlı kalır (`Paused`).
@@ -226,8 +271,9 @@ Bağlı bir projenin iş türü değiştirilirse yalnızca yeni açılan işler 
 | --- | --- | --- | --- |
 | `POST /projects/{projectId}/work-items/{id}/azure-devops` | Herkes | Görevi gönder: bağlantısı yoksa oluşturur, `Failed` ise `Attempts`'i sıfırlayıp `Pending` yapar. Proje bağlı değilse 400 | `200` `AzureDevOpsWorkItemLinkDto` |
 
-`WorkItemDto` ve `WorkItemListItemDto`'ya `azureDevOps` eklenir (bağlantı yoksa `null`):
-`{ externalId, url, externalState, status, lastSyncedAt, lastError }`. Listede yalnızca `externalId` ve `status` gelir.
+`AzureDevOpsWorkItemLinkDto`: `{ workItemId, externalId, url, externalState, status, lastSyncedAt, lastError }`.
+`WorkItemDto` ve `WorkItemListItemDto` **değişmez** (görev modülüne dokunulmaz); ekran görevlerin Azure bilgisini
+`GET /projects/{projectId}/azure-devops/work-items`'tan alıp görev listesiyle birleştirir.
 
 ## 7. Yetkiler
 
@@ -242,7 +288,7 @@ Yetkiler `LoadAccessAsync` ile okunur, mesajlar `PermissionMessages`'tan gelir (
 ## 8. Erişim anahtarının saklanması
 
 - **Repoya hiçbir anahtar girmez.** `appsettings*.json`'da da anahtar yoktur; anahtarı Şirket Yöneticisi ekrandan girer.
-- **Şifreleme:** `ISecretProtector` (`Isdlc.Application/Common/Interfaces/`: `Protect(string)`, `Unprotect(string)`),
+- **Şifreleme:** `ISecretProtector` (`Isdlc.Application/Common/Interfaces/`: `Protect(string)`, `TryUnprotect(string)`: çözülemezse `null`),
   uygulaması `DataProtectionSecretProtector` (`Isdlc.Infrastructure/Integrations/`), ASP.NET Core Data Protection ile, amaç
   adı `Isdlc.Integrations.AzureDevOps.Token`. Yeni paket gerekmez; Infrastructure projesine yalnızca
   `<FrameworkReference Include="Microsoft.AspNetCore.App" />` eklenir (framework'ün parçası).
@@ -267,13 +313,20 @@ Yetkiler `LoadAccessAsync` ile okunur, mesajlar `PermissionMessages`'tan gelir (
 
 ## 10. Ekranlar
 
-- **Ayarlar → Entegrasyonlar** (`/settings/integrations`, Şirket Yöneticisi): organizasyon adresi, erişim anahtarı (parola
-  alanı; kayıtlıysa `…a1b2` gösterilir, boş bırakmak eskisini korur), açık / kapalı, son kontrol ve son hata. Gereken PAT
-  izinleri ekranda yazar.
-- **Proje → Görevler sekmesi:** başlıkta "Azure DevOps" düğmesi. Bağlı değilse (Proje Yönetimi) bağlama penceresi: Azure
-  projesi, iş türü, "Mevcut görevleri de gönder". Bağlıysa proje adı, `gönderilecek / hata` sayıları, "Şimdi eşitle".
-- **Görev satırı:** Azure numarası küçük bir rozet (`#1234`); hata varsa kırmızı.
-- **Görev detayı:** "Azure DevOps'ta aç" bağlantısı, Azure'daki durum adı, son eşitleme, hata mesajı ve "Yeniden gönder".
+- **Yönetim → Entegrasyonlar** (`/admin/integrations`, Şirket Yöneticisi; diğer yönetim sayfaları gibi): organizasyon adresi,
+  erişim anahtarı (parola alanı; kayıtlıysa `…a1b2` gösterilir, boş bırakmak eskisini korur), "Eşitleme açık", eşitlemeyi
+  yapan kişi, son başarılı bağlantı ve eşitleme durduysa nedeni. Gereken PAT izinleri ekranda yazar.
+- **Proje → Görevler sekmesi:** listenin üstünde bir Azure DevOps şeridi (`app-azure-devops-project-bar`). Bağlı değilse
+  Proje Yönetimi olana "Azure DevOps'a bağla" (pencere: Azure projesi, iş türü, alan, "Projedeki mevcut görevleri de
+  gönder"); diğerleri şeridi görmez. Bağlıysa Azure projesi ve iş türü, `gönderilecek / hata` sayıları, "Şimdi eşitle"
+  (kayıt almayan projede yok); Proje Yönetimi için "Değiştir" ve "Bağlantıyı kaldır".
+- **Görev satırı (liste görünümü):** Azure numarası küçük bir rozet (`#1234`); hata varsa kırmızı, gönderilmeyi beklerken
+  soluk. Panoda gösterilmez.
+- **Görev detayı:** "Azure DevOps'ta aç (#1234)", eşitleme durumu, Azure'daki durum adı, son eşitleme, hata mesajı;
+  `Failed` ise "Yeniden gönder", bağlantısı yoksa "Azure DevOps'a gönder".
+- Bu üçü proje sayfasının sağladığı `AzureDevOpsProjectStore`'dan okur (bağlantı ve görevlerin Azure bilgisi bir kez
+  yüklenir); gönderilmeyi bekleyen görev varken 30 saniyede bir yenilenir. Görev modülünün liste ve formuna yalnızca rozet ve
+  panel yerleştirilir.
 - Şirketin bağlantısı yoksa ya da kapalıysa bu öğelerin hiçbiri görünmez.
 
 ## 11. Hata mesajları
@@ -291,6 +344,10 @@ Yetkiler `LoadAccessAsync` ile okunur, mesajlar `PermissionMessages`'tan gelir (
 | Şirket Yöneticisi değil | 403 | "Bu işlem için şirket yöneticisi olmalısınız." |
 | Proje Yönetimi yok | 403 | `PermissionMessages` ile, «Proje Yönetimi» |
 | Proje kayıt almıyor | 409 | `ProjectAccess.NotWritableMessage` |
+| Bağlıyken başka Azure projesi seçildi | 400 | "Başka bir Azure DevOps projesine geçmek için önce bağlantıyı kaldırın." |
+| Azure projesi bulunamadı | 400 | "Azure DevOps projesi bulunamadı." (`errors.azureProjectId`) |
+| Erişim anahtarı reddedildi (eşitlemede) | 400 / bağlantıda | "Erişim anahtarı geçersiz ya da süresi dolmuş." |
+| Erişim anahtarı çözülemiyor | bağlantıda | "Erişim anahtarı okunamadı; yeniden girin." |
 
 ## 12. Testler
 
@@ -306,6 +363,10 @@ uygulamayla (`FakeAzureDevOpsClient`, bellekteki işler, revizyon ve hata üretm
   durum, başlık, sorumlu uygulanır; "Onay gerekir" ve bekleme kuralı Azure'dan gelen değişikliği durdurur ve mesaj yazar;
   kayıt almayan projede çekme yapılmaz; 401 şirketin eşitlemesini durdurur; 5 başarısız denemede `Failed`; yetkiler (Şirket
   Yöneticisi, Proje Yönetimi).
+- **Dosyalar:** `Integrations/AzureDevOpsRulesTests`, `AzureDevOpsSyncRulesTests` (saf kurallar, JSON Patch, WIQL, Azure'un
+  cevabını okuma), `AzureDevOpsConnectionServiceTests`, `AzureDevOpsSyncTests` (bağlama ve gönderme), `AzureDevOpsPullTests`
+  (çekme, kurallar, çakışma, bildirimler); `Tenants/IntegrationIsolationTests`, `Tenants/AzureDevOpsLinkIsolationTests`.
+  Her test kendi şirketini açar (`AzureDevOpsTestCompany`). Frontend: `features/integrations/` altındaki `*.spec.ts`.
 - **Şirket ayrımı** (`Tenants/`): A'nın bağlantısı B'de görünmez; B, A'nın projesini bağlayamaz; arka plan işi A'yı işlerken
   B'nin görevine dokunmaz; Azure'dan gelen e-posta B'nin kullanıcısıyla eşleşmez.
 
@@ -338,3 +399,30 @@ Her biri ayrı, küçük bir PR (PLANNING.md → Birlikte çalışma kuralları)
 3. **Birden fazla sorumlu:** Azure'da iş tek kişiye atanır; Specta'da ilk sorumlu gönderilir (Bölüm 4).
 4. **Webhook:** Kurulum internete açılınca Azure service hook ile anlık eşitleme eklenebilir; çekme yedek olarak kalır.
 5. **İsteğin sahibi ve amacı:** İsteyen kişiyle kapsam (Bölüm 1) teyit edilecek.
+6. **Varsayılan öncelik:** Agile sürecinde yeni işler Azure'da öncelik 2 ile açılır. Önceliği "Yok" olan görev, Azure'daki
+   işi bir sonraki değişişinde Specta'da "Yüksek" olur (Specta "öncelik yok" gönderemez).
+7. **Kullanılmayan kolon:** `AzureDevOpsProjectLink.LastSyncedAt` hiç yazılmıyor; bir sonraki migration'la kaldırılabilir.
+8. **Gerçek Azure ile deneme:** Testler sahte Azure'la çalışır; bağlı projenin ekranları ve uçtan uca eşitleme gerçek bir
+   Azure DevOps organizasyonuyla bir kez denenmeli.
+
+## 16. Uygulamada sözleşmeden ayrılan yerler
+
+İlk onaylanan metne göre değişenler (ayrıntısı yukarıdaki bölümlerde):
+
+| Konu | İlk metin | Uygulama | Neden |
+| --- | --- | --- | --- |
+| Gönderilecek işareti (3) | `Status`, `NeedsPush` kolonları | `ChangeCount`, `PushedChangeCount`, `IsFailed`; durum hesaplanır | Gönderim sırasında yapılan değişiklik kaybolmaz |
+| Değişikliğin yakalanması (5.1) | `WorkItemService` içinde | EF interceptor | Görev modülüne dokunulmaz |
+| Görevin Azure bilgisi (6.3) | `WorkItemDto`'ya `azureDevOps` | Ayrı uç `GET …/azure-devops/work-items` | Görev modülüne dokunulmaz |
+| Açıklamadaki Specta bağlantısı (5.1) | Eklenir | Yalnızca `Specta` etiketi | Uygulamanın adres ayarı yok |
+| Tur sırası (5.2) | Gönder, sonra çek | Çek, sonra gönder | Son değişen kazansın (4.3) |
+| Çekme sorgusu (5.2) | `Specta` etiketiyle, `LastSyncedAt`'tan | Etiketsiz, bağlantının `LastPulledAt`'ından | Etiketi silinen iş de çekilsin; proje bağlantısı denetlenen bir kayıt |
+| Geri gönderilmeme | — | Aynı kayıtta `ExternalRevision` yazılıyorsa sayılmaz | Ek kolon gerekmez |
+| Çakışma (4.3, 5.4) | `test /rev`, 412'de önce çek | Zaman karşılaştırması, `412` yok | Çekme zaten gönderimden önce |
+| Arka plandaki kullanıcı (5.3) | — | `IBackgroundUser`, `CurrentUserService` | Interceptor'lar kullanıcı ister |
+| "Şimdi eşitle" (6.2) | En fazla 30 saniye bekler | Süre sınırı yok; her Azure çağrısı 10 saniye | — |
+| Ekran yolu (10) | `/settings/integrations` | `/admin/integrations` | Diğer yönetim sayfalarıyla aynı yer |
+| Görevler sekmesi (10) | Başlıkta düğme | Listenin üstünde şerit | Görev listesine dokunulmaz |
+
+Yeni ayarlar: `AzureDevOps:Enabled` (varsayılan `true`), `AzureDevOps:SyncIntervalSeconds` (varsayılan 60, en az 10),
+`DataProtection:KeysPath`. Migration'lar: `AddAzureDevOpsConnections` (I2), `AddAzureDevOpsLinks` (I3), `AddAzureDevOpsPull` (I4).
