@@ -289,12 +289,12 @@ def create_app(
     model_configured = bool(settings.gemini_api_key and settings.gemini_model)
     if transcriber is None and transcription_available():
         transcriber = Transcriber(settings.whisper_model, settings.whisper_device, settings.whisper_compute_type)
-    if knowledge is None and settings.qdrant_url and knowledge_base.available():
+    if knowledge is None and settings.qdrant_url and knowledge_base.available(settings.knowledge_embedding_model):
         from qdrant_client import QdrantClient
 
         knowledge = KnowledgeStore(
             QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key),
-            knowledge_base.FastEmbedder(settings.knowledge_embedding_model, settings.knowledge_model_cache),
+            knowledge_base.make_embedder(settings.knowledge_embedding_model, settings.knowledge_model_cache),
         )
 
     def default_llm(model: str | None) -> LlmClient:

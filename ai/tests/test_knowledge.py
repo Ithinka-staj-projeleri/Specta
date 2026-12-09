@@ -5,7 +5,10 @@ import re
 import pytest
 from qdrant_client import QdrantClient
 
-from isdlc_ai.knowledge import CHUNK_SIZE, KnowledgeError, KnowledgeStore, split_text
+from isdlc_ai.knowledge import (
+    CHUNK_SIZE, DEFAULT_EMBEDDING_MODEL, FastEmbedder, FlagEmbedder, KnowledgeError, KnowledgeStore, make_embedder,
+    split_text,
+)
 
 
 class WordEmbedder:
@@ -127,3 +130,21 @@ def test_index_DatabaseFails_RaisesKnowledgeError():
 
     with pytest.raises(KnowledgeError):
         KnowledgeStore(BrokenClient(), WordEmbedder()).index(1, 10, "İzin", LEAVE)
+
+
+def test_makeEmbedder_BgeM3_UsesFlagEmbeddingWithoutLoadingTheModel():
+    embedder = make_embedder("BAAI/bge-m3")
+
+    assert isinstance(embedder, FlagEmbedder)
+    assert embedder.dimension == 1024
+    assert embedder._model is None  # loaded on the first text, not at startup
+
+
+def test_makeEmbedder_OtherModel_UsesFastembed():
+    pytest.importorskip("fastembed")
+
+    assert isinstance(make_embedder("google/embeddinggemma-300m"), FastEmbedder)
+
+
+def test_defaultEmbeddingModel_IsBgeM3():
+    assert DEFAULT_EMBEDDING_MODEL == "BAAI/bge-m3"

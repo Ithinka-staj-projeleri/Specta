@@ -26,7 +26,7 @@ Döngüsü) ve süreçten söz eden metinlerde kalır.
 | Veri erişimi | Entity Framework Core, code-first migrations |
 | Kod ve iş takibi | GitHub |
 | Yapay zekâ ajanları | Python (FastAPI), ayrı servis (`ai/`); yalnızca backend çağırır, veritabanına erişmez |
-| Bilgi bankası arama dizini | Qdrant (vektör veritabanı, yalnızca `ai/` kullanır) ve lokal embedding modeli (fastembed) |
+| Bilgi bankası arama dizini | Qdrant (vektör veritabanı, yalnızca `ai/` kullanır) ve lokal embedding modeli (BGE-M3, FlagEmbedding + torch CPU; diğer modeller için fastembed) |
 
 Yığına yeni bir kütüphane veya paket eklenmeden önce geliştiriciye sorulur.
 

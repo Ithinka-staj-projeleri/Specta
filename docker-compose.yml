@@ -33,11 +33,11 @@ services:
     environment:
       # Inside Docker the knowledge base always uses the qdrant service below (ai/.env's value is for running outside).
       QDRANT_URL: http://qdrant:6333
-      KNOWLEDGE_MODEL_CACHE: /home/agent/.cache/huggingface/fastembed
+      KNOWLEDGE_MODEL_CACHE: /home/agent/.cache/huggingface/knowledge
     ports:
       - "${AI_PORT:-8000}:8000"
     volumes:
-      # The speech-to-text model (~500 MB for "small") and the embedding model (~1 GB), downloaded once.
+      # The speech-to-text model (~500 MB for "small") and the embedding model (BGE-M3, ~2.3 GB), downloaded once.
       - isdlc-ai-models:/home/agent/.cache/huggingface
     depends_on:
       - qdrant
