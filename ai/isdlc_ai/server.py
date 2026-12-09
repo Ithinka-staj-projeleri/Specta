@@ -9,6 +9,7 @@ Endpoints:
     POST /v1/risk/assessment        probability, impact and preventive action for one risk a person typed
     POST /v1/request/draft          the request form filled from the e-mail the request came with
     POST /v1/template/draft         a project template (milestones, work items, links) from a company's process text
+    POST /v1/template/group         milestones and approvals for a flow read from a diagram (.eddx); steps stay as given
     POST /v1/meeting/transcribe     a meeting recording (raw bytes) as text, on this machine (needs requirements-audio.txt)
     POST /v1/knowledge/documents    a company document split into passages and indexed for the knowledge base
     DELETE /v1/knowledge/tenants/{tenantId}/documents/{documentId}   a document taken out of the knowledge base
@@ -43,7 +44,7 @@ from isdlc_ai.agents.knowledge_agent import KnowledgeAgent
 from isdlc_ai.agents.meeting_agent import MeetingAgent, MeetingInput
 from isdlc_ai.agents.request_agent import RequestAgent
 from isdlc_ai.agents.risk_agent import RiskAgent, RiskInput
-from isdlc_ai.agents.template_agent import TemplateAgent
+from isdlc_ai.agents.template_agent import MAX_GROUP_ITEMS, FlowStep, TemplateAgent
 from isdlc_ai.config import Settings, load_settings
 from isdlc_ai.knowledge import KnowledgeError, KnowledgeStore
 from isdlc_ai.llm import GeminiClient, LlmClient, LlmError
@@ -240,6 +241,32 @@ class TemplateDraftResponse(CamelModel):
     milestones: list[TemplateMilestoneDto]
     work_items: list[TemplateWorkItemDto]
     links: list[TemplateLinkDto]
+    warnings: list[str]
+    run: RunDto
+    usage: UsageDto | None = None
+
+
+class TemplateGroupItemDto(CamelModel):
+    key: str = Field(min_length=1, max_length=20)
+    title: str = Field(min_length=1, max_length=300)
+    is_decision: bool = False
+
+
+class TemplateGroupRequest(CamelModel):
+    model: str | None = Field(default=None, max_length=100)
+    flow_name: str = Field(default="", max_length=200)
+    items: list[TemplateGroupItemDto] = Field(min_length=1, max_length=MAX_GROUP_ITEMS)  # in the flow's order
+
+
+class TemplateGroupAssignmentDto(CamelModel):
+    work_item_key: str
+    milestone_key: str | None
+    requires_approval: bool
+
+
+class TemplateGroupResponse(CamelModel):
+    milestones: list[TemplateMilestoneDto]
+    assignments: list[TemplateGroupAssignmentDto]  # steps the model skipped are not listed
     warnings: list[str]
     run: RunDto
     usage: UsageDto | None = None
@@ -547,6 +574,28 @@ def create_app(
             ],
             links=[TemplateLinkDto(work_item_key=l.work_item_key, waits_for_key=l.waits_for_key) for l in draft.links],
             warnings=draft.warnings,
+            run=_run_dto(result.run),
+            usage=_usage([result.run]),
+        )
+
+    @app.post(
+        "/v1/template/group",
+        response_model=TemplateGroupResponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(check_key)],
+    )
+    def template_group(request: TemplateGroupRequest) -> TemplateGroupResponse:
+        agent = TemplateAgent(make_llm(request.model))
+        steps = [FlowStep(i.key, i.title, i.is_decision) for i in request.items]
+        result = _run(lambda: agent.group(request.flow_name, steps))
+        return TemplateGroupResponse(
+            milestones=[TemplateMilestoneDto(key=m.key, name=m.name, description=m.description) for m in result.milestones],
+            assignments=[
+                TemplateGroupAssignmentDto(
+                    work_item_key=a.work_item_key, milestone_key=a.milestone_key, requires_approval=a.requires_approval)
+                for a in result.assignments
+            ],
+            warnings=result.warnings,
             run=_run_dto(result.run),
             usage=_usage([result.run]),
         )

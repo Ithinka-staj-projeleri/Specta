@@ -1,6 +1,6 @@
 import json
 
-from isdlc_ai.agents.template_agent import MAX_TITLE, TemplateAgent
+from isdlc_ai.agents.template_agent import MAX_TITLE, FlowStep, TemplateAgent
 from isdlc_ai.llm import FakeLlmClient
 
 PROCESS = (
@@ -111,3 +111,46 @@ def test_draftFromText_NotAProcess_GivesAnEmptyDraftWithTheModelsWarning():
 
     assert d.milestones == [] and d.work_items == [] and d.links == []
     assert d.warnings == ["Metin bir iş akışı anlatmıyor."]
+
+
+# ---- group: milestones for a flow read from a diagram ----
+
+STEPS = [
+    FlowStep("w1", "Kullanıcı sorun bildirir"),
+    FlowStep("w2", "Çözüm bulundu mu?", is_decision=True),
+    FlowStep("w3", "Kullanıcı onayı alınır"),
+]
+
+
+def grouped(milestones, items, warnings=()):
+    return json.dumps({"milestones": milestones, "items": items, "warnings": list(warnings)}, ensure_ascii=False)
+
+
+def test_group_GivesMilestoneKeysAndKeepsTheStepsKeys():
+    llm = FakeLlmClient([grouped(
+        [{"name": "Bildirim"}, {"name": "Çözüm"}],
+        [{"no": 1, "milestone_no": 1}, {"no": 2, "milestone_no": 2}, {"no": 3, "milestone_no": 2, "requires_approval": True}],
+    )])
+
+    result = TemplateAgent(llm).group("IT Destek", STEPS)
+
+    assert [(m.key, m.name) for m in result.milestones] == [("m1", "Bildirim"), ("m2", "Çözüm")]
+    assert [(a.work_item_key, a.milestone_key, a.requires_approval) for a in result.assignments] == [
+        ("w1", "m1", False), ("w2", "m2", False), ("w3", "m2", True)]
+    assert result.warnings == []
+    assert result.run.task == "template.group"
+    sent = llm.calls[0][1]
+    assert "Akış: IT Destek" in sent
+    assert "2. ◇ Karar: Çözüm bulundu mu?" in sent
+
+
+def test_group_UnknownOrRepeatedStepAndMilestone_AreLeftOutAndMissingStepsWarned():
+    llm = FakeLlmClient([grouped(
+        [{"name": "Tek"}],
+        [{"no": 1, "milestone_no": 1}, {"no": 1, "milestone_no": 1}, {"no": 9, "milestone_no": 1}, {"no": 2, "milestone_no": 5}],
+    )])
+
+    result = TemplateAgent(llm).group("IT Destek", STEPS)
+
+    assert [(a.work_item_key, a.milestone_key) for a in result.assignments] == [("w1", "m1"), ("w2", None)]
+    assert result.warnings == ["1 adım bir aşamaya konmadı; düzenleyicide aşamasız görünür."]
