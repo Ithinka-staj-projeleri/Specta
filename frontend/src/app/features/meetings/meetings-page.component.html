@@ -7,5 +7,5 @@
 </header>
 
 @if (picker.selected(); as project) {
-<app-meeting-list [projectId]="project.id" [readOnly]="project.status !== 'Active'" />
+<app-meeting-list [projectId]="project.id" [readOnly]="!takesRecords(project.status)" />
 }
