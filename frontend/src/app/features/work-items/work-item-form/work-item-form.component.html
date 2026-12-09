@@ -168,6 +168,8 @@
             }
         </section>
 
+        <app-azure-devops-work-item [projectId]="projectId()" [workItemId]="it.id" [readOnly]="readOnly()" />
+
         <app-work-item-history [projectId]="projectId()" [workItemId]="it.id" [code]="it.code" [version]="historyVersion()" />
 
         <p class="audit muted small">

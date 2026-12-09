@@ -1,0 +1,82 @@
+@use '../../../shared/styles/ui' as ui;
+@use '../../../shared/styles/admin';
+
+@include admin.page;
+
+.card {
+    @include ui.card;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 720px;
+    padding: 20px 24px;
+
+    h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+}
+
+.hint {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.intro {
+    margin: -8px 0 0;
+}
+
+.problem {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--bad) 10%, transparent);
+    color: var(--bad);
+    font-size: 13px;
+}
+
+.field {
+    @include ui.field;
+}
+
+.switch {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+
+    input {
+        margin-top: 3px;
+    }
+
+    > span {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    margin: 0;
+    font-size: 13px;
+
+    dt {
+        color: var(--muted);
+    }
+
+    dd {
+        margin: 2px 0 0;
+    }
+}
+
+.actions {
+    align-items: center;
+}
+
+.ok {
+    color: var(--ok, var(--accent));
+    font-size: 13px;
+}

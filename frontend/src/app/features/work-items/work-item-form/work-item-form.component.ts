@@ -19,6 +19,7 @@ import { WorkItemService } from '../work-item.service';
 import { WorkItemAttachmentsComponent } from '../work-item-attachments/work-item-attachments.component';
 import { WorkItemHistoryComponent } from '../work-item-history/work-item-history.component';
 import { WorkItemLockComponent, WorkItemStatusComponent } from '../work-item-marks.component';
+import { AzureDevOpsWorkItemComponent } from '../../integrations/azure-devops-work-item/azure-devops-work-item.component';
 
 type Field = 'title' | 'description' | 'milestoneId' | 'assigneeIds' | 'labelIds' | 'dueDate';
 
@@ -31,7 +32,7 @@ type Field = 'title' | 'description' | 'milestoneId' | 'assigneeIds' | 'labelIds
     selector: 'app-work-item-form',
     imports: [
         ReactiveFormsModule, CopyLinkButtonComponent, LocalDatePipe, WorkItemStatusComponent, WorkItemLockComponent,
-        WorkItemHistoryComponent, WorkItemAttachmentsComponent,
+        WorkItemHistoryComponent, WorkItemAttachmentsComponent, AzureDevOpsWorkItemComponent,
     ],
     templateUrl: './work-item-form.component.html',
     styleUrl: './work-item-form.component.scss',

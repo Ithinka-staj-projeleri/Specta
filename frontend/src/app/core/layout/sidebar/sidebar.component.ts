@@ -32,6 +32,7 @@ const TENANT_ADMIN_GROUP: NavGroup = {
     { path: '/admin/requirement-types', label: 'Gereksinim Türleri' },
     { path: '/admin/risk-categories', label: 'Risk Kategorileri' },
     { path: '/admin/project-templates', label: 'Proje Şablonları' },
+    { path: '/admin/integrations', label: 'Entegrasyonlar' },
     { path: '/admin/settings', label: 'Şirket Ayarları' },
   ]
 };

@@ -1,0 +1,70 @@
+@use '../../../shared/styles/ui' as ui;
+
+.azure {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+
+    h4 {
+        margin: 0;
+    }
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+a {
+    color: #0078d4;
+}
+
+.status {
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--muted);
+
+    &.failed {
+        background: color-mix(in srgb, var(--bad) 12%, transparent);
+        color: var(--bad);
+    }
+}
+
+dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+
+    dt {
+        color: var(--muted);
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
+.error {
+    margin: 0;
+    color: var(--bad);
+}
+
+.muted {
+    margin: 0;
+    color: var(--muted);
+}
+
+.button {
+    @include ui.button;
+
+    &.small {
+        padding: 3px 10px;
+        font-size: 13px;
+    }
+}

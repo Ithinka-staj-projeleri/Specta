@@ -1,0 +1,28 @@
+@if (visible()) {
+<section class="azure">
+    <h4>Azure DevOps</h4>
+    @if (link(); as l) {
+    <div class="row">
+        @if (l.url && l.externalId) {
+        <a [href]="l.url" target="_blank" rel="noopener">Azure DevOps'ta aç (#{{ l.externalId }})</a>
+        } @else {
+        <span class="muted">Henüz Azure DevOps'ta açılmadı.</span>
+        }
+        <span class="status" [class.failed]="l.status === 'Failed'">{{ statusLabels[l.status] }}</span>
+    </div>
+    <dl>
+        @if (l.externalState) { <div><dt>Azure'daki durum</dt><dd>{{ l.externalState }}</dd></div> }
+        <div><dt>Son eşitleme</dt><dd>{{ l.lastSyncedAt ? (l.lastSyncedAt | localDate) : '—' }}</dd></div>
+    </dl>
+    @if (l.lastError) { <p class="error">{{ l.lastError }}</p> }
+    @if (l.status === 'Failed' && !readOnly()) {
+    <button type="button" class="button small" [disabled]="sending()" (click)="send()">{{ sending() ? 'Gönderiliyor…' : 'Yeniden gönder' }}</button>
+    }
+    } @else {
+    <p class="muted">Bu görev Azure DevOps'a gönderilmedi.</p>
+    @if (!readOnly()) {
+    <button type="button" class="button small" [disabled]="sending()" (click)="send()">{{ sending() ? 'Gönderiliyor…' : 'Azure DevOps\'a gönder' }}</button>
+    }
+    }
+</section>
+}

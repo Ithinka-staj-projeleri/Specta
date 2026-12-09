@@ -1,0 +1,50 @@
+@if (link(); as l) {
+@if (l.linked || canManage()) {
+<div class="bar" [class.problem]="!!l.connectionError">
+    <span class="brand">Azure DevOps</span>
+
+    @if (l.linked) {
+    <span class="target"><b>{{ l.azureProjectName }}</b> · {{ l.workItemType }}</span>
+    <span class="counts">
+        @if (l.pending) { <span class="count pending">{{ l.pending }} gönderilecek</span> }
+        @if (l.failed) { <span class="count failed">{{ l.failed }} hata</span> }
+        @if (!l.pending && !l.failed) { <span class="count ok">{{ l.synced }} görev eşit</span> }
+    </span>
+    @if (l.connectionError) {
+    <span class="error">Eşitleme durdu: {{ l.connectionError }} Şirket yöneticisi Yönetim → Entegrasyonlar'dan düzeltebilir.</span>
+    }
+    <span class="spacer"></span>
+    @if (!readOnly()) {
+    <button type="button" class="button small" (click)="sync()" [disabled]="syncing() || !!l.connectionError">
+        {{ syncing() ? 'Eşitleniyor…' : 'Şimdi eşitle' }}
+    </button>
+    }
+    @if (canManage()) {
+    <button type="button" class="button small" (click)="editing.set(true)">Değiştir</button>
+    <button type="button" class="button small" (click)="removing.set(true)">Bağlantıyı kaldır</button>
+    }
+    } @else {
+    <span class="muted">Bu proje bir Azure DevOps projesine bağlı değil.</span>
+    <span class="spacer"></span>
+    @if (!readOnly()) {
+    <button type="button" class="button small" (click)="editing.set(true)">Azure DevOps'a bağla</button>
+    }
+    }
+</div>
+}
+
+@if (message(); as m) {
+<div class="message" role="status">
+    <span>{{ m }}</span>
+    <button type="button" class="button small" (click)="message.set(null)">Kapat</button>
+</div>
+}
+
+@if (editing()) {
+<app-azure-devops-link-dialog [projectId]="projectId()" [current]="l" (saved)="linked($event)" (cancelled)="editing.set(false)" />
+}
+
+<app-confirm-dialog [open]="removing()" title="Azure DevOps bağlantısını kaldır"
+    message="Görevler artık gönderilmez ve Azure'dan değişiklik alınmaz. Azure DevOps'taki işler silinmez."
+    (confirmed)="remove()" (cancelled)="removing.set(false)" />
+}

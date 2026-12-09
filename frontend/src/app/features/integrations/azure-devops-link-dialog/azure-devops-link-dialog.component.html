@@ -1,0 +1,57 @@
+<!-- Closes only with "Vazgeç", so a stray click outside does not lose the choices. -->
+<div class="overlay">
+    <form class="dialog" (ngSubmit)="save()" novalidate>
+        <h3>{{ changing() ? 'Azure DevOps bağlantısını değiştir' : 'Azure DevOps\'a bağla' }}</h3>
+        <p class="hint">
+            Bu projede açılan görevler seçtiğiniz Azure projesinde seçtiğiniz türde açılır. Başlık, durum, öncelik ve sorumlu
+            iki yönde eşitlenir; açıklama yalnızca iş açılırken gider.
+        </p>
+
+        <label class="field" [class.invalid]="errorFor('azureProjectId')">
+            Azure DevOps projesi
+            @if (azureProjects.error()) {
+            <span class="error">Azure DevOps projeleri okunamadı.</span>
+            } @else {
+            <select name="azureProjectId" [ngModel]="azureProjectId()" (ngModelChange)="chooseProject($event)"
+                [disabled]="changing() || !azureProjects.hasValue()">
+                <option value="">{{ azureProjects.isLoading() ? 'Yükleniyor…' : 'Seçin' }}</option>
+                @for (p of azureProjects.hasValue() ? azureProjects.value() : []; track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+                }
+            </select>
+            }
+            @if (changing()) { <span class="hint">Başka bir projeye geçmek için önce bağlantıyı kaldırın.</span> }
+            @if (errorFor('azureProjectId'); as error) { <span class="error">{{ error }}</span> }
+        </label>
+
+        <label class="field" [class.invalid]="errorFor('workItemType')">
+            İş türü
+            <select name="workItemType" [(ngModel)]="workItemType" [disabled]="!azureProjectId() || types.isLoading()">
+                <option value="">{{ types.isLoading() ? 'Yükleniyor…' : 'Seçin' }}</option>
+                @for (t of typeList(); track t.name) {
+                <option [value]="t.name">{{ t.name }}</option>
+                }
+            </select>
+            @if (changing()) { <span class="hint">Yeni tür yalnızca bundan sonra açılan işlerde kullanılır.</span> }
+            @if (errorFor('workItemType'); as error) { <span class="error">{{ error }}</span> }
+        </label>
+
+        <label class="field" [class.invalid]="errorFor('areaPath')">
+            Alan (isteğe bağlı)
+            <input name="areaPath" [(ngModel)]="areaPath" maxlength="256" placeholder="Örn. Proje\Ekip" />
+            @if (errorFor('areaPath'); as error) { <span class="error">{{ error }}</span> }
+        </label>
+
+        @if (!changing()) {
+        <label class="check">
+            <input type="checkbox" name="sendExistingItems" [(ngModel)]="sendExistingItems" />
+            Projedeki mevcut görevleri de gönder <span class="hint">(iptal ve mükerrer olanlar hariç)</span>
+        </label>
+        }
+
+        <div class="dialog-actions">
+            <button type="button" class="button" (click)="cancelled.emit()">Vazgeç</button>
+            <button type="submit" class="button primary" [disabled]="saving()">{{ saving() ? 'Kaydediliyor…' : 'Kaydet' }}</button>
+        </div>
+    </form>
+</div>

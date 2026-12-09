@@ -41,6 +41,7 @@ export const routes: Routes = [
             // Faz 6 · T5 (docs/multi-tenancy.md → Ekranlar). layoutChildGuard keeps the Platform Administrator on /platform.
             { path: 'platform/tenants', loadComponent: () => import('./features/tenants/tenant-list-page/tenant-list-page.component').then(m => m.TenantListPageComponent) },
             { path: 'admin/users', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/identity/user-admin-page/user-admin-page.component').then(m => m.UserAdminPageComponent) },
+            { path: 'admin/integrations', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/integrations/integrations-page/integrations-page.component').then(m => m.IntegrationsPageComponent) },
             { path: 'admin/settings', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/tenants/tenant-settings-page/tenant-settings-page.component').then(m => m.TenantSettingsPageComponent) },
             { path: 'admin/project-templates/:id', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/work-items/project-template-editor/project-template-editor.component').then(m => m.ProjectTemplateEditorComponent) },
             { path: 'admin/project-templates', canActivate: [tenantAdminGuard], loadComponent: () => import('./features/work-items/project-template-list-page/project-template-list-page.component').then(m => m.ProjectTemplateListPageComponent) },

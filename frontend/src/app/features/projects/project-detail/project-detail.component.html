@@ -46,6 +46,7 @@
   <section class="panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
     @switch (tab()) {
       @case ('work-items') {
+        <app-azure-devops-project-bar [projectId]="p.id" [readOnly]="readOnly()" />
         <app-work-item-list [projectId]="p.id" [readOnly]="readOnly()" [openId]="recordId()" (recordClosed)="clearRecordId()" />
       }
       @case ('timeline') {

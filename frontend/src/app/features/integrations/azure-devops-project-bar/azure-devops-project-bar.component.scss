@@ -1,0 +1,84 @@
+@use '../../../shared/styles/ui' as ui;
+
+:host {
+    display: block;
+}
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    font-size: 13px;
+
+    &.problem {
+        border-color: var(--bad);
+    }
+}
+
+.brand {
+    font-weight: 600;
+    color: #0078d4;
+}
+
+.counts {
+    display: flex;
+    gap: 6px;
+}
+
+.count {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--bg);
+
+    &.pending {
+        color: var(--accent);
+    }
+
+    &.failed {
+        background: color-mix(in srgb, var(--bad) 12%, transparent);
+        color: var(--bad);
+    }
+
+    &.ok {
+        color: var(--muted);
+    }
+}
+
+.error {
+    color: var(--bad);
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.spacer {
+    flex: 1;
+}
+
+.message {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    font-size: 13px;
+}
+
+.button {
+    @include ui.button;
+
+    &.small {
+        padding: 3px 10px;
+        font-size: 13px;
+    }
+}
