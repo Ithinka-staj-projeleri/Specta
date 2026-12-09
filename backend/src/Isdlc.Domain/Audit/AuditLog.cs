@@ -25,7 +25,7 @@ public class AuditLog : ITenantOwned
     public AuditAction Action { get; set; }
 
     /// <summary>
-    /// JSON with the changed fields: {"Status": {"old": "Active", "new": "Lost"}}.
+    /// JSON with the changed fields: {"Status": {"old": "Active", "new": "Closed"}}.
     /// Field names are the C# property names; the screen shows their Turkish labels.
     /// </summary>
     public string Changes { get; set; } = "{}";

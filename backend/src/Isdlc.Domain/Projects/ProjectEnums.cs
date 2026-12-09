@@ -23,8 +23,8 @@ public enum ProjectStatus
     Active,
     Closed,
     Rejected,
-    Lost,
-    Redirected,
+    // Lost (Kaybedildi) and Redirected (Yönlendirildi) came from one company's sales flow; RemoveLostAndRedirectedStatuses
+    // moved such projects to Rejected.
 
     /// <summary>
     /// Ertelendi: put on hold with a postponement decision (Onay). Takes no records until it is taken back

@@ -195,10 +195,10 @@ Saf kurallar `WorkItemRules`'tadır ve veritabanısız test edilir. Bir durum de
 | Devam Ediyor | `Active` | `Started` | Herkes | — |
 | Tamamlandı | `Closed` | `Completed` | Proje Yönetimi | Proje Yönetimi |
 | Reddedildi | `Rejected` | `Canceled` | Onay, yalnızca ret kararıyla | Onay |
-| Kaybedildi | `Lost` | `Canceled` | Herkes | Herkes |
-| Yönlendirildi | `Redirected` | `Canceled` | Herkes | Herkes |
 
 - "Kim geri alır": o durumdan başka bir duruma geçirmek. "—" olanlarda geçiş herkese açıktır.
+- Kaybedildi (`Lost`) ve Yönlendirildi (`Redirected`) bir şirketin satış akışından geliyordu; 9 Aralık 2026'da kalktı ve bu
+  projeler Reddedildi oldu (`RemoveLostAndRedirectedStatuses`). Nedeni ret kararında, eski durumu kayıt geçmişinde kalır.
 - Kurallar saf bir sınıfta yazılır (`Projects/ProjectStatusRules.cs`, B8) ve bütün geçişler veritabanısız test edilir.
 - `UnderReview → Active` için ayrı bir kural yoktur; ekran, projede ilk görev başlayınca projeyi "Devam Ediyor"a almayı önerir.
 - Bugünkü "Ret / Erteleme / Geri al" uç noktaları akıştan çıkar ve proje altına taşınır (Bölüm 4.7).
@@ -209,7 +209,7 @@ Bugün proje kayıtları (risk, açık konu, tutanak, gereksinim…) yalnızca `
 (`ProjectAccess.GetWritableProjectAsync`). Talep artık `UnderReview` olarak açıldığı için kural değişir:
 
 - **Yazılabilir:** `UnderReview`, `Planned`, `Active`.
-- **Yalnızca okunur:** `Postponed`, `Closed`, `Rejected`, `Lost`, `Redirected` (409, bugünkü mesaj).
+- **Yalnızca okunur:** `Postponed`, `Closed`, `Rejected` (409, bugünkü mesaj).
 
 Görevler, aşamalar ve ekler de bu kurala uyar. Kural bütün proje kayıtlarını etkilediği için B8'de değişir; B2–B7
 süresince görevler de bugünkü kurala (yalnızca `Active`) uyar.

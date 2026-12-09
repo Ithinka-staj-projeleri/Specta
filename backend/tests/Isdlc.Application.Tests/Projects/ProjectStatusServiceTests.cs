@@ -45,7 +45,6 @@ public class ProjectStatusServiceTests(DatabaseFixture database)
     [Theory]
     [InlineData(ProjectStatus.UnderReview, ProjectStatus.Planned)]
     [InlineData(ProjectStatus.Planned, ProjectStatus.Active)]
-    [InlineData(ProjectStatus.Active, ProjectStatus.Lost)]
     public async Task ChangeStatus_FreeMove_AnyoneMayMakeIt(ProjectStatus from, ProjectStatus to)
     {
         var projectId = await TestProjects.CreateAsync(database, from);

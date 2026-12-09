@@ -40,7 +40,7 @@ public static class ProjectStatusRules
 
     /// <summary>Statuses a project ends in; the dashboard counts the ones that ended this year.</summary>
     public static readonly ProjectStatus[] FinishedStatuses =
-        [ProjectStatus.Closed, ProjectStatus.Lost, ProjectStatus.Rejected, ProjectStatus.Redirected];
+        [ProjectStatus.Closed, ProjectStatus.Rejected];
 
     public static bool TakesRecords(ProjectStatus status) => OpenStatuses.Contains(status);
 

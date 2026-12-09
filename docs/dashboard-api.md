@@ -48,7 +48,7 @@ Uç nokta AGENTS.md'deki ortak kurallara uyar: `/api/v1/` öneki, enum'lar metin
     "overdueOpenIssues": 5,             // aktif projelerde geciken açık konular
     "overdueProjects": 1,               // aktif ve bitiş tarihi (DueDate) geçmiş projeler
     "finishedThisYear": {               // bu yıl sonuçlanan kayıtlar (karar 5)
-      "closed": 2, "lost": 1, "rejected": 1, "redirected": 0
+      "closed": 2, "rejected": 1
     }
   },
 
