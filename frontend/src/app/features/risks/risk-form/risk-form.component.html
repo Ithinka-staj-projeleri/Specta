@@ -7,7 +7,7 @@
         </div>
 
         @if (loading()) {
-        <p class="muted">Yükleniyor…</p>
+        <app-skeleton [rows]="3" />
         } @else {
         @if (suggestion(); as s) {
         <div class="ai-note">

@@ -79,7 +79,7 @@
     background: var(--accent-soft);
 
     &.partial {
-        background: #fdf3e1;
+        background: var(--warn-soft);
     }
 
     ul {
@@ -160,7 +160,7 @@
     border-top: 1px solid var(--line);
 
     &:hover {
-        background: #f8fafb;
+        background: var(--hover);
     }
 
     &.selected {

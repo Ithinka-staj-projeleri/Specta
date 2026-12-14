@@ -21,7 +21,7 @@ export class ProjectTemplateService {
         return this.http.get<ProjectTemplate>(`${this.baseUrl}/${id}`);
     }
 
-    /** Company administrator only. The editor shows 400 field errors itself; 409 (name taken) comes as an alert. */
+    /** Company administrator only. The editor shows 400 field errors itself; 409 (name taken) comes as a message. */
     create(body: SaveProjectTemplate): Observable<ProjectTemplate> {
         return this.http.post<ProjectTemplate>(this.baseUrl, body, { context: showsFieldErrors() });
     }

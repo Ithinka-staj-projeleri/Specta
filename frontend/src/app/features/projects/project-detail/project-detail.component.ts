@@ -33,6 +33,7 @@ import { ProjectService } from '../project.service';
 import { formatCustomValue } from '../custom-fields/custom-field';
 import { CustomFieldService } from '../custom-fields/custom-field.service';
 import { ChatPanelService } from '../../chat/chat-panel.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 type DetailTab =
   | 'general'
@@ -52,7 +53,7 @@ type DetailTab =
 @Component({
   selector: 'app-project-detail',
   imports: [
-    RouterLink,
+    SkeletonComponent, RouterLink,
     CopyLinkButtonComponent,
     DateOnlyPipe,
     LocalDatePipe,

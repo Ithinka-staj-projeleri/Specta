@@ -7,11 +7,12 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { LocalDatePipe } from '../../shared/pipes/local-date-pipe';
 import { AppNotification } from './models/notification';
 import { NotificationService } from './notification.service';
+import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 
 /** All of the signed-in user's notifications ("Tümünü gör" in the bell). */
 @Component({
     selector: 'app-notifications-page',
-    imports: [FormsModule, EmptyStateComponent, PaginationComponent, LocalDatePipe],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, PaginationComponent, LocalDatePipe],
     templateUrl: './notifications-page.component.html',
     styleUrl: './notifications-page.component.scss',
 })

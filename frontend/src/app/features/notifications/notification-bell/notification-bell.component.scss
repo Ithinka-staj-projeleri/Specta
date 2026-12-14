@@ -42,7 +42,7 @@
     padding: 0 5px;
     border-radius: 999px;
     background: var(--bad);
-    color: #fff;
+    color: var(--on-solid);
     font-size: 11px;
     font-weight: 700;
     line-height: 18px;
@@ -58,7 +58,7 @@
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--panel);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .12);
+    box-shadow: 0 10px 30px var(--shadow);
 
     header,
     footer {
@@ -121,7 +121,7 @@
 
     &:hover,
     &:focus-visible {
-        background: var(--bg);
+        background: var(--hover);
     }
 
     &.unread {

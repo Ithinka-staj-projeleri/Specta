@@ -24,6 +24,7 @@ import { ProjectInput, ProjectPriority, RequestType } from '../project.model';
 import { ProjectTemplateService } from '../../work-items/project-template.service';
 import { ProjectService } from '../project.service';
 import { RequestEmailAssistantComponent } from '../request-email-assistant/request-email-assistant.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /** Required, and only spaces does not count as filled in (same as the API). */
 const notBlank: ValidatorFn = (control) =>
@@ -50,7 +51,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
  */
 @Component({
   selector: 'app-project-form',
-  imports: [ReactiveFormsModule, RouterLink, RequestEmailAssistantComponent],
+  imports: [SkeletonComponent, ReactiveFormsModule, RouterLink, RequestEmailAssistantComponent],
   templateUrl: './project-form.component.html',
   styleUrl: './project-form.component.scss',
 })

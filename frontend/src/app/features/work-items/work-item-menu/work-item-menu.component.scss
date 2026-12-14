@@ -16,7 +16,7 @@
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--panel);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
+    box-shadow: 0 6px 20px var(--shadow);
 }
 
 .menu-sub {
@@ -50,14 +50,14 @@ button {
 
     &:hover,
     &.on {
-        background: var(--bg);
+        background: var(--hover);
     }
 
     &.save {
         justify-content: center;
         margin: 0 8px 4px;
         background: var(--accent);
-        color: #fff;
+        color: var(--on-solid);
 
         &:hover {
             background: var(--accent);

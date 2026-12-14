@@ -3,20 +3,15 @@
     align-items: center;
     gap: 12px;
     padding: 10px 20px;
-    background: var(--panel);
+    background: var(--side);
     border-bottom: 1px solid var(--line);
-}
-
-h1 {
-    margin: 0;
-    font-size: 18px;
 }
 
 .tenant {
     padding: 3px 10px;
     border-radius: 999px;
     background: var(--accent-soft);
-    color: var(--ink);
+    color: var(--accent);
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
@@ -43,4 +38,9 @@ button {
     background: var(--panel);
     color: inherit;
     cursor: pointer;
+
+    &:hover {
+        border-color: var(--line-strong);
+        background: var(--hover);
+    }
 }

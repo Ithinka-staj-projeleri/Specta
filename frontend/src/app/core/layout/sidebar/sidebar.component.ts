@@ -1,6 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
+import { NAV_ICONS, NAV_ICON_FALLBACK } from './nav-icons';
 
 export interface NavItem { path: string; label: string; }
 export interface NavGroup { title: string; items: NavItem[]; }
@@ -44,6 +45,9 @@ const PLATFORM_GROUP: NavGroup = {
   ]
 };
 
+/** Where the browser remembers that the menu is narrowed to its icons. */
+const COLLAPSED_KEY = 'specta.sidebar.collapsed';
+
 /** The menu for who is signed in (docs/multi-tenancy.md → Ekranlar): the Platform Administrator sees only "Şirketler". */
 export function navGroupsFor(user: { isPlatformAdmin: boolean; isTenantAdmin: boolean }): NavGroup[] {
   if (user.isPlatformAdmin) return [PLATFORM_GROUP];
@@ -53,11 +57,23 @@ export function navGroupsFor(user: { isPlatformAdmin: boolean; isTenantAdmin: bo
 @Component({
   selector: 'app-sidebar',
   imports: [RouterLink, RouterLinkActive],
+  host: { '[class.collapsed]': 'collapsed()' },
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
   private readonly auth = inject(AuthService);
+
+  protected readonly collapsed = signal(localStorage.getItem(COLLAPSED_KEY) === 'true');
+
+  protected iconOf(path: string): string {
+    return NAV_ICONS[path] ?? NAV_ICON_FALLBACK;
+  }
+
+  protected toggle(): void {
+    this.collapsed.update(value => !value);
+    localStorage.setItem(COLLAPSED_KEY, String(this.collapsed()));
+  }
 
   protected readonly groups = computed(() => navGroupsFor({
     isPlatformAdmin: this.auth.isPlatformAdmin(),

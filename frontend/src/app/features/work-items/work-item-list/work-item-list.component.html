@@ -159,10 +159,11 @@
 } @else {
 <app-work-item-board [class.loading]="items.isLoading()" [groups]="groups()" [selected]="selected()"
     [draggable]="canDrag()" (open)="editing.set($event)" (menu)="openMenu($event.event, $event.item)"
-    (dragStarted)="onDragStart($event.event, $event.item)" (dropped)="onDrop($event.event, $event.group)" />
+    (dragStarted)="onDragStart($event.event, $event.item)" (dropped)="onDrop($event.event, $event.group)"
+    (moved)="apply([$event.item.id], { status: $event.status })" />
 }
 } @else {
-<app-empty-state message="Yükleniyor…" />
+<app-skeleton />
 }
 
 @if (menu(); as m) {

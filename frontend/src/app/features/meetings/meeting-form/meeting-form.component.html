@@ -4,7 +4,7 @@
         <h3>{{ meetingId() === null ? 'Yeni toplantı tutanağı' : 'Tutanak ' + (code() ?? '') + ' · bilgileri düzenle' }}</h3>
 
         @if (loading()) {
-        <p class="muted">Yükleniyor…</p>
+        <app-skeleton [rows]="3" />
         } @else {
         <div class="grid">
             <label class="field" [class.invalid]="errorFor('type')">

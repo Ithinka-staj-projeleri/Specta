@@ -1,56 +1,118 @@
 :host {
     display: flex;
     flex-direction: column;
-    background: var(--ink);
-    color: var(--ink-fg);
-    overflow-y: auto;
+    width: 232px;
+    border-right: 1px solid var(--line);
+    background: var(--side);
+    color: var(--muted);
+    overflow: hidden auto;
+    transition: width .2s ease;
+
+    &.collapsed {
+        width: 60px;
+    }
 }
 
 .brand {
-    padding: 18px;
-    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    padding: 20px 18px 12px;
 
-    b {
+    img {
         display: block;
-        font-size: 19px;
+        width: 118px;
+        height: auto;
+
+        &.mark {
+            width: 32px;
+            margin-left: -4px;
+        }
     }
 
     span {
-        font-size: 11px;
-        color: var(--ink-muted);
-        text-transform: uppercase;
-        letter-spacing: .6px;
+        display: block;
+        margin-top: 8px;
+        font-size: 12px;
+        overflow-wrap: anywhere;
     }
 }
 
 nav {
-    padding: 8px 8px 20px;
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
+    padding: 0 10px 16px;
 }
 
 h6 {
     margin: 14px 10px 4px;
-    font-size: 10.5px;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: var(--ink-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
-a {
-    padding: 7px 10px;
-    border-radius: 6px;
-    color: var(--ink-fg);
-    text-decoration: none;
+a,
+.fold {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
     font-size: 13.5px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
 
     &:hover {
-        background: rgba(255, 255, 255, .06);
+        background: var(--hover);
+        color: var(--fg);
     }
 
     &.on {
-        background: var(--accent);
-        color: #fff;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+    }
+}
+
+svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fold {
+    position: sticky;
+    bottom: 0;
+    margin: 0;
+    padding: 12px 20px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--side);
+}
+
+// Only the icons are left; the names stay for screen readers and as tooltips.
+:host(.collapsed) {
+    .label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    h6 {
+        height: 1px;
+        margin: 10px 6px;
+        background: var(--line);
+        font-size: 0;
     }
 }

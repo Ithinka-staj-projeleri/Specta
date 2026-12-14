@@ -20,6 +20,13 @@ export const WORK_ITEM_STATUS_LABELS: Record<WorkItemStatus, string> = {
     Duplicate: 'Mükerrer',
 };
 
+/** The step after a status on the way to Tamamlandı; null when the item is finished or canceled. */
+export function nextStatus(status: WorkItemStatus): WorkItemStatus | null {
+    const last = WORK_ITEM_STATUSES.indexOf('Done');
+    const index = WORK_ITEM_STATUSES.indexOf(status);
+    return index < last ? WORK_ITEM_STATUSES[index + 1] : null;
+}
+
 /** The same as the backend's WorkItemRules.CategoryOf. */
 export const WORK_ITEM_STATUS_CATEGORIES: Record<WorkItemStatus, WorkItemStatusCategory> = {
     Backlog: 'Waiting',

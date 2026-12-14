@@ -13,7 +13,7 @@
 @if (loadFailed()) {
 <app-empty-state message="Şablon yüklenemedi. Sayfayı yenileyip tekrar deneyin." />
 } @else if (loading()) {
-<app-empty-state message="Yükleniyor…" />
+<app-skeleton />
 } @else {
 <app-template-import [hasContent]="hasContent()" (drafted)="applyDraft($event)" />
 <app-template-assistant [hasContent]="hasContent()" (drafted)="applyDraft($event)" />

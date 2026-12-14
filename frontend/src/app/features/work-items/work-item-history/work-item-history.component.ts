@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { LocalDatePipe } from '../../../shared/pipes/local-date-pipe';
 import { AuditService } from '../../audit/audit.service';
 import { HistoryLine, historyLine } from '../models/work-item-history';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /** The newest changes are enough in a panel; the project's "Kayıt Geçmişi" tab has them all. */
 const PAGE_SIZE = 50;
@@ -13,7 +14,7 @@ const PAGE_SIZE = 50;
  */
 @Component({
     selector: 'app-work-item-history',
-    imports: [LocalDatePipe],
+    imports: [SkeletonComponent, LocalDatePipe],
     template: `
         <h4>Değişiklik geçmişi</h4>
         @if (history.error()) {
@@ -34,7 +35,7 @@ const PAGE_SIZE = 50;
                 <p class="muted">Son {{ pageSize }} değişiklik gösteriliyor; hepsi projenin Kayıt Geçmişi sekmesindedir.</p>
             }
         } @else {
-            <p class="muted">Yükleniyor…</p>
+            <app-skeleton [rows]="3" />
         }
     `,
     styles: `

@@ -21,7 +21,7 @@
 } @else if (isEdit() && loadFailed()) {
   <p class="notice bad">Proje yüklenemedi. Proje silinmiş ya da adres yanlış olabilir.</p>
 } @else if (isEdit() && !existing()) {
-  <p class="notice">Yükleniyor…</p>
+  <app-skeleton [rows]="3" />
 } @else {
 @if (locked()) {
   <p class="notice warn">Bu proje bu durumda kayıt almıyor; bilgileri değiştirilemez.</p>

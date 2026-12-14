@@ -60,7 +60,7 @@ export class AzureDevOpsProjectBarComponent {
                 this.message.set(syncSummary(result));
                 this.store.reload();
             },
-            // The reason (token expired, Azure not answering...) comes as an alert from the error interceptor.
+            // The reason (token expired, Azure not answering...) comes as a message from the error interceptor.
             error: () => this.syncing.set(false),
         });
     }

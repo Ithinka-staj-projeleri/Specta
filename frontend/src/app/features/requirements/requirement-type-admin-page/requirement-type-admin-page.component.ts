@@ -6,6 +6,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { RequirementTypeOption } from '../models/requirement';
 import { RequirementTypeService } from '../requirement-type.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/requirement-types (company administrator): the company's requirement types; add, rename, deactivate.
@@ -13,7 +14,7 @@ import { RequirementTypeService } from '../requirement-type.service';
  */
 @Component({
     selector: 'app-requirement-type-admin-page',
-    imports: [FormsModule, EmptyStateComponent, StatusBadgeComponent],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, StatusBadgeComponent],
     templateUrl: './requirement-type-admin-page.component.html',
     styleUrl: '../../work-items/label-admin-page/label-admin-page.component.scss',
 })
@@ -63,7 +64,7 @@ export class RequirementTypeAdminPageComponent {
                 this.editing.set(undefined);
                 this.types.reload();
             },
-            // A taken name (409) comes as an alert; field errors are shown under the fields.
+            // A taken name (409) comes as a message; field errors are shown under the fields.
             error: err => {
                 this.saving.set(false);
                 this.errors.set(fieldErrorsOf(err));

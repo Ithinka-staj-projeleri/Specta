@@ -7,6 +7,7 @@ import { MeetingDetailComponent } from '../meeting-detail/meeting-detail.compone
 import { MeetingFormComponent } from '../meeting-form/meeting-form.component';
 import { MeetingService } from '../meeting.service';
 import { MEETING_TYPE_LABELS } from '../models/meeting';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /** What is open over the list. */
 type Panel = { kind: 'detail'; meetingId: number } | { kind: 'edit'; meetingId: number } | { kind: 'new' };
@@ -17,7 +18,7 @@ type Panel = { kind: 'detail'; meetingId: number } | { kind: 'edit'; meetingId: 
  */
 @Component({
     selector: 'app-meeting-list',
-    imports: [EmptyStateComponent, PaginationComponent, DateOnlyPipe, MeetingDetailComponent, MeetingFormComponent],
+    imports: [SkeletonComponent, EmptyStateComponent, PaginationComponent, DateOnlyPipe, MeetingDetailComponent, MeetingFormComponent],
     templateUrl: './meeting-list.component.html',
     styleUrl: './meeting-list.component.scss',
 })

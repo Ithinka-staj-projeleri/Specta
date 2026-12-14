@@ -10,13 +10,14 @@ import { OPEN_ISSUE_STATUS_LABELS, OpenIssueStatus } from '../../open-issues/mod
 import { MeetingService } from '../meeting.service';
 import { MEETING_TYPE_LABELS } from '../models/meeting';
 import { MeetingSuggestionsCardComponent } from '../meeting-suggestions-card/meeting-suggestions-card.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 const STATUS_TONES: Record<OpenIssueStatus, BadgeTone> = { Open: 'info', InProgress: 'warn', Closed: 'neutral' };
 
 /** The minutes with their decisions and actions, as open issues in their current status. */
 @Component({
     selector: 'app-meeting-detail',
-    imports: [RouterLink, StatusBadgeComponent, DateOnlyPipe, LocalDatePipe, CopyLinkButtonComponent, MeetingSuggestionsCardComponent],
+    imports: [SkeletonComponent, RouterLink, StatusBadgeComponent, DateOnlyPipe, LocalDatePipe, CopyLinkButtonComponent, MeetingSuggestionsCardComponent],
     templateUrl: './meeting-detail.component.html',
     styleUrl: './meeting-detail.component.scss',
 })

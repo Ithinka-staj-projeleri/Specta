@@ -22,7 +22,8 @@
     }
 }
 
-.field {
+.field,
+fieldset.participants {
     @include ui.field;
 }
 
@@ -44,10 +45,6 @@ textarea.short {
     min-height: 60px;
 }
 
-fieldset.participants {
-    @include ui.field;
-}
-
 .participant {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -58,7 +55,6 @@ fieldset.participants {
         grid-column: 1 / -1;
     }
 }
-
 
 fieldset.participants,
 fieldset.actions {
@@ -144,7 +140,7 @@ fieldset.actions {
     .tag {
         padding: 1px 8px;
         border-radius: 999px;
-        background: #dde8f6;
+        background: var(--info-soft);
         color: var(--info);
         font-weight: 600;
     }

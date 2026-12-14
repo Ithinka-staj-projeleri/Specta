@@ -90,6 +90,8 @@
 
 .panel {
   display: grid;
+  // Not wider than the page: a wide board scrolls by itself, the page does not.
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 

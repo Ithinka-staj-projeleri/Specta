@@ -4,9 +4,9 @@
     display: block;
 
     // Heat map colours: the badge colours of the same severity (status-badge.component.scss).
-    --low-soft: #dcf1e3;
-    --medium-soft: #fbefd9;
-    --high-soft: #f8dedc;
+    --low-soft: var(--ok-soft);
+    --medium-soft: var(--warn-soft);
+    --high-soft: var(--bad-soft);
 }
 
 .toolbar {
@@ -79,19 +79,20 @@
 .heat-cell {
     aspect-ratio: 1;
     border: 2px solid transparent;
-    border-radius: 6px;
+    border-radius: 8px;
     font: inherit;
     font-weight: 600;
     color: var(--fg);
     cursor: pointer;
 
-    &.low { background: var(--low-soft); }
-    &.medium { background: var(--medium-soft); }
-    &.high { background: var(--high-soft); }
+    &.low { background: var(--low-soft); color: var(--ok); }
+    &.medium { background: var(--medium-soft); color: var(--warn); }
+    &.high { background: var(--high-soft); color: var(--bad); }
 
     &:hover,
     &:focus-visible {
-        border-color: var(--line);
+        border-color: var(--line-strong);
+        transform: scale(1.06);
     }
 
     &.selected {

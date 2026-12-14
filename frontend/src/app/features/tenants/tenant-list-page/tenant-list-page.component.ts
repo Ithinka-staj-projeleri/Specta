@@ -7,6 +7,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
 import { Tenant } from '../models/tenant';
 import { TenantFormComponent } from '../tenant-form/tenant-form.component';
 import { TenantService } from '../tenant.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 const PAGE_SIZE = 20;
 
@@ -16,7 +17,7 @@ const PAGE_SIZE = 20;
  */
 @Component({
     selector: 'app-tenant-list-page',
-    imports: [DatePipe, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, TenantFormComponent],
+    imports: [SkeletonComponent, DatePipe, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, TenantFormComponent],
     templateUrl: './tenant-list-page.component.html',
     styleUrl: './tenant-list-page.component.scss',
 })

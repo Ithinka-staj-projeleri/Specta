@@ -8,6 +8,7 @@ import { DateOnlyPipe } from '../../../shared/pipes/date-only.pipe';
 import { MyWorkItem, MyWorkItemFilter, WORK_ITEM_CATEGORY_TONES, myWorkItemLink } from '../models/my-work-item';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../models/work-item';
 import { WorkItemService } from '../work-item.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 const PAGE_SIZE = 20;
 
@@ -29,7 +30,7 @@ const SHOW_FILTERS: Record<Show, Omit<MyWorkItemFilter, 'page' | 'pageSize' | 'q
  */
 @Component({
     selector: 'app-my-work-items-page',
-    imports: [RouterLink, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, DateOnlyPipe],
+    imports: [SkeletonComponent, RouterLink, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, DateOnlyPipe],
     templateUrl: './my-work-items-page.component.html',
     styleUrl: './my-work-items-page.component.scss',
 })

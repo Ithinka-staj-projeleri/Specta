@@ -8,6 +8,7 @@ import { PERMISSIONS, PERMISSION_LABELS, Permission } from '../../../shared/mode
 import { PASSWORD_MIN_LENGTH, generateTemporaryPassword } from '../models/password';
 import { ManagedUser } from '../models/managed-user';
 import { UserAdminService } from '../user-admin.service';
+import { ToastService } from '../../../shared/services/toast.service';
 
 /**
  * New user of the company (with a temporary password) or editing one: name, permissions, active, company administrator.
@@ -21,6 +22,7 @@ import { UserAdminService } from '../user-admin.service';
     styleUrl: './user-form.component.scss',
 })
 export class UserFormComponent implements OnInit {
+    private readonly toast = inject(ToastService);
     private readonly service = inject(UserAdminService);
     private readonly auth = inject(AuthService);
 
@@ -122,9 +124,10 @@ export class UserFormComponent implements OnInit {
                 if (this.isSelf()) {
                     this.auth.refreshMe();
                 }
+                this.toast.success('Kullanıcı kaydedildi.');
                 this.saved.emit(user);
             },
-            // Business rules ("Bu e-posta ile bir kullanıcı zaten var.") come as an alert from the error interceptor.
+            // Business rules ("Bu e-posta ile bir kullanıcı zaten var.") come as a message from the error interceptor.
             error: err => {
                 this.saving.set(false);
                 this.serverErrors.set(fieldErrorsOf(err));

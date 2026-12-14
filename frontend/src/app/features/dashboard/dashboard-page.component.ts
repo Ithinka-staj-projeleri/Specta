@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -9,12 +9,16 @@ import { DateOnlyPipe } from '../../shared/pipes/date-only.pipe';
 import { LocalDatePipe } from '../../shared/pipes/local-date-pipe';
 import { OPEN_ISSUE_TYPE_LABELS } from '../open-issues/models/open-issue';
 import { PROJECT_STATUS_LABELS } from '../../shared/models/project-status';
+import { WorkItemService } from '../work-items/work-item.service';
+import { ToastService } from '../../shared/services/toast.service';
 import { WORK_ITEM_PRIORITY_LABELS, WORK_ITEM_STATUS_LABELS } from '../work-items/models/work-item';
 import { REQUIREMENT_PRIORITY_LABELS, REQUIREMENT_PRIORITY_TONES } from '../requirements/models/requirement';
 import { RISK_SEVERITY_LABELS, RISK_SEVERITY_TONES, RISK_STATUS_LABELS, severityOf } from '../risks/models/risk';
 import { DashboardService } from './dashboard.service';
-import { DashboardScope } from './models/dashboard';
+import { DashboardScope, DashboardWorkItem } from './models/dashboard';
+import { FinishButtonComponent } from './finish-button/finish-button.component';
 import { TeamWorkloadComponent } from './team-workload/team-workload.component';
+import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 
 /**
  * The dashboard: what waits for the signed-in user and how the projects stand. Contract: docs/dashboard-api.md
@@ -22,7 +26,7 @@ import { TeamWorkloadComponent } from './team-workload/team-workload.component';
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, EmptyStateComponent, StatusBadgeComponent, DateOnlyPipe, LocalDatePipe, TeamWorkloadComponent],
+  imports: [SkeletonComponent, FinishButtonComponent, RouterLink, EmptyStateComponent, StatusBadgeComponent, DateOnlyPipe, LocalDatePipe, TeamWorkloadComponent],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss',
 })
@@ -31,6 +35,8 @@ export class DashboardPageComponent {
   private readonly _router = inject(Router);
   private readonly _dashboardService = inject(DashboardService);
   private readonly _auth = inject(AuthService);
+  private readonly _workItemService = inject(WorkItemService);
+  private readonly _toast = inject(ToastService);
 
   protected readonly issueTypeLabels = OPEN_ISSUE_TYPE_LABELS;
   protected readonly statusLabels = PROJECT_STATUS_LABELS;
@@ -69,6 +75,34 @@ export class DashboardPageComponent {
     const f = this.dashboard.value().summary.finishedThisYear;
     return f.closed + f.rejected;
   });
+
+  /** The tasks being finished now; their tick waits for the answer. */
+  protected readonly finishing = signal<ReadonlySet<number>>(new Set());
+
+  /** "Bana atanan görevler": finishes the task without opening it. The API may refuse (approval, waiting for others). */
+  protected finish(item: DashboardWorkItem): void {
+    this.setFinishing(item.id, true);
+    this._workItemService.bulk(item.project.id, { workItemIds: [item.id], status: 'Done' }).subscribe({
+      next: result => {
+        this.setFinishing(item.id, false);
+        if (result.skipped.length > 0) {
+          this._toast.error(`${item.code}: ${result.skipped[0].reason}`);
+          return;
+        }
+        this._toast.success(`${item.code} tamamlandı.`);
+        this.dashboard.reload();
+      },
+      error: () => this.setFinishing(item.id, false),
+    });
+  }
+
+  private setFinishing(id: number, on: boolean): void {
+    this.finishing.update(set => {
+      const next = new Set(set);
+      if (on) next.add(id); else next.delete(id);
+      return next;
+    });
+  }
 
   protected setScope(scope: DashboardScope): void {
     this._router.navigate([], {

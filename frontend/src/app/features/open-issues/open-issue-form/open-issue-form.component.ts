@@ -11,17 +11,20 @@ import { expertiseAreas, ownerOptionLabel } from '../../identity/models/user-pro
 import { UserProfileService } from '../../identity/user-profile.service';
 import { OPEN_ISSUE_TYPE_LABELS, OpenIssue, OpenIssueType, SaveOpenIssue } from '../models/open-issue';
 import { OpenIssueService } from '../open-issue.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { ToastService } from '../../../shared/services/toast.service';
 
 type OwnerKind = 'user' | 'name';
 
 /** Add or edit an open issue. The owner is a team member or someone outside the system, never both. */
 @Component({
     selector: 'app-open-issue-form',
-    imports: [ReactiveFormsModule, CopyLinkButtonComponent],
+    imports: [SkeletonComponent, ReactiveFormsModule, CopyLinkButtonComponent],
     templateUrl: './open-issue-form.component.html',
     styleUrl: './open-issue-form.component.scss',
 })
 export class OpenIssueFormComponent implements OnInit {
+    private readonly toast = inject(ToastService);
     private readonly openIssueService = inject(OpenIssueService);
     private readonly fb = inject(FormBuilder);
 
@@ -155,6 +158,7 @@ export class OpenIssueFormComponent implements OnInit {
         request.subscribe({
             next: issue => {
                 this.saving.set(false);
+                this.toast.success('Açık konu kaydedildi.');
                 this.saved.emit(issue);
             },
             error: err => {

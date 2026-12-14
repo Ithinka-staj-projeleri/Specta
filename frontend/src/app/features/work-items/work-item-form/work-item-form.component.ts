@@ -22,6 +22,8 @@ import { WorkItemAttachmentsComponent } from '../work-item-attachments/work-item
 import { WorkItemHistoryComponent } from '../work-item-history/work-item-history.component';
 import { WorkItemLockComponent, WorkItemStatusComponent } from '../work-item-marks.component';
 import { AzureDevOpsWorkItemComponent } from '../../integrations/azure-devops-work-item/azure-devops-work-item.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { ToastService } from '../../../shared/services/toast.service';
 
 type Field = 'title' | 'description' | 'milestoneId' | 'requirementId' | 'assigneeIds' | 'labelIds' | 'dueDate';
 
@@ -33,13 +35,14 @@ type Field = 'title' | 'description' | 'milestoneId' | 'requirementId' | 'assign
 @Component({
     selector: 'app-work-item-form',
     imports: [
-        ReactiveFormsModule, CopyLinkButtonComponent, LocalDatePipe, WorkItemStatusComponent, WorkItemLockComponent,
+        SkeletonComponent, ReactiveFormsModule, CopyLinkButtonComponent, LocalDatePipe, WorkItemStatusComponent, WorkItemLockComponent,
         WorkItemHistoryComponent, WorkItemAttachmentsComponent, AzureDevOpsWorkItemComponent,
     ],
     templateUrl: './work-item-form.component.html',
     styleUrl: './work-item-form.component.scss',
 })
 export class WorkItemFormComponent implements OnInit {
+    private readonly toast = inject(ToastService);
     private readonly service = inject(WorkItemService);
     private readonly attachmentService = inject(AttachmentService);
     private readonly requirementService = inject(RequirementService);
@@ -294,6 +297,7 @@ export class WorkItemFormComponent implements OnInit {
 
     private done(item: WorkItem): void {
         this.saving.set(false);
+        this.toast.success('Görev kaydedildi.');
         this.saved.emit(item);
         this.closed.emit();
     }
