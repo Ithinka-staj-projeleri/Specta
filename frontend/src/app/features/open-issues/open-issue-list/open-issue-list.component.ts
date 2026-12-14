@@ -10,6 +10,7 @@ import {
 } from '../models/open-issue';
 import { OpenIssueFormComponent } from '../open-issue-form/open-issue-form.component';
 import { OpenIssueService } from '../open-issue.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 const TYPE_TONES: Record<OpenIssueType, BadgeTone> = {
     Question: 'info',
@@ -32,7 +33,7 @@ const STATUS_TONES: Record<OpenIssueStatus, BadgeTone> = {
  */
 @Component({
     selector: 'app-open-issue-list',
-    imports: [FormsModule, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, DateOnlyPipe, OpenIssueFormComponent],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, DateOnlyPipe, OpenIssueFormComponent],
     templateUrl: './open-issue-list.component.html',
     styleUrl: './open-issue-list.component.scss',
 })

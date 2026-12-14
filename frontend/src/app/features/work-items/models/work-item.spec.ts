@@ -1,6 +1,6 @@
 import { labelTextColor } from './label';
 import {
-    Milestone, WORK_ITEM_STATUSES, WorkItemListItem, bulkSummary, groupByMilestone, groupByStatus, orderAfterDrop,
+    Milestone, WORK_ITEM_STATUSES, WorkItemListItem, bulkSummary, groupByMilestone, groupByStatus, nextStatus, orderAfterDrop,
     previousItemOf,
 } from './work-item';
 
@@ -60,6 +60,15 @@ describe('orderAfterDrop', () => {
     it('puts the item at the end when dropped on the group, also when it comes from another group', () => {
         expect(orderAfterDrop([1, 2], 1, null)).toEqual([2, 1]);
         expect(orderAfterDrop([1, 2], 7, 2)).toEqual([1, 7, 2]);
+    });
+});
+
+describe('nextStatus', () => {
+    it('goes one step towards Tamamlandı and stops there', () => {
+        expect(nextStatus('Backlog')).toBe('Todo');
+        expect(nextStatus('InReview')).toBe('Done');
+        expect(nextStatus('Done')).toBeNull();
+        expect(nextStatus('Canceled')).toBeNull();
     });
 });
 

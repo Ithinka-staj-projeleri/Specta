@@ -7,7 +7,7 @@
     z-index: 100;
     display: flex;
     justify-content: flex-end;
-    background: rgba(0, 0, 0, .25);
+    background: var(--overlay);
 }
 
 .panel {
@@ -20,7 +20,7 @@
     padding: 20px 24px;
     overflow-y: auto;
     background: var(--panel);
-    box-shadow: -6px 0 20px rgba(0, 0, 0, .12);
+    box-shadow: -6px 0 20px var(--shadow);
 }
 
 .panel-head {

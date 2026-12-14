@@ -10,6 +10,7 @@ import { PASSWORD_MIN_LENGTH, generateTemporaryPassword } from '../models/passwo
 import { ManagedUser } from '../models/managed-user';
 import { UserAdminService } from '../user-admin.service';
 import { UserFormComponent } from '../user-form/user-form.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/users (company administrator): every user of the company, inactive ones too; add, edit, give a temporary
@@ -17,7 +18,7 @@ import { UserFormComponent } from '../user-form/user-form.component';
  */
 @Component({
     selector: 'app-user-admin-page',
-    imports: [FormsModule, EmptyStateComponent, StatusBadgeComponent, UserFormComponent],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, StatusBadgeComponent, UserFormComponent],
     templateUrl: './user-admin-page.component.html',
     styleUrl: './user-admin-page.component.scss',
 })

@@ -6,6 +6,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { LabelService } from '../label.service';
 import { LABEL_COLORS, Label, labelTextColor } from '../models/label';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/labels (company administrator): the company's labels for work items (karar 5); add, edit, deactivate.
@@ -13,7 +14,7 @@ import { LABEL_COLORS, Label, labelTextColor } from '../models/label';
  */
 @Component({
     selector: 'app-label-admin-page',
-    imports: [FormsModule, EmptyStateComponent, StatusBadgeComponent],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, StatusBadgeComponent],
     templateUrl: './label-admin-page.component.html',
     styleUrl: './label-admin-page.component.scss',
 })
@@ -69,7 +70,7 @@ export class LabelAdminPageComponent {
                 this.editing.set(undefined);
                 this.labels.reload();
             },
-            // A taken name (409) comes as an alert; field errors are shown under the fields.
+            // A taken name (409) comes as a message; field errors are shown under the fields.
             error: err => {
                 this.saving.set(false);
                 this.errors.set(fieldErrorsOf(err));

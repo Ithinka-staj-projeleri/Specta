@@ -87,7 +87,7 @@
         } @else if (meeting.error()) {
         <p class="muted">Tutanak yüklenemedi.</p>
         } @else {
-        <p class="muted">Yükleniyor…</p>
+        <app-skeleton [rows]="3" />
         }
 
         <div class="dialog-actions">

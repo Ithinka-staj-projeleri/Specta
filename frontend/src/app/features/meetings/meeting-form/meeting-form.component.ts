@@ -17,6 +17,8 @@ import {
     MeetingType,
     UpdateMeeting,
 } from '../models/meeting';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { ToastService } from '../../../shared/services/toast.service';
 
 type OwnerKind = 'user' | 'name';
 
@@ -48,11 +50,12 @@ function clean(value: string): string | null {
  */
 @Component({
     selector: 'app-meeting-form',
-    imports: [ReactiveFormsModule, MeetingAssistantComponent],
+    imports: [SkeletonComponent, ReactiveFormsModule, MeetingAssistantComponent],
     templateUrl: './meeting-form.component.html',
     styleUrl: './meeting-form.component.scss',
 })
 export class MeetingFormComponent implements OnInit {
+    private readonly toast = inject(ToastService);
     private readonly meetingService = inject(MeetingService);
     private readonly fb = inject(FormBuilder);
 
@@ -383,6 +386,7 @@ export class MeetingFormComponent implements OnInit {
         request.subscribe({
             next: meeting => {
                 this.saving.set(false);
+                this.toast.success('Tutanak kaydedildi.');
                 this.saved.emit(meeting);
             },
             error: err => {

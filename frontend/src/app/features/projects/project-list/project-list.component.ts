@@ -18,6 +18,7 @@ import {
 import { PagedResult } from '../../../shared/models/paged-result';
 import { ProjectFilter, ProjectListItem, ProjectStatus } from '../project.model';
 import { ProjectService } from '../project.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * Faz 8 (karar 17c): requests and projects are one list. The tabs are Talepler (Değerlendirmede), Aktif (Planlandı and
@@ -39,7 +40,7 @@ const PAGE_SIZE = 20;
  */
 @Component({
   selector: 'app-project-list',
-  imports: [DatePipe, RouterLink, EmptyStateComponent, PaginationComponent, StatusBadgeComponent],
+  imports: [SkeletonComponent, DatePipe, RouterLink, EmptyStateComponent, PaginationComponent, StatusBadgeComponent],
   templateUrl: './project-list.component.html',
   styleUrl: './project-list.component.scss',
 })

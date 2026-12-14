@@ -45,11 +45,11 @@
         <b>{{ d.summary.overdueProjects }}</b>
         <span class="hint">Bitiş tarihi geçmiş</span>
       </div>
-      <div class="card stat" [class.alert]="d.summary.highRisks > 0">
+      <button type="button" class="card stat" [class.alert]="d.summary.highRisks > 0" (click)="highRisks.scrollIntoView({ block: 'center' })">
         <span class="label">Yüksek riskler</span>
         <b>{{ d.summary.highRisks }}</b>
         <span class="hint">Skor 15 ve üstü, kapanmamış</span>
-      </div>
+      </button>
       <div class="card stat" [class.accent]="d.summary.unplannedRequirements > 0">
         <span class="label">Göreve dökülmemiş gereksinimler</span>
         <b>{{ d.summary.unplannedRequirements }}</b>
@@ -76,7 +76,8 @@
         } @else {
           <ul class="rows">
             @for (item of d.myWorkItems.items; track item.id) {
-              <li>
+              <li class="task">
+                <app-finish-button [name]="item.code + ' ' + item.title" [busy]="finishing().has(item.id)" (finish)="finish(item)" />
                 <a [routerLink]="['/projects', item.project.id]" [queryParams]="{ tab: 'work-items', id: item.id }">
                   <span class="main">
                     <span class="code">{{ item.project.code }} · {{ item.code }}</span>
@@ -202,7 +203,7 @@
     </section>
 
     <!-- ---- High risks ---- -->
-    <section class="card panel">
+    <section class="card panel" #highRisks>
       <h3>Yüksek riskler <span class="count">{{ d.highRisks.totalCount }}</span></h3>
       @if (d.highRisks.items.length === 0) {
         <p class="empty">Yüksek risk yok.</p>
@@ -322,5 +323,5 @@
     </div>
   </div>
 } @else {
-  <app-empty-state message="Yükleniyor…" />
+  <app-skeleton />
 }

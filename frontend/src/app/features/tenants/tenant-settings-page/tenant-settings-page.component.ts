@@ -6,6 +6,7 @@ import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { AI_ASSISTANT_LABELS } from '../models/tenant';
 import { TenantService } from '../tenant.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/settings (company administrator): the company's AI switches and what they mean, its model and monthly limit,
@@ -14,7 +15,7 @@ import { TenantService } from '../tenant.service';
  */
 @Component({
     selector: 'app-tenant-settings-page',
-    imports: [FormsModule, DecimalPipe, EmptyStateComponent],
+    imports: [SkeletonComponent, FormsModule, DecimalPipe, EmptyStateComponent],
     templateUrl: './tenant-settings-page.component.html',
     styleUrl: './tenant-settings-page.component.scss',
 })

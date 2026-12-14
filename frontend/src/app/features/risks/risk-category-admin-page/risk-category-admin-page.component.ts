@@ -6,6 +6,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { RiskCategoryOption } from '../models/risk';
 import { RiskCategoryService } from '../risk-category.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/risk-categories (company administrator): the company's risk categories; add, rename, deactivate.
@@ -13,7 +14,7 @@ import { RiskCategoryService } from '../risk-category.service';
  */
 @Component({
     selector: 'app-risk-category-admin-page',
-    imports: [FormsModule, EmptyStateComponent, StatusBadgeComponent],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, StatusBadgeComponent],
     templateUrl: './risk-category-admin-page.component.html',
     styleUrl: '../../work-items/label-admin-page/label-admin-page.component.scss',
 })
@@ -63,7 +64,7 @@ export class RiskCategoryAdminPageComponent {
                 this.editing.set(undefined);
                 this.categories.reload();
             },
-            // A taken name (409) comes as an alert; field errors are shown under the fields.
+            // A taken name (409) comes as a message; field errors are shown under the fields.
             error: err => {
                 this.saving.set(false);
                 this.errors.set(fieldErrorsOf(err));

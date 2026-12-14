@@ -7,6 +7,7 @@ import { LocalDatePipe } from '../../../shared/pipes/local-date-pipe';
 import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, displayValue, entityLabel, fieldLabel } from '../audit-labels';
 import { AuditService } from '../audit.service';
 import { AuditEntityType, AuditLog } from '../models/audit-log';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /** Long texts (descriptions, agendas) are cut in the list; the full value is in the tooltip. */
 const MAX_VALUE_LENGTH = 160;
@@ -17,7 +18,7 @@ const MAX_VALUE_LENGTH = 160;
  */
 @Component({
     selector: 'app-audit-log',
-    imports: [FormsModule, EmptyStateComponent, PaginationComponent, LocalDatePipe],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, PaginationComponent, LocalDatePipe],
     templateUrl: './audit-log.component.html',
     styleUrl: './audit-log.component.scss',
 })

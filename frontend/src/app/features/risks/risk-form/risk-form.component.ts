@@ -16,17 +16,20 @@ import { RiskCategoryService } from '../risk-category.service';
 import { RiskService } from '../risk.service';
 import { AgentService } from '../../agents/agent.service';
 import { RiskAssessmentSuggestion, SuggestedRisk } from '../../agents/models/risk-suggestions';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { ToastService } from '../../../shared/services/toast.service';
 
 type Field = 'title' | 'description' | 'categoryId' | 'probability' | 'impact' | 'mitigation' | 'ownerUserId' | 'status';
 
 /** Add or edit a risk. The status can be changed only when editing; a new risk starts as Open. */
 @Component({
     selector: 'app-risk-form',
-    imports: [ReactiveFormsModule, StatusBadgeComponent, CopyLinkButtonComponent],
+    imports: [SkeletonComponent, ReactiveFormsModule, StatusBadgeComponent, CopyLinkButtonComponent],
     templateUrl: './risk-form.component.html',
     styleUrl: './risk-form.component.scss',
 })
 export class RiskFormComponent implements OnInit {
+    private readonly toast = inject(ToastService);
     private readonly riskService = inject(RiskService);
     private readonly agentService = inject(AgentService);
     private readonly fb = inject(FormBuilder);
@@ -239,6 +242,7 @@ export class RiskFormComponent implements OnInit {
         request.subscribe({
             next: risk => {
                 this.saving.set(false);
+                this.toast.success('Risk kaydedildi.');
                 this.saved.emit(risk);
             },
             error: err => {

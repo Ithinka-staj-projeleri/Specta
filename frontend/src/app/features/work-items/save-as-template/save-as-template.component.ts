@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { ProjectTemplate } from '../models/project-template';
 import { ProjectTemplateService } from '../project-template.service';
+import { ToastService } from '../../../shared/services/toast.service';
 
 /**
  * "Şablon olarak kaydet" on the Görevler tab (company administrator): a new template from the project's active
@@ -38,7 +39,7 @@ import { ProjectTemplateService } from '../project-template.service';
     `,
     styles: `
         .overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-start; justify-content: center;
-            padding: 48px 16px; background: rgba(0, 0, 0, .4); }
+            padding: 48px 16px; background: var(--overlay); }
         .dialog { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 480px; padding: 20px 24px;
             border-radius: var(--r); background: var(--panel); }
         h3 { margin: 0; }
@@ -50,11 +51,12 @@ import { ProjectTemplateService } from '../project-template.service';
         .actions { display: flex; justify-content: flex-end; gap: 8px; }
         .button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
             color: var(--fg); font: inherit; cursor: pointer; }
-        .button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+        .button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-solid); }
         .button:disabled { opacity: .5; cursor: not-allowed; }
     `,
 })
 export class SaveAsTemplateComponent {
+    private readonly toast = inject(ToastService);
     private readonly service = inject(ProjectTemplateService);
 
     readonly projectId = input.required<number>();
@@ -76,10 +78,11 @@ export class SaveAsTemplateComponent {
             return;
         }
         this.saving.set(true);
-        // A taken name (409) comes as an alert from the error interceptor.
+        // A taken name (409) comes as a message from the error interceptor.
         this.service.fromProject(this.projectId(), this.name.trim(), this.description.trim() || null).subscribe({
             next: template => {
                 this.saving.set(false);
+                this.toast.success('Şablon kaydedildi.');
                 this.saved.emit(template);
             },
             error: err => {

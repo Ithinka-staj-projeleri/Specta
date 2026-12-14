@@ -16,7 +16,7 @@
         </div>
 
         @if (loading()) {
-        <p class="muted">Yükleniyor…</p>
+        <app-skeleton [rows]="3" />
         } @else {
         <label class="field" [class.invalid]="errorFor('title')">
             Başlık

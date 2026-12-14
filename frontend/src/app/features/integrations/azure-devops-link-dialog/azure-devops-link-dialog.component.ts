@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { AzureDevOpsService } from '../azure-devops.service';
 import { AzureDevOpsProjectLink } from '../models/azure-devops';
+import { ToastService } from '../../../shared/services/toast.service';
 
 /**
  * Links the project to an Azure DevOps project (Proje Yönetimi): the Azure project, the work item type new tasks open as,
@@ -17,6 +18,7 @@ import { AzureDevOpsProjectLink } from '../models/azure-devops';
     styleUrl: './azure-devops-link-dialog.component.scss',
 })
 export class AzureDevOpsLinkDialogComponent implements OnInit {
+    private readonly toast = inject(ToastService);
     private readonly service = inject(AzureDevOpsService);
 
     readonly projectId = input.required<number>();
@@ -81,6 +83,7 @@ export class AzureDevOpsLinkDialogComponent implements OnInit {
         }).subscribe({
             next: link => {
                 this.saving.set(false);
+                this.toast.success('Azure DevOps bağlantısı kaydedildi.');
                 this.saved.emit(link);
             },
             error: err => {

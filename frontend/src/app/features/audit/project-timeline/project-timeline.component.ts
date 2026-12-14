@@ -7,6 +7,7 @@ import { MEETING_TYPE_LABELS } from '../../meetings/models/meeting';
 import { PROJECT_STATUS_LABELS } from '../../../shared/models/project-status';
 import { AuditService } from '../audit.service';
 import { TimelineEvent, TimelineEventKind } from '../models/timeline';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /** The project detail tab each kind of event opens. */
 const TAB_OF: Record<TimelineEventKind, string | null> = {
@@ -30,7 +31,7 @@ interface TimelineDay {
  */
 @Component({
     selector: 'app-project-timeline',
-    imports: [RouterLink, EmptyStateComponent, PaginationComponent],
+    imports: [SkeletonComponent, RouterLink, EmptyStateComponent, PaginationComponent],
     templateUrl: './project-timeline.component.html',
     styleUrl: './project-timeline.component.scss',
 })

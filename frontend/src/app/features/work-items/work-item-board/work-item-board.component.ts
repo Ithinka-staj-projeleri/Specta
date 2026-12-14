@@ -1,6 +1,6 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { DateOnlyPipe } from '../../../shared/pipes/date-only.pipe';
-import { WorkItemGroup, WorkItemListItem } from '../models/work-item';
+import { WORK_ITEM_STATUS_LABELS, WorkItemGroup, WorkItemListItem, WorkItemStatus, nextStatus } from '../models/work-item';
 import {
     WorkItemAssigneesComponent, WorkItemAttachmentCountComponent, WorkItemLabelsComponent, WorkItemLockComponent,
     WorkItemPriorityComponent, WorkItemStatusComponent,
@@ -29,4 +29,18 @@ export class WorkItemBoardComponent {
     readonly menu = output<{ event: MouseEvent; item: WorkItemListItem }>();
     readonly dragStarted = output<{ event: DragEvent; item: WorkItemListItem }>();
     readonly dropped = output<{ event: DragEvent; group: WorkItemGroup }>();
+    readonly moved = output<{ item: WorkItemListItem; status: WorkItemStatus }>();
+
+    protected readonly statusLabels = WORK_ITEM_STATUS_LABELS;
+    protected readonly nextStatus = nextStatus;
+
+    /** The column a card is held over. */
+    protected readonly over = signal<string | null>(null);
+
+    /** Moving onto a card inside the column also fires dragleave: only leaving the column counts. */
+    protected leave(event: DragEvent): void {
+        if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) {
+            this.over.set(null);
+        }
+    }
 }

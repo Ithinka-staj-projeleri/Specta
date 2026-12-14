@@ -15,7 +15,7 @@ import { AZURE_DEVOPS_SYNC_STATUS_LABELS } from '../models/azure-devops';
         }
     `,
     styles: `
-        .badge { padding: 0 6px; border: 1px solid #0078d4; border-radius: 4px; color: #0078d4; font-size: 12px; white-space: nowrap; }
+        .badge { padding: 0 6px; border: 1px solid var(--info); border-radius: 4px; color: var(--info); font-size: 12px; white-space: nowrap; }
         .badge.waiting { opacity: .6; }
         .badge.failed { border-color: var(--bad); color: var(--bad); }
     `,

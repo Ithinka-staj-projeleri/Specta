@@ -1,12 +1,20 @@
 <div class="brand">
-    <b>Specta</b>
-    @if (subtitle()) { <span>{{ subtitle() }}</span> }
+    <img [src]="collapsed() ? 'favicon.svg' : 'specta-logo.svg'" [class.mark]="collapsed()" alt="Specta" />
+    @if (subtitle() && !collapsed()) { <span>{{ subtitle() }}</span> }
 </div>
-<nav>
+<nav aria-label="Ana menü">
     @for (group of groups(); track group.title) {
     <h6>{{ group.title }}</h6>
     @for (item of group.items; track item.path) {
-    <a [routerLink]="item.path" routerLinkActive="on">{{ item.label }}</a>
+    <a [routerLink]="item.path" routerLinkActive="on" [title]="collapsed() ? item.label : ''">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconOf(item.path)" /></svg>
+        <span class="label">{{ item.label }}</span>
+    </a>
     }
     }
 </nav>
+<button type="button" class="fold" [attr.aria-expanded]="!collapsed()" [attr.aria-label]="collapsed() ? 'Menüyü genişlet' : 'Menüyü daralt'"
+    [title]="collapsed() ? 'Menüyü genişlet' : ''" (click)="toggle()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="collapsed() ? 'M9 6l6 6l-6 6' : 'M15 6l-6 6l6 6'" /></svg>
+    <span class="label">Menüyü daralt</span>
+</button>

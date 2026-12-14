@@ -1,6 +1,7 @@
 <div class="board">
     @for (group of groups(); track group.key) {
-    <section class="column" (dragover)="$event.preventDefault()" (drop)="dropped.emit({ event: $event, group })">
+    <section class="column" [class.over]="over() === group.key" (dragover)="$event.preventDefault(); over.set(group.key)"
+        (dragleave)="leave($event)" (drop)="over.set(null); dropped.emit({ event: $event, group })">
         <header class="column-head">
             <app-work-item-status [status]="group.status!" />
             <b>{{ group.title }}</b>
@@ -8,7 +9,7 @@
         </header>
         @for (item of group.items; track item.id) {
         <article class="card" [class.selected]="selected().has(item.id)" [draggable]="draggable()"
-            (dragstart)="dragStarted.emit({ event: $event, item })" (contextmenu)="menu.emit({ event: $event, item })">
+            (dragstart)="dragStarted.emit({ event: $event, item })" (dragend)="over.set(null)" (contextmenu)="menu.emit({ event: $event, item })">
             <div class="card-top">
                 <span class="code">{{ item.code }}</span>
                 @if (item.isBlocked) { <app-work-item-lock /> }
@@ -22,8 +23,17 @@
                 <app-work-item-labels [labels]="item.labels" />
                 @if (item.dueDate) { <span class="due muted small">{{ item.dueDate | dateOnly }}</span> }
                 <app-work-item-assignees [assignees]="item.assignees" />
+                <!-- The same change without dragging: for the keyboard and for touch. -->
+                @if (draggable() && nextStatus(item.status); as next) {
+                <button type="button" class="next" [title]="statusLabels[next] + ' durumuna al'"
+                    [attr.aria-label]="item.code + ': ' + statusLabels[next] + ' durumuna al'" (click)="moved.emit({ item, status: next })">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6l-6 6" /></svg>
+                </button>
+                }
             </div>
         </article>
+        } @empty {
+        <p class="empty small">Görev yok</p>
         }
     </section>
     }

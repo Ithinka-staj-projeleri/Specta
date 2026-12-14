@@ -5,6 +5,7 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 import { CUSTOM_FIELD_TYPE_LABELS, CustomField } from '../custom-field';
 import { CustomFieldService } from '../custom-field.service';
 import { CustomFieldFormComponent } from '../custom-field-form/custom-field-form.component';
+import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/request-fields (company administrator): the fields the company adds to its request form (Faz 7 · A6),
@@ -12,7 +13,7 @@ import { CustomFieldFormComponent } from '../custom-field-form/custom-field-form
  */
 @Component({
   selector: 'app-custom-field-admin-page',
-  imports: [EmptyStateComponent, StatusBadgeComponent, CustomFieldFormComponent],
+  imports: [SkeletonComponent, EmptyStateComponent, StatusBadgeComponent, CustomFieldFormComponent],
   templateUrl: './custom-field-admin-page.component.html',
   styleUrl: './custom-field-admin-page.component.scss',
 })

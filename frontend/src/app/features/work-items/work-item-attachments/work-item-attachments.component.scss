@@ -60,18 +60,18 @@
     text-align: center;
 
     &.pdf {
-        background: #fbe3e1;
-        color: #a3302a;
+        background: var(--bad-soft);
+        color: var(--bad);
     }
 
     &.word {
-        background: #e0eaf8;
-        color: #2b579a;
+        background: var(--info-soft);
+        color: var(--info);
     }
 
     &.excel {
-        background: #dcf1e3;
-        color: #1d6f42;
+        background: var(--ok-soft);
+        color: var(--ok);
     }
 }
 

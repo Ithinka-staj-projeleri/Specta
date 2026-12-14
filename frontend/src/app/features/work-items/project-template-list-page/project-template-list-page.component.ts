@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ProjectTemplateService } from '../project-template.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/project-templates (company administrator): the company's project templates, inactive ones too (karar 15b).
@@ -11,7 +12,7 @@ import { ProjectTemplateService } from '../project-template.service';
  */
 @Component({
     selector: 'app-project-template-list-page',
-    imports: [RouterLink, EmptyStateComponent, StatusBadgeComponent],
+    imports: [SkeletonComponent, RouterLink, EmptyStateComponent, StatusBadgeComponent],
     template: `
         <header class="page-head">
             <div>
@@ -61,7 +62,7 @@ import { ProjectTemplateService } from '../project-template.service';
                 </div>
             }
         } @else {
-            <app-empty-state message="Yükleniyor…" />
+            <app-skeleton />
         }
     `,
     styleUrl: './project-template-list-page.component.scss',

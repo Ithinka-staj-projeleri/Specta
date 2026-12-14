@@ -96,9 +96,9 @@ button.box {
 }
 
 .level {
-  &.high { background: #f8dedc; color: var(--bad); }
-  &.medium { background: #fbefd9; color: var(--warn); }
-  &.low { background: #dcf1e3; color: var(--ok); }
+  &.high { background: var(--bad-soft); color: var(--bad); }
+  &.medium { background: var(--warn-soft); color: var(--warn); }
+  &.low { background: var(--ok-soft); color: var(--ok); }
 }
 
 .bar {

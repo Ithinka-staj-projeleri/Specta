@@ -13,6 +13,8 @@ import { RequirementService } from '../requirement.service';
 import { WorkItemLink } from '../../work-items/models/work-item';
 import { WorkItemStatusComponent } from '../../work-items/work-item-marks.component';
 import { WorkItemService } from '../../work-items/work-item.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { ToastService } from '../../../shared/services/toast.service';
 
 type Field = 'typeId' | 'priority' | 'title' | 'description' | 'acceptanceCriteria';
 
@@ -24,11 +26,12 @@ const MAX_LENGTHS = { title: 300, description: 4000, acceptanceCriteria: 4000 } 
  */
 @Component({
   selector: 'app-requirement-form',
-  imports: [ReactiveFormsModule, CopyLinkButtonComponent, RouterLink, WorkItemStatusComponent],
+  imports: [SkeletonComponent, ReactiveFormsModule, CopyLinkButtonComponent, RouterLink, WorkItemStatusComponent],
   templateUrl: './requirement-form.component.html',
   styleUrl: './requirement-form.component.scss',
 })
 export class RequirementFormComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly _requirementService = inject(RequirementService);
   private readonly _fb = inject(FormBuilder);
 
@@ -198,6 +201,7 @@ export class RequirementFormComponent implements OnInit {
     request.subscribe({
       next: (requirement) => {
         this.saving.set(false);
+        this.toast.success('Gereksinim kaydedildi.');
         this.saved.emit(requirement);
       },
       error: (err) => {
