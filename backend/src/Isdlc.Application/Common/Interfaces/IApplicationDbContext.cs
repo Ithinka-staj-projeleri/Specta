@@ -1,4 +1,5 @@
 using Isdlc.Domain.Agents;
+using Isdlc.Domain.Automations;
 using Isdlc.Domain.Audit;
 using Isdlc.Domain.Chat;
 using Isdlc.Domain.Identity;
@@ -40,6 +41,8 @@ public interface IApplicationDbContext
     DbSet<Notification> Notifications { get; }
     DbSet<CustomField> CustomFields { get; }
     DbSet<AiUsage> AiUsages { get; }
+    DbSet<AutomationSetting> AutomationSettings { get; }
+    DbSet<AutomationRun> AutomationRuns { get; }
     DbSet<Milestone> Milestones { get; }
     DbSet<WorkItem> WorkItems { get; }
     DbSet<WorkItemAssignee> WorkItemAssignees { get; }

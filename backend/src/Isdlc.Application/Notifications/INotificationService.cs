@@ -12,4 +12,10 @@ public interface INotificationService
     Task NotifyPermissionAsync(Permission permission, int projectId, string message, CancellationToken cancellationToken);
 
     Task NotifyUsersAsync(IEnumerable<int> userIds, int projectId, string message, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A message of the assistant, written in the background as the user it works for (the request triage): that user gets
+    /// it too, since it is not their own action.
+    /// </summary>
+    Task NotifyFromAssistantAsync(IEnumerable<int> userIds, int projectId, string message, CancellationToken cancellationToken);
 }

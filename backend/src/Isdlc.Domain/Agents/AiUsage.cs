@@ -60,4 +60,10 @@ public enum AiAssistant
 
     /// <summary>An answer of the assistant in Mesajlar (docs/chat.md → 2).</summary>
     Chat,
+
+    /// <summary>The first look at a new request, run in the background (docs/automations.md).</summary>
+    RequestTriage,
+
+    /// <summary>Decisions and actions suggested from saved minutes, run in the background (docs/automations.md).</summary>
+    MeetingActions,
 }

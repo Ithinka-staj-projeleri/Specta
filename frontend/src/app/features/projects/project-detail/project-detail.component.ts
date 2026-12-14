@@ -20,6 +20,7 @@ import { AzureDevOpsProjectBarComponent } from '../../integrations/azure-devops-
 import { AzureDevOpsProjectStore } from '../../integrations/azure-devops-project.store';
 import { ProjectSummaryComponent } from '../project-summary/project-summary.component';
 import { ProjectStatusPanelComponent } from '../project-status-panel/project-status-panel.component';
+import { RequestTriageCardComponent } from '../request-triage-card/request-triage-card.component';
 import { takesRecords } from '../../../shared/models/project-status';
 import {
   PROJECT_PRIORITY_LABELS,
@@ -58,6 +59,7 @@ type DetailTab =
     EmptyStateComponent,
     StatusBadgeComponent,
     ProjectStatusPanelComponent,
+    RequestTriageCardComponent,
     OpenIssueListComponent,
     MeetingListComponent,
     RequirementListComponent,

@@ -39,6 +39,13 @@ public sealed class RecordingNotificationService : INotificationService
         Sent.Add(new SentNotification(null, userIds.ToList(), projectId, message));
         return Task.CompletedTask;
     }
+
+    public Task NotifyFromAssistantAsync(
+        IEnumerable<int> userIds, int projectId, string message, CancellationToken cancellationToken)
+    {
+        Sent.Add(new SentNotification(null, userIds.ToList(), projectId, message));
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>One notification: to everyone with a permission, or to a list of users.</summary>

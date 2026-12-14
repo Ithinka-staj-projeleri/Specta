@@ -1,0 +1,127 @@
+@use '../../../shared/styles/ui' as ui;
+@use '../../../shared/styles/admin';
+
+@include admin.page;
+
+.notice {
+    @include ui.card;
+    padding: 10px 14px;
+    border-left: 3px solid var(--warn);
+    margin: 0 0 16px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 16px;
+}
+
+.card {
+    @include ui.card;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-left: 3px solid var(--border);
+
+    &.on {
+        border-left-color: var(--info);
+    }
+
+    p {
+        margin: 0;
+    }
+
+    h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    h4 {
+        margin: 0 0 4px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--muted);
+    }
+
+    ul {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 13px;
+    }
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.switch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+
+    &.disabled {
+        cursor: default;
+        color: var(--muted);
+    }
+}
+
+.trigger {
+    font-size: 13px;
+}
+
+.lists {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.stats {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.runs {
+    margin-top: 28px;
+
+    table {
+        @include ui.table;
+    }
+}
+
+.runs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+
+    h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+}
+
+.filter {
+    padding: 4px 8px;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.muted,
+.hint {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.error {
+    color: var(--bad);
+}

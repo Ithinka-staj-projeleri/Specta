@@ -8,6 +8,7 @@ Endpoints:
     POST /v1/risk/suggestions       risks found in a text, scored and with a preventive action (nothing is saved)
     POST /v1/risk/assessment        probability, impact and preventive action for one risk a person typed
     POST /v1/request/draft          the request form filled from the e-mail the request came with
+    POST /v1/request/triage         is a new request ready for a decision, is one thing missing, is it a duplicate
     POST /v1/template/draft         a project template (milestones, work items, links) from a company's process text
     POST /v1/meeting/transcribe     a meeting recording (raw bytes) as text, on this machine (needs requirements-audio.txt)
     POST /v1/knowledge/documents    a company document split into passages and indexed for the knowledge base
@@ -41,7 +42,7 @@ from isdlc_ai.agents.base import AgentOutputError, RunInfo
 from isdlc_ai.agents.chat_agent import ChatAgent, ChatMessage
 from isdlc_ai.agents.knowledge_agent import KnowledgeAgent
 from isdlc_ai.agents.meeting_agent import MeetingAgent, MeetingInput
-from isdlc_ai.agents.request_agent import RequestAgent
+from isdlc_ai.agents.request_agent import OtherRequest, RequestAgent, TriageRequest
 from isdlc_ai.agents.risk_agent import RiskAgent, RiskInput
 from isdlc_ai.agents.template_agent import TemplateAgent
 from isdlc_ai.config import Settings, load_settings
@@ -204,6 +205,41 @@ class RequestDraftResponse(CamelModel):
     priority: str | None  # Low, Medium, High or Urgent
     due_date: date | None
     warnings: list[str]
+    run: RunDto
+    usage: UsageDto | None = None
+
+
+# Other requests sent with a triage: the company's newest ones that are still open.
+MAX_TRIAGE_OTHERS = 100
+
+
+class TriageRequestDto(CamelModel):
+    code: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=MAX_NOTES)
+    type: str = Field(pattern="^(Unsure|Bug|Discussion|Feature)$")
+    priority: str | None = Field(default=None, max_length=20)
+    due_date: date | None = None
+
+
+class TriageOtherDto(CamelModel):
+    code: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=MAX_NOTES)
+    status: str = Field(max_length=30)
+
+
+class RequestTriageRequest(CamelModel):
+    model: str | None = Field(default=None, max_length=100)
+    request: TriageRequestDto
+    others: list[TriageOtherDto] = Field(default_factory=list, max_length=MAX_TRIAGE_OTHERS)
+
+
+class RequestTriageResponse(CamelModel):
+    outcome: str  # ready, missing_info or duplicate
+    suggested_type: str | None  # Bug, Discussion or Feature; never the request's current type
+    duplicate_of: str | None  # the code of one of the others; only with duplicate
+    message: str | None  # null: nothing needs saying
     run: RunDto
     usage: UsageDto | None = None
 
@@ -515,6 +551,30 @@ def create_app(
             priority=draft.priority,
             due_date=draft.due_date,
             warnings=draft.warnings,
+            run=_run_dto(result.run),
+            usage=_usage([result.run]),
+        )
+
+    @app.post(
+        "/v1/request/triage",
+        response_model=RequestTriageResponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(check_key)],
+    )
+    def request_triage(request: RequestTriageRequest) -> RequestTriageResponse:
+        agent = RequestAgent(make_llm(request.model))
+        own = request.request
+        result = _run(lambda: agent.triage(
+            TriageRequest(own.code, own.name, own.description, own.type, own.priority, own.due_date),
+            [OtherRequest(o.code, o.name, o.description, o.status) for o in request.others],
+        ))
+
+        triage = result.triage
+        return RequestTriageResponse(
+            outcome=triage.outcome,
+            suggested_type=triage.suggested_type,
+            duplicate_of=triage.duplicate_of,
+            message=triage.message,
             run=_run_dto(result.run),
             usage=_usage([result.run]),
         )

@@ -1,13 +1,17 @@
-"""Request agent: fills the new request form from the e-mail a request came with.
+"""Request agent: fills the new request form from the e-mail a request came with, and triages a new request.
 
-Task:
+Tasks:
     draft_from_email   title, description (with who sent it), type, priority and due date
+    triage             is the new request ready for a decision, is one thing missing, does another request ask the same
 
 The agent never saves anything. The form fills only the fields the person has not filled; the person saves.
+A triage is shown on the request; a suggested type is saved only when a person applies it.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -35,6 +39,22 @@ class RequestLlmOutput(BaseModel):
 
 FROM_EMAIL = Task("request.from_email", "request/from_email.v2", RequestLlmOutput)
 
+# A triage message is one sentence or one question.
+MAX_TRIAGE_MESSAGE = 500
+# The request's own text and each other request as the model reads them; the rest is cut.
+MAX_TRIAGE_DESCRIPTION = 6000
+MAX_OTHER_DESCRIPTION = 300
+
+
+class TriageLlmOutput(BaseModel):
+    outcome: Literal["ready", "missing_info", "duplicate"]
+    suggested_type: str | None = Field(default=None, description="Bug, Feature or Discussion")
+    duplicate_of: str | None = Field(default=None, description="No of the other request asking the same")
+    message: str | None = None
+
+
+TRIAGE = Task("request.triage", "request/triage.v1", TriageLlmOutput)
+
 
 @dataclass
 class RequestDraft:
@@ -49,6 +69,38 @@ class RequestDraft:
 @dataclass
 class RequestDraftResult:
     draft: RequestDraft
+    run: RunInfo
+
+
+@dataclass
+class TriageRequest:
+    code: str
+    name: str
+    description: str
+    type: str  # RequestType name
+    priority: str | None = None
+    due_date: date | None = None
+
+
+@dataclass
+class OtherRequest:
+    code: str
+    name: str
+    description: str
+    status: str  # ProjectStatus name
+
+
+@dataclass
+class Triage:
+    outcome: str  # ready, missing_info or duplicate
+    suggested_type: str | None
+    duplicate_of: str | None
+    message: str | None  # null: nothing needs saying
+
+
+@dataclass
+class TriageResult:
+    triage: Triage
     run: RunInfo
 
 
@@ -67,6 +119,30 @@ class RequestAgent:
         ])
         task_run = run_task(self._llm, FROM_EMAIL, message)
         return RequestDraftResult(_checked(task_run.output), task_run.info)
+
+    def triage(self, request: TriageRequest, others: list[OtherRequest]) -> TriageResult:
+        lines = [
+            "Yeni talep:",
+            f"No: {request.code}",
+            f"Başlık: {request.name}",
+            f"Tür: {request.type}",
+        ]
+        if request.priority:
+            lines.append(f"Öncelik: {request.priority}")
+        if request.due_date:
+            lines.append(f"Bitiş tarihi: {request.due_date.isoformat()}")
+        lines += ["Açıklama:", '"""', _cut(request.description, MAX_TRIAGE_DESCRIPTION) or "(boş)", '"""', ""]
+        if others:
+            lines.append("Şirketin diğer talepleri:")
+            for other in others:
+                text = _cut(other.description, MAX_OTHER_DESCRIPTION, one_line=True)
+                lines.append(f"- No {other.code} ({other.status}): {other.name}" + (f" — {text}" if text else ""))
+        else:
+            lines.append("Şirketin diğer talepleri: yok")
+
+        task_run = run_task(self._llm, TRIAGE, "\n".join(lines))
+        codes = {other.code for other in others} - {request.code}
+        return TriageResult(_checked_triage(task_run.output, request.type, codes), task_run.info)
 
 
 def _checked(output: RequestLlmOutput) -> RequestDraft:
@@ -107,3 +183,33 @@ def _checked(output: RequestLlmOutput) -> RequestDraft:
         due_date=due_date,
         warnings=warnings,
     )
+
+
+def _cut(value: str | None, limit: int, one_line: bool = False) -> str:
+    value = " ".join((value or "").split()) if one_line else (value or "").strip()
+    return value if len(value) <= limit else value[:limit].rstrip() + "…"
+
+
+def _checked_triage(output: TriageLlmOutput, current_type: str, codes: set[str]) -> Triage:
+    """Keeps only what the request can take: a type it does not have, a request in the list, one short message."""
+    message = (output.message or "").strip()
+    message = PLACEHOLDER.sub("", message).strip()
+    if len(message) > MAX_TRIAGE_MESSAGE:
+        message = message[:MAX_TRIAGE_MESSAGE].rstrip() + "…"
+
+    suggested = (output.suggested_type or "").strip()
+    suggested = suggested if suggested in TYPES and suggested != current_type else None
+
+    duplicate_of = re.sub(r"^no\s*", "", (output.duplicate_of or "").strip(), flags=re.IGNORECASE) or None
+    outcome = output.outcome
+    if (outcome == "duplicate" and (duplicate_of not in codes or not message)) or (
+            outcome == "missing_info" and not message):
+        # A request that is not in the list is never pointed at; a question is never empty. The message was written for
+        # that outcome, so it goes too.
+        outcome, message = "ready", ""
+    if outcome != "duplicate":
+        duplicate_of = None
+    if outcome == "ready" and suggested is None:
+        message = ""  # nothing needs saying
+
+    return Triage(outcome, suggested, duplicate_of, message or None)

@@ -71,6 +71,9 @@
         <!-- Proje özeti (Faz 5 · F1): each box opens its tab. -->
         <app-project-status-panel [project]="p" (changed)="project.set($event)" />
 
+        <!-- The assistant's first look at the request (docs/automations.md → 4.1); not shown when it had nothing to say. -->
+        <app-request-triage-card [projectId]="p.id" [readOnly]="readOnly()" (typeApplied)="project.reload()" />
+
         <app-project-summary [projectId]="p.id" (openTab)="selectTab($event)" />
 
         <div class="card">

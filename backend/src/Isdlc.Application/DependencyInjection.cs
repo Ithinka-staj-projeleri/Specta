@@ -1,4 +1,5 @@
 using Isdlc.Application.Agents;
+using Isdlc.Application.Automations;
 using Isdlc.Application.Chat;
 using Isdlc.Application.Dashboard;
 using Isdlc.Application.Audit;
@@ -32,6 +33,15 @@ public static class DependencyInjection
         services.AddScoped<IOpenIssueService, OpenIssueService>();
         services.AddScoped<IMeetingService, MeetingService>();
         services.AddScoped<IAgentService, AgentService>();
+        // Automations (docs/automations.md): each one is a card service and a handler the shared runner calls.
+        services.AddScoped<RequestTriageService>();
+        services.AddScoped<IRequestTriageService>(sp => sp.GetRequiredService<RequestTriageService>());
+        services.AddScoped<IAutomationHandler>(sp => sp.GetRequiredService<RequestTriageService>());
+        services.AddScoped<MeetingActionsService>();
+        services.AddScoped<IMeetingActionsService>(sp => sp.GetRequiredService<MeetingActionsService>());
+        services.AddScoped<IAutomationHandler>(sp => sp.GetRequiredService<MeetingActionsService>());
+        services.AddScoped<IAutomationRunner, AutomationRunner>();
+        services.AddScoped<IAutomationService, AutomationService>();
         services.AddScoped<IChatService, ChatService>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<ITimelineService, TimelineService>();

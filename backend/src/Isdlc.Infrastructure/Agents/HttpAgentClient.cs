@@ -191,6 +191,33 @@ public class HttpAgentClient(
             body.Priority);
     }
 
+    public async Task<RequestTriageAgentResult> TriageRequestAsync(
+        RequestTriageAgentRequest request, CancellationToken cancellationToken)
+    {
+        var own = request.Request;
+        var body = await PostAsync<TriageServiceResponse>(
+            "v1/request/triage",
+            new
+            {
+                model = request.Model,
+                request = new
+                {
+                    code = own.Code, name = own.Name, description = own.Description, type = own.Type,
+                    priority = own.Priority, dueDate = own.DueDate,
+                },
+                others = request.Others.Select(o => new { code = o.Code, name = o.Name, description = o.Description, status = o.Status }),
+            },
+            cancellationToken);
+
+        return new RequestTriageAgentResult(
+            body.Outcome ?? string.Empty,
+            body.SuggestedType,
+            body.DuplicateOf,
+            body.Message,
+            body.Run?.ModelName ?? string.Empty,
+            UsageOf(body.Usage));
+    }
+
     public async Task<TemplateAgentDraft> DraftTemplateAsync(TemplateAgentRequest request, CancellationToken cancellationToken)
     {
         var body = await PostAsync<TemplateServiceResponse>(
@@ -443,6 +470,9 @@ public class HttpAgentClient(
         List<string>? Warnings,
         ServiceRun? Run,
         ServiceUsage? Usage);
+
+    private record TriageServiceResponse(
+        string? Outcome, string? SuggestedType, string? DuplicateOf, string? Message, ServiceRun? Run, ServiceUsage? Usage);
 
     private record TemplateServiceResponse(
         string? Name,

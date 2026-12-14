@@ -36,8 +36,19 @@ public class NotificationService(
         await SendAsync(() => Task.FromResult(requested), projectId, message, cancellationToken);
     }
 
+    public async Task NotifyFromAssistantAsync(
+        IEnumerable<int> userIds, int projectId, string message, CancellationToken cancellationToken)
+    {
+        var requested = userIds.ToList();
+        await SendAsync(() => Task.FromResult(requested), projectId, message, cancellationToken, fromAssistant: true);
+    }
+
     private async Task SendAsync(
-        Func<Task<List<int>>> requestedUserIds, int projectId, string message, CancellationToken cancellationToken)
+        Func<Task<List<int>>> requestedUserIds,
+        int projectId,
+        string message,
+        CancellationToken cancellationToken,
+        bool fromAssistant = false)
     {
         var added = new List<Notification>();
         try
@@ -54,7 +65,8 @@ public class NotificationService(
                 .Select(u => u.Id)
                 .ToListAsync(cancellationToken);
 
-            var recipients = NotificationRules.Recipients(requested, active.ToHashSet(), currentUser.UserId);
+            var recipients = NotificationRules.Recipients(
+                requested, active.ToHashSet(), fromAssistant ? null : currentUser.UserId);
             if (recipients.Count == 0)
             {
                 return;

@@ -1,0 +1,120 @@
+<header class="page-head">
+    <div>
+        <h2>Otomasyonlar</h2>
+        <p class="hint">
+            Asistan kayıtlar açıldığında kendiliğinden çalışır ve yalnızca öneri yapar; öneriyi kaydın üstünde bir kişi
+            uygular. Otomasyonları Şirket Yöneticisi açıp kapatır.
+        </p>
+    </div>
+</header>
+
+@if (list.error()) {
+<app-empty-state message="Otomasyonlar yüklenemedi. Sayfayı yenileyip tekrar deneyin." />
+} @else if (list.hasValue()) {
+@let l = list.value();
+@if (!l.aiAvailable) {
+<p class="notice" role="status">
+    {{ l.aiUnavailableReason }}
+    @if (l.canEdit) { <a routerLink="/admin/settings">Şirket Ayarları</a> }
+</p>
+}
+
+<div class="cards">
+    @for (a of l.items; track a.kind) {
+    <section class="card" [class.on]="a.isEnabled">
+        <div class="card-head">
+            <h3>{{ a.name }}</h3>
+            <label class="switch" [class.disabled]="!l.canEdit">
+                <input type="checkbox" [checked]="a.isEnabled" [disabled]="!l.canEdit || saving() === a.kind"
+                    (change)="toggle(a, $any($event.target).checked)" [attr.aria-label]="a.name + ' açık'" />
+                <span>{{ a.isEnabled ? 'Açık' : 'Kapalı' }}</span>
+            </label>
+        </div>
+        <p>{{ a.description }}</p>
+        <p class="trigger"><b>Ne zaman:</b> {{ a.trigger }}</p>
+
+        <div class="lists">
+            <div>
+                <h4>Yapar</h4>
+                <ul>
+                    @for (d of a.does; track $index) { <li>{{ d }}</li> }
+                </ul>
+            </div>
+            <div>
+                <h4>Asla yapmaz</h4>
+                <ul class="never">
+                    @for (n of a.never; track $index) { <li>{{ n }}</li> }
+                </ul>
+            </div>
+        </div>
+
+        <p class="stats">
+            Bu ay {{ a.monthRunCount }} çalıştırma · {{ a.monthTokens | number }} token
+            @if (a.lastRunAt) { · son çalıştırma {{ a.lastRunAt | localDate }} }
+        </p>
+    </section>
+    }
+</div>
+
+@if (error(); as e) {
+<p class="error" role="alert">{{ e }}</p>
+}
+@if (!l.canEdit) {
+<p class="hint">Otomasyonları yalnızca Şirket Yöneticisi açıp kapatabilir.</p>
+}
+}
+
+<section class="runs">
+    <div class="runs-head">
+        <h3>Çalıştırmalar</h3>
+        <select class="filter" aria-label="Otomasyon" (change)="filter($any($event.target).value || null)">
+            <option value="">Tüm otomasyonlar</option>
+            @for (k of kinds; track k) { <option [value]="k">{{ kindLabels[k] }}</option> }
+        </select>
+    </div>
+
+    @if (runs.error()) {
+    <app-empty-state message="Çalıştırmalar yüklenemedi." />
+    } @else if (runs.hasValue()) {
+    @let r = runs.value();
+    @if (r.items.length) {
+    <table>
+        <thead>
+            <tr>
+                <th>Zaman</th>
+                <th>Otomasyon</th>
+                <th>Kayıt</th>
+                <th>Durum</th>
+                <th>Sonuç</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (run of r.items; track run.id) {
+            <tr>
+                <td class="nowrap">{{ run.createdAt | localDate }}</td>
+                <td>{{ kindLabels[run.kind] }}</td>
+                <td>
+                    <a [routerLink]="['/projects', run.project.id]"
+                        [queryParams]="run.meeting ? { tab: 'meetings', id: run.meeting.id } : {}">
+                        No {{ run.project.code }} · {{ run.project.name }}@if (run.meeting) { · {{ run.meeting.code }} }
+                    </a>
+                </td>
+                <td><app-status-badge [label]="statusLabels[run.status]" [tone]="statusTones[run.status]" /></td>
+                <td>
+                    @if (run.status === 'Failed') {
+                    <span class="error">{{ run.lastError }}</span>
+                    } @else if (run.summary) {
+                    {{ run.summary }}
+                    }
+                    @if (run.resolution) { <span class="muted"> · {{ resolutionLabels[run.resolution] }}</span> }
+                </td>
+            </tr>
+            }
+        </tbody>
+    </table>
+    <app-pagination [page]="page()" [pageSize]="pageSize" [totalCount]="r.totalCount" (pageChange)="page.set($event)" />
+    } @else {
+    <app-empty-state message="Henüz çalıştırma yok. Bir otomasyon açıldıktan sonra yeni kayıtlarda çalışır." />
+    }
+    }
+</section>

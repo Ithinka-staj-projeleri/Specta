@@ -118,6 +118,7 @@ docker compose --profile ai up -d --build
 | `POST /v1/risk/suggestions` | Metinden riskler: bul, puanla, önleyici aksiyon öner (üç model çağrısı). Sözleşme: [risks-api.md](../docs/risks-api.md) → "Yapay zekâ önerileri" |
 | `POST /v1/risk/assessment` | Kişinin yazdığı tek risk için olasılık, etki ve önleyici aksiyon (iki model çağrısı) |
 | `POST /v1/meeting/transcribe` | Toplantı kaydını (gövde: dosyanın kendisi) bu makinede metne çevirir; `requirements-audio.txt` gerekir. Sözleşme: [open-issues-meetings-api.md](../docs/open-issues-meetings-api.md) → "Ses kaydından notlar" |
+| `POST /v1/request/triage` | Yeni talebin ön değerlendirmesi: karara hazır, bir bilgi eksik ya da başka bir taleple aynı (tek model çağrısı). Sözleşme: [automations.md](../docs/automations.md) → 4.1 |
 | `POST /v1/request/draft` | Talep e-postasından Talep Kayıt Formu taslağı (tek model çağrısı). Sözleşme: [projects-api.md](../docs/projects-api.md) → "Yapay zekâ: e-postadan talep taslağı" |
 | `POST /v1/template/draft` | Şirketin süreç metninden proje şablonu taslağı: aşamalar, görevler, bekleme bağlantıları (tek model çağrısı). Sözleşme: [work-items.md](../docs/work-items.md) → "Yapay zekâ: metinden şablon taslağı" |
 | `POST /v1/knowledge/documents` | Bilgi Bankası: belgenin metnini bölümlere ayırıp lokal modelle vektöre çevirir ve şirketin etiketiyle Qdrant'a yazar. Sözleşme: [knowledge-base.md](../docs/knowledge-base.md) |

@@ -1,0 +1,55 @@
+@if (triage(); as t) {
+  <section class="card" aria-labelledby="triage-title">
+    <div class="head">
+      <h3 id="triage-title">Ön değerlendirme</h3>
+      <span class="by">Asistan</span>
+      @if (t.status === 'Done' && t.outcome) {
+        <span class="outcome" [class.attention]="t.outcome !== 'Ready'">{{ outcomeLabels[t.outcome] }}</span>
+      }
+    </div>
+
+    @switch (t.status) {
+      @case ('Pending') {
+        <p class="muted">Asistan talebi inceliyor…</p>
+      }
+      @case ('Failed') {
+        <p class="error">{{ t.lastError || 'Ön değerlendirme yapılamadı.' }}</p>
+        @if (t.canRetry) {
+          <div class="row">
+            <button type="button" class="small" [disabled]="busy()" (click)="retry()">Tekrar dene</button>
+            <button type="button" class="small link" [disabled]="busy()" (click)="dismiss()">Kapat</button>
+          </div>
+        }
+      }
+      @default {
+        @if (t.message) {
+          <p class="message">{{ t.message }}</p>
+        }
+        @if (t.duplicateOf; as d) {
+          <p>
+            Benzer talep:
+            <a [routerLink]="['/projects', d.id]">No {{ d.code }} · {{ d.name }}</a>
+          </p>
+        }
+        @if (t.suggestedType) {
+          <p>Önerilen tür: <b>{{ typeLabels[t.suggestedType] }}</b></p>
+        }
+        @if (!readOnly()) {
+          <div class="row">
+            @if (t.suggestedType) {
+              <button type="button" class="small primary" [disabled]="busy()" (click)="applyType()">
+                Türü {{ typeLabels[t.suggestedType] }} yap
+              </button>
+            }
+            <button type="button" class="small" [disabled]="busy()" (click)="dismiss()">Kapat</button>
+          </div>
+        }
+        <p class="hint">Asistan talepte bir şey değiştirmez; karar ve kayıt sizindir.</p>
+      }
+    }
+
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+  </section>
+}
