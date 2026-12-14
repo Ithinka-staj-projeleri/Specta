@@ -33,6 +33,7 @@ export const routes: Routes = [
             { path: 'open-issues', loadComponent: () => import('./features/open-issues/open-issues-page.component').then(m => m.OpenIssuesPageComponent) },
             { path: 'meetings', loadComponent: () => import('./features/meetings/meetings-page.component').then(m => m.MeetingsPageComponent) },
             { path: 'users/:userId', loadComponent: () => import('./features/identity/user-profile-page/user-profile-page.component').then(m => m.UserProfilePageComponent) },
+            { path: 'automations', loadComponent: () => import('./features/automations/automations-page/automations-page.component').then(m => m.AutomationsPageComponent) },
             { path: 'knowledge-base', loadComponent: () => import('./features/knowledge-base/knowledge-base-page/knowledge-base-page.component').then(m => m.KnowledgeBasePageComponent) },
       { path: 'notifications', loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent) },
             // Süreç İyileştirme was removed (RemoveProcessImprovements); its proposals are projects with the same id.

@@ -51,6 +51,34 @@ public class HttpAgentClientTests
     private static Task<MeetingAgentTranscript> TranscribeAsync(HttpAgentClient client) =>
         client.TranscribeAsync(new MemoryStream("ses"u8.ToArray()), CancellationToken.None);
 
+    // ---- Request triage ----
+
+    [Fact]
+    public async Task TriageRequest_SendsTheRequestAndTheOthersAndReadsTheTriage()
+    {
+        var service = new FakeService(HttpStatusCode.OK, """
+            {"outcome":"duplicate","suggestedType":"Feature","duplicateOf":"19","message":"Aynı ekran.",
+             "run":{"modelName":"gemini-test"},"usage":{"model":"gemini-test","inputTokens":120,"outputTokens":30}}
+            """);
+
+        var triage = await Client(service).TriageRequestAsync(
+            new RequestTriageAgentRequest(
+                new RequestTriageAgentItem("21", "Şoför ekranı", "Teslimat.", "Unsure", "High", new DateOnly(2027, 3, 31)),
+                [new RequestTriageAgentOther("19", "Teslimat ekranı", "Fotoğraf.", "Active")],
+                "gemini-x"),
+            CancellationToken.None);
+
+        Assert.Equal(("duplicate", "Feature", "19", "Aynı ekran.", "gemini-test"),
+            (triage.Outcome, triage.SuggestedType, triage.DuplicateOf, triage.Message, triage.ModelName));
+        Assert.Equal(new AgentUsage("gemini-test", 120, 30, null), triage.Usage);
+        Assert.Equal("http://ai.test/v1/request/triage", Assert.Single(service.Requests).RequestUri!.ToString());
+        var sent = Encoding.UTF8.GetString(service.LastBody!);
+        Assert.Contains("\"request\":{\"code\":\"21\"", sent);
+        Assert.Contains("\"dueDate\":\"2027-03-31\"", sent);
+        Assert.Contains("\"others\":[{\"code\":\"19\"", sent);
+        Assert.Contains("\"model\":\"gemini-x\"", sent);
+    }
+
     // ---- Transcribe ----
 
     [Fact]

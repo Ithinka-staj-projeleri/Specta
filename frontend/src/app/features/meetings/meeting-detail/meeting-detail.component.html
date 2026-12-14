@@ -32,6 +32,11 @@
             }
         </dl>
 
+        @if (!m.decisions.length && !m.actions.length) {
+        <app-meeting-suggestions-card [projectId]="projectId()" [meetingId]="m.id" [readOnly]="readOnly()"
+            (added)="meeting.reload()" />
+        }
+
         <h4>Kararlar ({{ m.decisions.length }})</h4>
         @if (m.decisions.length) {
         <ul class="records">

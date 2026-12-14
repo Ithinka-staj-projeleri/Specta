@@ -96,3 +96,94 @@ def test_draftFromEmail_UnknownTypeOrPriorityIsLeftEmpty():
     assert d.type is None
     assert d.priority is None
     assert d.name == "Depo stok takip ekranı"  # the rest is kept
+
+
+# ---- Triage ----
+
+from isdlc_ai.agents.request_agent import OtherRequest, TriageRequest  # noqa: E402
+
+NEW = TriageRequest(
+    code="21",
+    name="Şoför teslimat ekranı",
+    description="Şoförler teslimatı telefondan fotoğraf ve imzayla kapatsın. İletişim: ali@ornek.com",
+    type="Unsure",
+    priority="High",
+)
+OTHERS = [
+    OtherRequest("14", "Bayi portalı", "Bayiler siparişlerini görsün.", "Active"),
+    OtherRequest("19", "Teslimat fotoğrafı", "Teslimatta fotoğraf ve imza alınsın.", "UnderReview"),
+]
+
+
+def triaged(request=NEW, others=OTHERS, **fields):
+    base = {"outcome": "ready", "suggested_type": None, "duplicate_of": None, "message": None}
+    llm = FakeLlmClient([json.dumps(base | fields, ensure_ascii=False)])
+    return RequestAgent(llm).triage(request, others), llm
+
+
+def test_triage_Ready_WithAWrongType_SuggestsTheType():
+    result, _ = triaged(suggested_type="Feature", message="Yeni bir ekran istendiği için tür Özellik olmalı.")
+
+    t = result.triage
+    assert (t.outcome, t.suggested_type, t.duplicate_of) == ("ready", "Feature", None)
+    assert t.message == "Yeni bir ekran istendiği için tür Özellik olmalı."
+    assert result.run.prompt_version == "request/triage.v1"
+
+
+def test_triage_ReadyWithNothingToSay_IsSilent():
+    result, _ = triaged(message="Talep hazır.")
+
+    assert result.triage.message is None
+    assert result.triage.suggested_type is None
+
+
+def test_triage_SameTypeOrUnknownType_IsNotSuggested():
+    current = TriageRequest("21", "Hata", "Giriş ekranı açılmıyor.", "Bug")
+
+    same, _ = triaged(request=current, suggested_type="Bug", message="Tür doğru.")
+    unknown, _ = triaged(suggested_type="Story", message="Tür Story olmalı.")
+
+    assert same.triage.suggested_type is None and same.triage.message is None
+    assert unknown.triage.suggested_type is None and unknown.triage.message is None
+
+
+def test_triage_MissingInfo_KeepsTheQuestion():
+    result, _ = triaged(outcome="missing_info", message="Kaç şoför kullanacak?")
+
+    assert (result.triage.outcome, result.triage.message) == ("missing_info", "Kaç şoför kullanacak?")
+
+
+def test_triage_MissingInfoWithoutAQuestion_BecomesReady():
+    result, _ = triaged(outcome="missing_info", message="  ")
+
+    assert (result.triage.outcome, result.triage.message) == ("ready", None)
+
+
+def test_triage_Duplicate_PointsAtARequestInTheList():
+    result, _ = triaged(outcome="duplicate", duplicate_of="No 19", message="19 da teslimatta fotoğraf ve imza istiyor.")
+
+    assert (result.triage.outcome, result.triage.duplicate_of) == ("duplicate", "19")
+
+
+def test_triage_DuplicateOfARequestNotInTheList_BecomesReadyAndDropsItsMessage():
+    unknown, _ = triaged(outcome="duplicate", duplicate_of="7", message="7 aynı işi istiyor.")
+    itself, _ = triaged(outcome="duplicate", duplicate_of="21", message="Kendisi.")
+
+    for result in (unknown, itself):
+        assert (result.triage.outcome, result.triage.duplicate_of, result.triage.message) == ("ready", None, None)
+
+
+def test_triage_SendsTheRequestAndTheOthersWithoutPersonalData():
+    _, llm = triaged()
+
+    _, user = llm.calls[0]
+    assert "No: 21" in user and "Tür: Unsure" in user and "Öncelik: High" in user
+    assert "- No 19 (UnderReview): Teslimat fotoğrafı — Teslimatta fotoğraf ve imza alınsın." in user
+    assert "ali@ornek.com" not in user
+
+
+def test_triage_LongMessageIsCutAndPlaceholderRemoved():
+    result, _ = triaged(outcome="missing_info", message="Lütfen [EPOSTA_3] yazın. " + "a" * 600)
+
+    assert "[EPOSTA_3]" not in result.triage.message
+    assert len(result.triage.message) <= 501

@@ -20,6 +20,7 @@ const WORK_GROUPS: NavGroup[] = [
       { path: '/open-issues', label: 'Açık Konular' },
       { path: '/meetings', label: 'Toplantı Tutanakları' },
       { path: '/knowledge-base', label: 'Bilgi Bankası' },
+      { path: '/automations', label: 'Otomasyonlar' },
     ]
   },
 ];

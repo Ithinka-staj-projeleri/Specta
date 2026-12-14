@@ -537,6 +537,29 @@ def test_chatReply_NoMessages_Is422():
     assert client().post("/v1/chat/reply", json={**CHAT, "messages": []}).status_code == 422
 
 
+def test_requestTriage_ReturnsTheTriageInCamelCase():
+    answer = json.dumps({"outcome": "duplicate", "suggested_type": "Feature", "duplicate_of": "19",
+                         "message": "19 aynı ekranı istiyor."}, ensure_ascii=False)
+
+    response = client(answer).post("/v1/request/triage", json={
+        "request": {"code": "21", "name": "Şoför ekranı", "description": "Teslimat ekranı.", "type": "Unsure"},
+        "others": [{"code": "19", "name": "Teslimat ekranı", "description": "", "status": "UnderReview"}],
+    })
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["outcome"], body["suggestedType"], body["duplicateOf"]) == ("duplicate", "Feature", "19")
+    assert body["message"] == "19 aynı ekranı istiyor."
+    assert body["run"]["promptVersion"] == "request/triage.v1"
+
+
+def test_requestTriage_UnknownType_Is422():
+    response = client().post("/v1/request/triage", json={
+        "request": {"code": "21", "name": "Talep", "type": "Story"}, "others": []})
+
+    assert response.status_code == 422
+
+
 # ---- Template from a diagram (.eddx) ----
 
 

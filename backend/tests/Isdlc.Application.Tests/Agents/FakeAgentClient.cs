@@ -22,6 +22,8 @@ public sealed class FakeAgentClient : IAgentClient
     public RequestAgentDraft RequestDraft { get; init; } =
         new("Talep", "Açıklama.", null, [], "test-model");
 
+    public RequestTriageAgentResult Triage { get; set; } = new("ready", null, null, null, "test-model");
+
     public TemplateAgentDraft TemplateDraft { get; init; } = new("Şablon", null, [], [], [], [], "test-model");
 
     public MeetingAgentTranscript Transcript { get; init; } = new("Merhaba.\nBaşlayalım.", 61, "tr", false, "test-whisper");
@@ -40,12 +42,15 @@ public sealed class FakeAgentClient : IAgentClient
 
     public TemplateAgentRequest? LastTemplateRequest { get; private set; }
 
+    public RequestTriageAgentRequest? LastTriageRequest { get; private set; }
+
     /// <summary>The bytes of the last recording sent; null when none was.</summary>
     public byte[]? LastRecording { get; private set; }
 
     public bool WasCalled =>
         LastRequest is not null || LastRiskRequest is not null || LastRiskAssessmentRequest is not null
-        || LastRequestDraftRequest is not null || LastTemplateRequest is not null || LastRecording is not null;
+        || LastRequestDraftRequest is not null || LastTemplateRequest is not null || LastRecording is not null
+        || LastTriageRequest is not null;
 
     public Task<bool> IsAvailableAsync(CancellationToken cancellationToken) => Task.FromResult(IsAvailable);
 
@@ -80,6 +85,13 @@ public sealed class FakeAgentClient : IAgentClient
     {
         LastRequestDraftRequest = request;
         return Answer(RequestDraft);
+    }
+
+    public Task<RequestTriageAgentResult> TriageRequestAsync(
+        RequestTriageAgentRequest request, CancellationToken cancellationToken)
+    {
+        LastTriageRequest = request;
+        return Answer(Triage);
     }
 
     public Task<TemplateAgentDraft> DraftTemplateAsync(TemplateAgentRequest request, CancellationToken cancellationToken)

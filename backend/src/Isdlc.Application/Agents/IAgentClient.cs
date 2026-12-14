@@ -28,6 +28,12 @@ public interface IAgentClient
     /// <summary>The request form filled from the e-mail a request came with. 503 when the service fails.</summary>
     Task<RequestAgentDraft> DraftRequestAsync(RequestAgentRequest request, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The first look at a new request: ready, one thing missing or a duplicate of one of the others. 503 when the service
+    /// fails.
+    /// </summary>
+    Task<RequestTriageAgentResult> TriageRequestAsync(RequestTriageAgentRequest request, CancellationToken cancellationToken);
+
     /// <summary>A project template draft from a company's process text. 503 when the service fails.</summary>
     Task<TemplateAgentDraft> DraftTemplateAsync(TemplateAgentRequest request, CancellationToken cancellationToken);
 
@@ -201,6 +207,30 @@ public record RequestAgentDraft(
     AgentUsage? Usage = null,
     string? Type = null, // Tür as the service names it: Bug, Discussion, Feature
     string? Priority = null); // Öncelik: Low, Medium, High, Urgent
+
+/// <summary>
+/// What the triage agent gets: the new request and the company's other open requests (code, name, a short description,
+/// status). Type and status are enum names.
+/// </summary>
+public record RequestTriageAgentRequest(
+    RequestTriageAgentItem Request, IReadOnlyList<RequestTriageAgentOther> Others, string? Model = null);
+
+public record RequestTriageAgentItem(
+    string Code, string Name, string Description, string Type, string? Priority, DateOnly? DueDate);
+
+public record RequestTriageAgentOther(string Code, string Name, string Description, string Status);
+
+/// <summary>
+/// Outcome: ready, missing_info or duplicate. SuggestedType a RequestType name other than the request's; DuplicateOf the
+/// code of one of the others. Message null: nothing needs saying.
+/// </summary>
+public record RequestTriageAgentResult(
+    string Outcome,
+    string? SuggestedType,
+    string? DuplicateOf,
+    string? Message,
+    string ModelName,
+    AgentUsage? Usage = null);
 
 /// <summary>What the template agent gets: only the process text.</summary>
 public record TemplateAgentRequest(string SourceText, string? Model = null);

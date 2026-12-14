@@ -1,6 +1,7 @@
 using System.Reflection;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Domain.Agents;
+using Isdlc.Domain.Automations;
 using Isdlc.Domain.Audit;
 using Isdlc.Domain.Chat;
 using Isdlc.Domain.Common;
@@ -45,6 +46,8 @@ public class IsdlcDbContext(DbContextOptions<IsdlcDbContext> options, ITenantCon
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<CustomField> CustomFields => Set<CustomField>();
     public DbSet<AiUsage> AiUsages => Set<AiUsage>();
+    public DbSet<AutomationSetting> AutomationSettings => Set<AutomationSetting>();
+    public DbSet<AutomationRun> AutomationRuns => Set<AutomationRun>();
     public DbSet<Milestone> Milestones => Set<Milestone>();
     public DbSet<WorkItem> WorkItems => Set<WorkItem>();
     public DbSet<WorkItemAssignee> WorkItemAssignees => Set<WorkItemAssignee>();

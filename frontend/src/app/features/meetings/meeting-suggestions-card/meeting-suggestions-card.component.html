@@ -1,0 +1,68 @@
+@if (card(); as c) {
+  <section class="card" aria-labelledby="suggestions-title">
+    <div class="head">
+      <h4 id="suggestions-title">Asistanın önerileri</h4>
+      <span class="by">Otomasyon</span>
+    </div>
+
+    @switch (c.status) {
+      @case ('Pending') {
+        <p class="muted">Asistan tutanağı okuyor…</p>
+      }
+      @case ('Failed') {
+        <p class="error">{{ c.lastError || 'Öneriler hazırlanamadı.' }}</p>
+        @if (c.canRetry && !readOnly()) {
+          <div class="row">
+            <button type="button" class="small" [disabled]="busy()" (click)="retry()">Tekrar dene</button>
+            <button type="button" class="small link" [disabled]="busy()" (click)="dismiss()">Kapat</button>
+          </div>
+        }
+      }
+      @default {
+        <ul class="items">
+          @for (i of c.items; track i.index) {
+            <li [class.done]="i.state !== 'Pending'">
+              <div class="line">
+                <span class="type">{{ typeLabels[i.type] }}</span>
+                <span class="title">{{ i.title }}</span>
+                @switch (i.state) {
+                  @case ('Added') { <span class="state">Eklendi{{ i.openIssue ? ' · ' + i.openIssue.code : '' }}</span> }
+                  @case ('Dismissed') { <span class="state">Çıkarıldı</span> }
+                  @default {
+                    @if (!readOnly()) {
+                      <span class="actions">
+                        <button type="button" class="small primary" [disabled]="busy()" (click)="add(i.index)">Ekle</button>
+                        <button type="button" class="small" [disabled]="busy()" (click)="dismissItem(i.index)">Çıkar</button>
+                      </span>
+                    }
+                  }
+                }
+              </div>
+              @if (i.owner || i.dueDate) {
+                <p class="muted small">
+                  @if (i.owner) { Sorumlu: {{ i.owner.name }} }@if (i.owner && i.dueDate) { · }@if (i.dueDate) { Termin: {{ i.dueDate | dateOnly }} }
+                </p>
+              }
+              @if (i.evidence) {
+                <p class="evidence">“{{ i.evidence }}”</p>
+              }
+              @for (w of i.warnings; track $index) {
+                <p class="warn small">{{ w }}</p>
+              }
+            </li>
+          }
+        </ul>
+        @if (!readOnly()) {
+          <div class="row">
+            <button type="button" class="small link" [disabled]="busy()" (click)="dismiss()">Kalanları kapat</button>
+          </div>
+        }
+        <p class="hint">Asistan kayıt oluşturmaz; "Ekle" dediğiniz öneri bu tutanağın açık konusu olur. Karar sizin adınıza kapalı kaydedilir.</p>
+      }
+    }
+
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+  </section>
+}

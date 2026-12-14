@@ -1,6 +1,7 @@
 using Isdlc.Application.Agents;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Infrastructure.Agents;
+using Isdlc.Infrastructure.Automations;
 using Isdlc.Infrastructure.Identity;
 using Isdlc.Infrastructure.Integrations;
 using Isdlc.Application.Integrations;
@@ -122,5 +123,14 @@ public static class DependencyInjection
         services.AddSingleton<IAgentClient>(sp =>
             new HttpAgentClient(
                 http, options, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<HttpAgentClient>>()));
+
+        // Runs the automations the companies switched on (docs/automations.md → 3). Like the Azure DevOps worker it runs
+        // only under a host, never in the tests.
+        var automationOptions = configuration.GetSection("Automations").Get<AutomationOptions>() ?? new AutomationOptions();
+        services.AddSingleton(automationOptions);
+        if (automationOptions.Enabled)
+        {
+            services.AddHostedService<AutomationWorker>();
+        }
     }
 }
