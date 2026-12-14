@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<IKnowledgeBaseService, KnowledgeBaseService>();
         services.AddScoped<IProjectTemplateService, ProjectTemplateService>();
+        services.AddScoped<ITemplateImportService, TemplateImportService>();
         services.AddScoped<IAzureDevOpsConnectionService, AzureDevOpsConnectionService>();
         services.AddScoped<IAzureDevOpsProjectService, AzureDevOpsProjectService>();
         services.AddScoped<IAzureDevOpsSyncService, AzureDevOpsSyncService>();

@@ -14,6 +14,7 @@ import {
 import { WORK_ITEM_PRIORITIES, WORK_ITEM_PRIORITY_LABELS, WorkItemPriority } from '../models/work-item';
 import { ProjectTemplateService } from '../project-template.service';
 import { TemplateAssistantComponent } from '../template-assistant/template-assistant.component';
+import { TemplateImportComponent } from '../template-import/template-import.component';
 
 /** One group of the editor: a milestone (key) or the items without one (null). */
 interface Group {
@@ -29,7 +30,7 @@ interface Group {
  */
 @Component({
     selector: 'app-project-template-editor',
-    imports: [FormsModule, RouterLink, EmptyStateComponent, TemplateAssistantComponent],
+    imports: [FormsModule, RouterLink, EmptyStateComponent, TemplateAssistantComponent, TemplateImportComponent],
     templateUrl: './project-template-editor.component.html',
     styleUrl: './project-template-editor.component.scss',
 })

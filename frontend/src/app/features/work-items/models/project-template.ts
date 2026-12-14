@@ -99,3 +99,13 @@ export function moveWorkItem(content: ProjectTemplateContent, key: string, step:
     [items[index], items[other]] = [items[other], items[index]];
     return { ...content, workItems: items };
 }
+
+/** A page of an uploaded .eddx diagram; stepCount 0 for a cover or list page (POST /project-templates/eddx/pages). */
+export interface EddxPage {
+    number: number;
+    name: string;
+    stepCount: number;
+}
+
+/** Edraw flow diagrams the template editor can import. */
+export const EDDX_ACCEPT = '.eddx';

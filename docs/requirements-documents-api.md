@@ -96,6 +96,7 @@ sayfalama `page`, `pageSize`.
 | Alan | Kural |
 | --- | --- |
 | `typeId` | İsteğe bağlı. Yeni seçilen tür şirketin aktif türü olmalı (`400`, `errors.typeId`); sonradan pasife alınan tür kayıtta kalabilir. Liste filtresi: `?typeId=3` |
+| `withoutWorkItems` | Yalnızca liste filtresi: `?withoutWorkItems=true` henüz göreve dökülmemiş gereksinimleri verir (hiç görevi yok ya da yalnızca iptal edilmiş, mükerrer görevi var; docs/work-items.md → 3.6a). Ekranda "Görevi olmayanlar" |
 | `priority` | Zorunlu |
 | `title` | Zorunlu, en fazla 300 karakter |
 | `description` | İsteğe bağlı, en fazla 4000 karakter |

@@ -53,6 +53,8 @@ export class RequirementListComponent {
   protected readonly priority = signal<RequirementPriority | ''>('');
   protected readonly status = signal<RequirementStatus | ''>('');
   protected readonly search = signal('');
+  /** "Görevi olmayanlar": not turned into work yet (no work item, or only canceled and duplicate ones). */
+  protected readonly withoutWorkItems = signal(false);
 
   /** null: form closed; 'new': adding; a number: editing that record. */
   protected readonly editing = signal<'new' | number | null>(null);
@@ -69,13 +71,15 @@ export class RequirementListComponent {
         priority: this.priority() || undefined,
         status: this.status() || undefined,
         search: this.search() || undefined,
+        withoutWorkItems: this.withoutWorkItems() || undefined,
       },
     }),
     stream: ({ params }) =>
       this._requirementService.list(params.projectId, params.filter, params.page, this.pageSize),
   });
 
-  protected readonly hasFilter = computed(() => !!(this.type() !== null || this.priority() || this.status() || this.search()));
+  protected readonly hasFilter = computed(() =>
+    !!(this.type() !== null || this.priority() || this.status() || this.search() || this.withoutWorkItems()));
 
   /** Search runs 300 ms after typing stops, not on every key. */
   private readonly _searchInput = new Subject<string>();
@@ -105,6 +109,10 @@ export class RequirementListComponent {
 
   protected setStatus(value: RequirementStatus | ''): void {
     this.applyFilter(() => this.status.set(value));
+  }
+
+  protected setWithoutWorkItems(value: boolean): void {
+    this.applyFilter(() => this.withoutWorkItems.set(value));
   }
 
   protected changeStatus(requirement: RequirementListItem, status: RequirementStatus): void {

@@ -93,3 +93,9 @@ public record TemplateFromProjectDto
     [MaxLength(2000, ErrorMessage = "Açıklama en fazla 2000 karakter olabilir.")]
     public string? Description { get; init; }
 }
+
+/// <summary>
+/// A page of an uploaded .eddx diagram (POST /project-templates/eddx/pages). Number is what the draft asks for;
+/// StepCount counts the boxes joined by arrows, 0 for a cover or list page.
+/// </summary>
+public record EddxPageDto(int Number, string Name, int StepCount);

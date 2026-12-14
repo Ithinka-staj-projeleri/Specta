@@ -1,0 +1,56 @@
+<details class="import" [open]="!hasContent()">
+    <summary>Akış şemasından aktar <span class="muted">(Edraw .eddx)</span></summary>
+
+    <p class="hint">
+        Şirketinizin akış şemasını yükleyin ve şablona çevirmek istediğiniz sayfayı seçin. Kutular görev, oklar "bekler"
+        bağlantısı, karar kutuları karar görevi olur. Yapay zekâ açıksa görevler aşamalara da ayrılır; taslağı aşağıda kontrol
+        edip kaydedersiniz.
+    </p>
+
+    <div class="file">
+        <label class="button small" [class.disabled]="reading() || busy()">
+            {{ reading() ? 'Dosya okunuyor…' : file() ? 'Başka dosya seç' : 'Akış şeması seç' }}
+            <input #input type="file" [accept]="accept" [disabled]="reading() || busy()" (change)="pick(input)" hidden />
+        </label>
+        @if (file(); as f) { <span>{{ f.name }}</span> } @else { <span class="muted">.eddx, en fazla 10 MB</span> }
+    </div>
+
+    @if (file()) {
+    @if (flowPages().length === 0) {
+    <p class="warning">Bu dosyada oklarla bağlı adımları olan bir sayfa bulunamadı.</p>
+    } @else {
+    <div class="pick">
+        <label class="field">
+            Sayfa (akış)
+            <select [ngModel]="page()" (ngModelChange)="page.set($event)" [disabled]="busy()">
+                @for (p of flowPages(); track p.number) {
+                <option [ngValue]="p.number">{{ p.name }} · {{ p.stepCount }} kutu</option>
+                }
+            </select>
+        </label>
+        <button type="button" class="button primary" [disabled]="busy() || page() === null" (click)="importPage()">
+            {{ busy() ? 'Aktarılıyor…' : hasContent() ? 'Aktar (mevcut içeriğin yerine geçer)' : 'Aktar' }}
+        </button>
+    </div>
+    @if (otherPages() > 0) {
+    <p class="muted small">Akış içermeyen {{ otherPages() }} sayfa (kapak, liste) gösterilmedi.</p>
+    }
+    <p class="privacy">
+        Adımlar dosyadan okunur. Yapay zekâ açıksa aşamaları önermesi için yalnızca adımların başlıkları servise gönderilir.
+    </p>
+    }
+    }
+
+    @if (result(); as r) {
+    <div class="result" role="status">
+        <p>
+            <b>Taslak hazır: {{ r.content.milestones.length }} aşama, {{ r.content.workItems.length }} görev,
+                {{ r.content.links.length }} bekleme bağlantısı.</b>
+            Etiketleri siz ekleyin; kaydetmeden önce kontrol edin.
+        </p>
+        @for (warning of r.warnings; track $index) {
+        <p class="warning">{{ warning }}</p>
+        }
+    </div>
+    }
+</details>

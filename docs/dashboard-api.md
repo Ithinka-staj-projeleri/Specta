@@ -232,3 +232,37 @@ Proje özetindeki (F1) "Ekip iş yükü" yalnızca o projenin açık konuların�
 4. Ek: risk ve seviye göstergeleri — bu bölüm (ekip onayı) ✅
 5. Ek göstergelerin API'si ve testleri
 6. Ek göstergelerin ekranı
+
+## Göreve dökülmemiş gereksinimler
+
+Azure DevOps'ta ekiplerin panoya eklediği "alt Task'ı olmayan User Story'ler" sorgusunun karşılığı: onaylanmış ama henüz işe
+dökülmemiş gereksinimler. Yeni tablo yok; `DashboardDto`'ya iki alan eklenir.
+
+```jsonc
+{
+  "summary": {
+    // ... mevcut alanlar
+    "unplannedRequirements": 4          // açık projelerde, onaylı, sayılan görevi olmayan gereksinimler
+  },
+
+  // ---- Önce "Olmazsa olmaz", sonra "Olmalı", "Olabilir", "Bu sürümde yok"; sonra proje kodu, gereksinim kodu ----
+  "unplannedRequirements": {
+    "totalCount": 4,
+    "items": [
+      {
+        "project": { "id": 1, "code": "14", "name": "Saha Servis Mobil Uygulaması" },
+        "id": 7, "code": "GR-003", "title": "Bayi puanını panelde görebilmeli",
+        "priority": "MustHave"            // RequirementPriority
+      }
+    ]
+  }
+}
+```
+
+| Alan | Kural |
+| --- | --- |
+| `summary.unplannedRequirements`, `unplannedRequirements` | Durumu `Approved`, projesi kayıt alan (Değerlendirmede, Planlandı, Devam Ediyor) ve sayılan görevi olmayan gereksinimler. İptal edilmiş ve mükerrer görevler sayılmaz (`RequirementService.HasNoWorkItems`; gereksinim listesindeki "Görevi olmayanlar" filtresiyle aynı kural). `scope=mine` projeleri süzer. Liste en fazla 10 satır |
+
+- **Özet kartı:** "Göreve dökülmemiş gereksinimler"; sayı 0'dan büyükse vurgulu.
+- **Liste** (Yüksek risklerin altında): proje, gereksinim kodu ve başlığı, öncelik rozeti → satır gereksinimi açar
+  (`/projects/{id}?tab=requirements&id=7`); orada bağlı görevler ve **Görev ekle** vardır.

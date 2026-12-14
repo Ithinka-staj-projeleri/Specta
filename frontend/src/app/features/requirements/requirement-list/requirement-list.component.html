@@ -32,6 +32,10 @@
       }
     </select>
   </label>
+  <label class="check" title="Henüz hiç görevi olmayan ya da yalnızca iptal edilmiş, mükerrer görevi olan gereksinimler">
+    <input type="checkbox" [checked]="withoutWorkItems()" (change)="setWithoutWorkItems($any($event.target).checked)" />
+    Görevi olmayanlar
+  </label>
   <span class="spacer"></span>
   @if (!readOnly()) {
     <button type="button" class="button primary" (click)="editing.set('new')">+ Gereksinim ekle</button>

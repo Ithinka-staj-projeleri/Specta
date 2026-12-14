@@ -2,6 +2,7 @@ using Isdlc.Application.Common.Models;
 using Isdlc.Application.OpenIssues.Dtos;
 using Isdlc.Domain.OpenIssues;
 using Isdlc.Domain.Projects;
+using Isdlc.Domain.Requirements;
 using Isdlc.Domain.Risks;
 using Isdlc.Domain.WorkItems;
 
@@ -26,7 +27,8 @@ public record DashboardDto(
     DashboardListDto<DashboardOpenIssueDto> OverdueOpenIssues,
     IReadOnlyList<RecentActivityDto> RecentActivity,
     DashboardListDto<HighRiskDto> HighRisks,
-    IReadOnlyList<TeamMemberWorkloadDto> TeamWorkload); // F2: every active user, the busiest first
+    IReadOnlyList<TeamMemberWorkloadDto> TeamWorkload, // F2: every active user, the busiest first
+    DashboardListDto<UnplannedRequirementDto> UnplannedRequirements);
 
 public record DashboardSummaryDto(
     int WaitingRequests, // Değerlendirmede
@@ -35,7 +37,8 @@ public record DashboardSummaryDto(
     int OverdueOpenIssues,
     int OverdueProjects,
     FinishedThisYearDto FinishedThisYear,
-    int HighRisks);
+    int HighRisks,
+    int UnplannedRequirements); // approved, on open projects, no work item that counts
 
 /// <summary>Records that finished this year, by their final status.</summary>
 public record FinishedThisYearDto(int Closed, int Rejected);
@@ -73,6 +76,17 @@ public record DashboardOpenIssueDto(
     DateOnly? DueDate,
     OpenIssueStatus Status,
     bool IsOverdue);
+
+/// <summary>
+/// An approved requirement on an open project that is not turned into work yet (RequirementService.HasNoWorkItems):
+/// Azure DevOps' "User Stories without child Tasks" query.
+/// </summary>
+public record UnplannedRequirementDto(
+    DashboardProjectDto Project,
+    int Id,
+    string Code,
+    string Title,
+    RequirementPriority Priority);
 
 /// <summary>A risk that is not closed and whose score is high (15 or more, RiskRules).</summary>
 public record HighRiskDto(

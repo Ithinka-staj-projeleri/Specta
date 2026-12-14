@@ -1,0 +1,88 @@
+@use '../../../shared/styles/ui' as ui;
+
+// Like the AI assistant below it, in the accent color: this import works from the file itself.
+.import {
+    display: block;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border: 1px dashed var(--accent);
+    border-radius: 6px;
+    background: var(--accent-soft);
+
+    summary {
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    &[open] summary {
+        margin-bottom: 8px;
+    }
+}
+
+.hint,
+.privacy {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+
+    .disabled {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+}
+
+.pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 8px;
+
+    .field {
+        flex: 1;
+        min-width: 240px;
+    }
+}
+
+.field {
+    @include ui.field;
+}
+
+.button {
+    @include ui.button;
+}
+
+.result {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--panel);
+    font-size: 13px;
+
+    p {
+        margin: 0 0 6px;
+    }
+}
+
+.muted {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.small {
+    margin: 0 0 8px;
+    font-size: 12px;
+}
+
+.warning {
+    color: var(--warn);
+}

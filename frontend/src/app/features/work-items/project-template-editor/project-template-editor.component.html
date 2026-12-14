@@ -15,6 +15,7 @@
 } @else if (loading()) {
 <app-empty-state message="Yükleniyor…" />
 } @else {
+<app-template-import [hasContent]="hasContent()" (drafted)="applyDraft($event)" />
 <app-template-assistant [hasContent]="hasContent()" (drafted)="applyDraft($event)" />
 
 <form (ngSubmit)="save()" novalidate>

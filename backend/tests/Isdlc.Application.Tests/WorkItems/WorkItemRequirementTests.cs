@@ -206,6 +206,23 @@ public class WorkItemRequirementTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task RequirementList_WithoutWorkItems_KeepsTheOnesWithNoCountedItem()
+    {
+        var projectId = await TestProjects.CreateAsync(database);
+        var none = await NewRequirementAsync(projectId, "Görevi yok");
+        var canceledOnly = await NewRequirementAsync(projectId, "Yalnızca iptal edilmiş görevi var");
+        var planned = await NewRequirementAsync(projectId, "Görevi var");
+        var canceled = await NewItemAsync(projectId, "İptal edilen iş", canceledOnly.Id);
+        await SetItemStatusAsync(canceled.Id, WorkItemStatus.Canceled);
+        await NewItemAsync(projectId, "Asıl iş", planned.Id);
+
+        var result = await RequirementsAsync(s => s.ListAsync(
+            projectId, new RequirementFilter { WithoutWorkItems = true }, FirstPage, CancellationToken.None));
+
+        Assert.Equal([none.Code, canceledOnly.Code], result.Items.Select(r => r.Code));
+    }
+
+    [Fact]
     public async Task List_RequirementFilter_KeepsItsItems_AndZeroKeepsItemsWithoutOne()
     {
         var projectId = await TestProjects.CreateAsync(database);

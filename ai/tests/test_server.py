@@ -558,3 +558,24 @@ def test_requestTriage_UnknownType_Is422():
         "request": {"code": "21", "name": "Talep", "type": "Story"}, "others": []})
 
     assert response.status_code == 422
+
+
+# ---- Template from a diagram (.eddx) ----
+
+
+def test_templateGroup_ReturnsMilestonesAndAssignmentsInCamelCase():
+    answer = json.dumps({"milestones": [{"name": "Analiz"}], "items": [{"no": 1, "milestone_no": 1, "requires_approval": True}],
+                         "warnings": []}, ensure_ascii=False)
+
+    response = client(answer).post("/v1/template/group", json={
+        "flowName": "Eğitim", "items": [{"key": "w1", "title": "Eğitim planı onaylanır", "isDecision": False}]})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["milestones"] == [{"key": "m1", "name": "Analiz", "description": None}]
+    assert body["assignments"] == [{"workItemKey": "w1", "milestoneKey": "m1", "requiresApproval": True}]
+    assert body["run"]["task"] == "template.group"
+
+
+def test_templateGroup_NoItems_Is422():
+    assert client().post("/v1/template/group", json={"flowName": "Boş", "items": []}).status_code == 422
