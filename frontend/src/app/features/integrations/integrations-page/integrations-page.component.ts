@@ -6,6 +6,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { LocalDatePipe } from '../../../shared/pipes/local-date-pipe';
 import { AzureDevOpsService } from '../azure-devops.service';
 import { isValidOrganizationUrl } from '../models/azure-devops';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /admin/integrations (company administrator): the company's Azure DevOps connection. The token is a password field; the
@@ -13,7 +14,7 @@ import { isValidOrganizationUrl } from '../models/azure-devops';
  */
 @Component({
     selector: 'app-integrations-page',
-    imports: [FormsModule, EmptyStateComponent, LocalDatePipe],
+    imports: [SkeletonComponent, FormsModule, EmptyStateComponent, LocalDatePipe],
     templateUrl: './integrations-page.component.html',
     styleUrl: './integrations-page.component.scss',
 })

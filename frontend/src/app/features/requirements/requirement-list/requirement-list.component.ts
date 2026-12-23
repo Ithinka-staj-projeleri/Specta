@@ -12,6 +12,7 @@ import {
 import { RequirementFormComponent } from '../requirement-form/requirement-form.component';
 import { RequirementTypeService } from '../requirement-type.service';
 import { RequirementService } from '../requirement.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * The project's requirements: filters, search, paging, add / edit and status.
@@ -19,7 +20,7 @@ import { RequirementService } from '../requirement.service';
  */
 @Component({
   selector: 'app-requirement-list',
-  imports: [FormsModule, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, RequirementFormComponent],
+  imports: [SkeletonComponent, FormsModule, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, RequirementFormComponent],
   templateUrl: './requirement-list.component.html',
   styleUrl: './requirement-list.component.scss',
 })

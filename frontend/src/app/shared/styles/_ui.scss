@@ -7,15 +7,16 @@
     gap: 6px;
     padding: 6px 14px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--panel);
     color: var(--fg);
     font: inherit;
     white-space: nowrap;
     cursor: pointer;
 
-    &:hover:not(:disabled) {
-        background: var(--bg);
+    &:hover:not(:disabled, .primary, .ai, .link) {
+        border-color: var(--line-strong);
+        background: var(--hover);
     }
 
     &:disabled {
@@ -26,12 +27,10 @@
     &.primary {
         border-color: var(--accent);
         background: var(--accent);
-        color: #fff;
+        color: var(--on-solid);
 
-        // Keep the accent color: the plain hover rule above would turn the background light under white text.
         &:hover:not(:disabled) {
-            background: var(--accent);
-            filter: brightness(.95);
+            filter: brightness(1.08);
         }
     }
 
@@ -39,11 +38,10 @@
     &.ai {
         border-color: var(--info);
         background: var(--info);
-        color: #fff;
+        color: var(--on-solid);
 
         &:hover:not(:disabled) {
-            background: var(--info);
-            filter: brightness(.95);
+            filter: brightness(1.08);
         }
     }
 
@@ -59,7 +57,6 @@
         color: var(--accent);
 
         &:hover:not(:disabled) {
-            background: none;
             text-decoration: underline;
         }
     }
@@ -77,8 +74,8 @@
     textarea {
         padding: 7px 10px;
         border: 1px solid var(--line);
-        border-radius: 6px;
-        background: var(--panel);
+        border-radius: 8px;
+        background: var(--bg);
         color: var(--fg);
         font: 14px/1.4 inherit;
         font-family: inherit;
@@ -129,8 +126,6 @@
         color: var(--muted);
         font-size: 12px;
         font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: .03em;
     }
 
     tbody tr:last-child td {
@@ -154,7 +149,7 @@
         justify-content: center;
         padding: 48px 16px;
         overflow-y: auto;
-        background: rgba(0, 0, 0, .4);
+        background: var(--overlay);
     }
 
     .dialog {

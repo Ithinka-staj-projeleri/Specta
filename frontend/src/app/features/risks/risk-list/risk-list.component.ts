@@ -14,6 +14,7 @@ import { RiskService } from '../risk.service';
 import { AgentService } from '../../agents/agent.service';
 import { SuggestedRisk } from '../../agents/models/risk-suggestions';
 import { RiskAssistantComponent } from '../risk-assistant/risk-assistant.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 interface HeatCell {
     probability: number;
@@ -31,7 +32,7 @@ const LEVELS = [1, 2, 3, 4, 5];
 @Component({
     selector: 'app-risk-list',
     imports: [
-        FormsModule, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, RiskFormComponent,
+        SkeletonComponent, FormsModule, EmptyStateComponent, PaginationComponent, StatusBadgeComponent, RiskFormComponent,
         RiskAssistantComponent,
     ],
     templateUrl: './risk-list.component.html',

@@ -13,6 +13,7 @@ import { OPEN_ISSUE_TYPE_LABELS } from '../../open-issues/models/open-issue';
 import { WORK_ITEM_STATUS_LABELS } from '../../work-items/models/work-item';
 import { EXPERTISE_MAX_LENGTH, UserProfile, WORKING_NOTE_MAX_LENGTH, expertiseAreas } from '../models/user-profile';
 import { UserProfileService } from '../user-profile.service';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * Kişi profili (Faz 5 · F9): role, expertise, "how to work with me" note, the person's open issues and work items.
@@ -20,7 +21,7 @@ import { UserProfileService } from '../user-profile.service';
  */
 @Component({
   selector: 'app-user-profile-page',
-  imports: [ReactiveFormsModule, RouterLink, EmptyStateComponent, StatusBadgeComponent, DateOnlyPipe],
+  imports: [SkeletonComponent, ReactiveFormsModule, RouterLink, EmptyStateComponent, StatusBadgeComponent, DateOnlyPipe],
   templateUrl: './user-profile-page.component.html',
   styleUrl: './user-profile-page.component.scss',
 })

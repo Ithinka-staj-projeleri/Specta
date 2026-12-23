@@ -71,7 +71,7 @@ h6 {
     cursor: pointer;
 
     &:hover {
-        background: var(--bg);
+        background: var(--hover);
     }
 
     &.on {
@@ -115,7 +115,7 @@ h6 {
     padding: 0 6px;
     border-radius: 9px;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-solid);
     font-size: 11px;
     line-height: 18px;
     text-align: center;

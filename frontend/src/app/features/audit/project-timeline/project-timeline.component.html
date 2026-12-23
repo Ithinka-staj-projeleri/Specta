@@ -39,5 +39,5 @@
 <app-pagination [page]="page()" [pageSize]="pageSize" [totalCount]="result.totalCount" (pageChange)="page.set($event)" />
 }
 } @else {
-<app-empty-state message="Yükleniyor…" />
+<app-skeleton />
 }

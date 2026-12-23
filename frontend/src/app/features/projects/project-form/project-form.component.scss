@@ -46,13 +46,13 @@
 
   &.warn {
     border-color: var(--warn);
-    background: #fbefd9;
+    background: var(--warn-soft);
     color: var(--warn);
   }
 
   &.bad {
     border-color: var(--bad);
-    background: #f8dedc;
+    background: var(--bad-soft);
     color: var(--bad);
   }
 }
@@ -149,7 +149,7 @@
   &.primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--on-solid);
     font-weight: 600;
   }
 
@@ -214,7 +214,7 @@
     border: 1px solid var(--line);
     border-right: 0;
     border-radius: 6px 0 0 6px;
-    background: var(--bg, #f4f5f7);
+    background: var(--bg);
     color: var(--muted);
     font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
     white-space: nowrap;

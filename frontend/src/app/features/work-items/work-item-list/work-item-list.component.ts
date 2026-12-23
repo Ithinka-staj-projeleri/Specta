@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { DateOnlyPipe } from '../../../shared/pipes/date-only.pipe';
 import { LookupService } from '../../../shared/services/lookup.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { LabelService } from '../label.service';
 import {
     BulkResult, WORK_ITEM_STATUS_LABELS, WorkItemFilter, WorkItemGroup, WorkItemListItem, bulkSummary, groupByMilestone, groupByStatus, orderAfterDrop,
@@ -23,6 +24,7 @@ import {
     WorkItemAssigneesComponent, WorkItemAttachmentCountComponent, WorkItemLabelsComponent, WorkItemLockComponent,
     WorkItemPriorityComponent, WorkItemStatusComponent,
 } from '../work-item-marks.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 type View = 'list' | 'board';
 type GroupBy = 'status' | 'milestone';
@@ -43,7 +45,7 @@ interface Menu {
 @Component({
     selector: 'app-work-item-list',
     imports: [
-        FormsModule, EmptyStateComponent, DateOnlyPipe, WorkItemFormComponent, MilestoneManagerComponent,
+        SkeletonComponent, FormsModule, EmptyStateComponent, DateOnlyPipe, WorkItemFormComponent, MilestoneManagerComponent,
         WorkItemStatusComponent, WorkItemPriorityComponent, WorkItemLockComponent, WorkItemMenuComponent,
         WorkItemAttachmentCountComponent, WorkItemLabelsComponent, WorkItemAssigneesComponent, WorkItemBoardComponent, SaveAsTemplateComponent,
         AzureDevOpsBadgeComponent,
@@ -52,6 +54,7 @@ interface Menu {
     styleUrl: './work-item-list.component.scss',
 })
 export class WorkItemListComponent {
+    private readonly toast = inject(ToastService);
     private readonly service = inject(WorkItemService);
     private readonly auth = inject(AuthService);
     /** Azure DevOps state of the project's tasks; only on the project page (docs/azure-devops.md → 10). */
@@ -260,12 +263,17 @@ export class WorkItemListComponent {
         this.menu.set({ x: Math.min(button.left, window.innerWidth - 460), y: button.bottom + 4, ids: [...this.selected()] });
     }
 
-    private apply(ids: number[], change: WorkItemChange): void {
+    protected apply(ids: number[], change: WorkItemChange): void {
         if (ids.length === 0) {
             return;
         }
         this.service.bulk(this.projectId(), { workItemIds: ids, ...change }).subscribe(result => {
-            this.result.set(result);
+            // Everything changed: a short message is enough. The panel stays for the items that did not, with their reasons.
+            const refused = result.skipped.length > 0;
+            this.result.set(refused ? result : null);
+            if (!refused) {
+                this.toast.success(bulkSummary(result));
+            }
             this.reload();
         });
     }

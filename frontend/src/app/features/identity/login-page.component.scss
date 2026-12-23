@@ -9,16 +9,21 @@
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--r);
-    padding: 28px;
-    width: 340px;
+    padding: 32px;
+    width: 360px;
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
 h1 {
-    margin: 0;
-    font-size: 20px;
+    margin: 0 0 8px;
+
+    img {
+        display: block;
+        width: 150px;
+        height: auto;
+    }
 }
 
 .sub {
@@ -50,7 +55,7 @@ input {
 }
 
 .error {
-    background: #f8dedc;
+    background: var(--bad-soft);
     color: var(--bad);
     padding: 8px 10px;
     border-radius: 6px;
@@ -62,7 +67,7 @@ button {
     border: 0;
     border-radius: 6px;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-solid);
     font-size: 14px;
     cursor: pointer;
 

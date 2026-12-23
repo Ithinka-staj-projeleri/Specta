@@ -59,7 +59,7 @@
 
     &.on {
       background: var(--accent);
-      color: #fff;
+      color: var(--on-solid);
     }
   }
 }
@@ -86,8 +86,9 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-top: 3px solid var(--line);
   color: inherit;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
 
   b {
@@ -105,21 +106,20 @@
     font-size: 12px;
   }
 
-  &.accent {
-    border-top-color: var(--accent);
+  &.accent b {
+    color: var(--accent);
   }
 
-  &.alert {
-    border-top-color: var(--bad);
-
-    b {
-      color: var(--bad);
-    }
+  &.alert b {
+    color: var(--bad);
   }
 }
 
-a.stat:hover {
-  background: var(--bg);
+a.stat:hover,
+button.stat:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+  cursor: pointer;
 }
 
 // ---- Panels and rows ----
@@ -200,7 +200,18 @@ a.stat:hover {
     text-decoration: none;
 
     &:hover {
-      background: var(--bg);
+      background: var(--hover);
+    }
+  }
+
+  .task {
+    display: flex;
+    align-items: center;
+    padding-left: 16px;
+
+    a {
+      flex: 1;
+      min-width: 0;
     }
   }
 
@@ -256,7 +267,9 @@ a.stat:hover {
     }
 
     &.project {
+      border-radius: inherit;
       background: var(--info);
+      transition: width .4s ease;
     }
   }
 }

@@ -4,6 +4,7 @@ import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { PASSWORD_MIN_LENGTH, generateTemporaryPassword } from '../../identity/models/password';
 import { Tenant, isValidTenantCode, suggestTenantCode } from '../models/tenant';
 import { TenantService } from '../tenant.service';
+import { ToastService } from '../../../shared/services/toast.service';
 
 /**
  * Platform Administrator: a new company with its first administrator, or a company's name and active switch.
@@ -16,6 +17,7 @@ import { TenantService } from '../tenant.service';
     styleUrl: './tenant-form.component.scss',
 })
 export class TenantFormComponent implements OnInit {
+    private readonly toast = inject(ToastService);
     private readonly service = inject(TenantService);
 
     /** null opens a new company. */
@@ -116,10 +118,11 @@ export class TenantFormComponent implements OnInit {
 
     private done(result: { tenant: Tenant; adminEmail?: string; temporaryPassword?: string }): void {
         this.saving.set(false);
+        this.toast.success('Şirket kaydedildi.');
         this.saved.emit(result);
     }
 
-    // Business rules ("Bu şirket kodu kullanılıyor.") come as an alert from the error interceptor.
+    // Business rules ("Bu şirket kodu kullanılıyor.") come as a message from the error interceptor.
     private failed(err: unknown): void {
         this.saving.set(false);
         this.serverErrors.set(normalizeKeys(fieldErrorsOf(err)));

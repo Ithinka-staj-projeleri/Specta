@@ -48,7 +48,7 @@ export class WorkItemStatusComponent {
         .bars { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 12px; }
         i { width: 3px; background: var(--line); }
         i.on { background: var(--fg); }
-        .urgent { width: 13px; height: 13px; border-radius: 3px; background: var(--bad); color: #fff; font: 700 10px/13px sans-serif; text-align: center; }
+        .urgent { width: 13px; height: 13px; border-radius: 3px; background: var(--bad); color: var(--on-solid); font: 700 10px/13px sans-serif; text-align: center; }
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     `,
 })

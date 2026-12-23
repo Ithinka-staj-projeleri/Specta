@@ -9,6 +9,7 @@ import { KnowledgeBaseService } from '../knowledge-base.service';
 import {
     DOCUMENT_STATUS, KNOWLEDGE_ACCEPT, KnowledgeAnswer, KnowledgeDocument, MAX_QUESTION, formatSize,
 } from '../models/knowledge-base';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
  * /knowledge-base: questions answered from the company's documents, and the documents themselves. Anyone in the company
@@ -16,7 +17,7 @@ import {
  */
 @Component({
     selector: 'app-knowledge-base-page',
-    imports: [DatePipe, FormsModule, EmptyStateComponent, StatusBadgeComponent],
+    imports: [SkeletonComponent, DatePipe, FormsModule, EmptyStateComponent, StatusBadgeComponent],
     templateUrl: './knowledge-base-page.component.html',
     styleUrl: './knowledge-base-page.component.scss',
 })

@@ -9,6 +9,7 @@ import {
   keyFromLabel,
 } from '../custom-field';
 import { CustomFieldService } from '../custom-field.service';
+import { ToastService } from '../../../../shared/services/toast.service';
 
 /**
  * New company field or editing one: label, options (Select), required, help text, order, active.
@@ -21,6 +22,7 @@ import { CustomFieldService } from '../custom-field.service';
   styleUrl: './custom-field-form.component.scss',
 })
 export class CustomFieldFormComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly service = inject(CustomFieldService);
 
   /** null opens a new field. */
@@ -123,9 +125,10 @@ export class CustomFieldFormComponent implements OnInit {
     request.subscribe({
       next: (field) => {
         this.saving.set(false);
+        this.toast.success('Alan kaydedildi.');
         this.saved.emit(field);
       },
-      // 409 (key taken, option used in a skip rule) comes as an alert from the error interceptor.
+      // 409 (key taken, option used in a skip rule) comes as a message from the error interceptor.
       error: (err) => {
         this.saving.set(false);
         this.serverErrors.set(fieldErrorsOf(err));

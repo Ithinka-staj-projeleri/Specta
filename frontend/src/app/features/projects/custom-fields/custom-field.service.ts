@@ -16,7 +16,7 @@ export class CustomFieldService {
     return this._http.get<CustomField[]>(this._baseUrl, { params });
   }
 
-  /** The form shows 400 field errors itself; 409 (key taken) comes as an alert. */
+  /** The form shows 400 field errors itself; 409 (key taken) comes as a message. */
   create(input: CreateCustomFieldInput): Observable<CustomField> {
     return this._http.post<CustomField>(this._baseUrl, input, { context: showsFieldErrors() });
   }

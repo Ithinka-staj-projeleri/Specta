@@ -47,7 +47,7 @@
 @if (projects.error()) {
   <app-empty-state message="Liste yüklenemedi. Sayfayı yenileyip tekrar deneyin." />
 } @else if (projects.isLoading() && rows().length === 0) {
-  <app-empty-state message="Yükleniyor…" />
+  <app-skeleton />
 } @else if (rows().length === 0) {
   <app-empty-state [message]="emptyMessage()" />
 } @else {

@@ -32,6 +32,8 @@
     grid-auto-flow: column;
     gap: 10px;
     overflow-x: auto;
+    // Keeps the hidden screen reader texts of the far columns inside, so the page itself does not scroll sideways.
+    position: relative;
     padding-bottom: 8px;
 }
 
@@ -42,7 +44,21 @@
     min-height: 200px;
     padding: 8px;
     border-radius: var(--r);
-    background: #e9edef;
+    border: 1px solid var(--line);
+    background: var(--column);
+    transition: border-color .15s, background-color .15s;
+
+    &.over {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+    }
+
+    .empty {
+        margin: 0;
+        padding: 16px 4px;
+        color: var(--muted);
+        text-align: center;
+    }
 }
 
 .column-head {
@@ -54,7 +70,14 @@
 
 .card {
     @include ui.card;
-    padding: 8px 10px;
+    padding: 10px;
+    border-radius: 8px;
+    transition: border-color .15s, transform .15s;
+
+    &:hover {
+        border-color: var(--line-strong);
+        transform: translateY(-1px);
+    }
 
     &.selected {
         border-color: var(--accent);
@@ -88,6 +111,31 @@
 
         &:hover {
             text-decoration: underline;
+        }
+    }
+
+    .next {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: none;
+        color: var(--muted);
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
     }
 

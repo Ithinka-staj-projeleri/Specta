@@ -8,22 +8,22 @@
     color: var(--fg);
 
     &.ok {
-        background: #dcf1e3;
+        background: var(--ok-soft);
         color: var(--ok);
     }
 
     &.warn {
-        background: #fbefd9;
+        background: var(--warn-soft);
         color: var(--warn);
     }
 
     &.bad {
-        background: #f8dedc;
+        background: var(--bad-soft);
         color: var(--bad);
     }
 
     &.info {
-        background: #dde8f6;
+        background: var(--info-soft);
         color: var(--info);
     }
 }
