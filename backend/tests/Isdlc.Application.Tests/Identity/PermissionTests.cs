@@ -208,7 +208,7 @@ public class PermissionTests(DatabaseFixture database)
         var me = await new AuthService(
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
                 scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-                new UnusedTokenService())
+                new UnusedTokenService(), new NoAccountStatusCache())
             .GetMeAsync(user.Id);
 
         Assert.Equal((user.Id, false, false, Tenant.IthinkaId), (me.Id, me.IsTenantAdmin, me.IsPlatformAdmin, me.Tenant?.Id));
@@ -224,7 +224,7 @@ public class PermissionTests(DatabaseFixture database)
         var me = await new AuthService(
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
                 scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-                new UnusedTokenService())
+                new UnusedTokenService(), new NoAccountStatusCache())
             .GetMeAsync(admin.Id);
 
         Assert.True(me.IsTenantAdmin);
@@ -240,7 +240,7 @@ public class PermissionTests(DatabaseFixture database)
         var me = await new AuthService(
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
                 scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-                new UnusedTokenService())
+                new UnusedTokenService(), new NoAccountStatusCache())
             .GetMeAsync(admin.Id);
 
         Assert.True(me.IsPlatformAdmin);

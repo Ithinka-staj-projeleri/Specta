@@ -21,7 +21,7 @@ public class AccountStatusServiceTests(DatabaseFixture database)
         // Asked as an anonymous request would be: the scope is Ithinka's, but the check does not depend on it.
         await using var scope = database.CreateScope();
         var service = new AccountStatusService(scope.ServiceProvider.GetRequiredService<IApplicationDbContext>());
-        return await service.IsActiveAsync(userId, tenantId, CancellationToken.None);
+        return (await service.GetAsync(userId, tenantId, CancellationToken.None)).IsActive;
     }
 
     private async Task<int> CreateTenantAsync(bool isActive)

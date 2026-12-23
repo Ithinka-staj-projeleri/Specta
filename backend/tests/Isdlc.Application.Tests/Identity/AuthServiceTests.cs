@@ -32,6 +32,13 @@ public class AuthServiceTests(DatabaseFixture database)
         }
     }
 
+    private sealed class NoCache : IAccountStatusCache
+    {
+        public void Forget(int userId, int? tenantId)
+        {
+        }
+    }
+
     private async Task<TenantSummaryDto> IthinkaAsync()
     {
         await using var scope = database.CreateScope();
@@ -46,7 +53,8 @@ public class AuthServiceTests(DatabaseFixture database)
         var service = new AuthService(
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-            new RecordingTokenService());
+            new RecordingTokenService(),
+            new NoCache());
         return await service.ChangePasswordAsync(userId, new ChangePasswordDto { CurrentPassword = current, NewPassword = next });
     }
 
@@ -57,7 +65,8 @@ public class AuthServiceTests(DatabaseFixture database)
         var service = new AuthService(
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-            tokens);
+            tokens,
+            new NoCache());
         var result = await service.LoginAsync(new LoginDto { Email = email, Password = password });
         return (result, tokens);
     }
@@ -290,7 +299,8 @@ public class AuthServiceTests(DatabaseFixture database)
         var service = new AuthService(
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-            new RecordingTokenService());
+            new RecordingTokenService(),
+            new NoCache());
         return await service.ChangePasswordAsync(userId, new ChangePasswordDto { CurrentPassword = current, NewPassword = next });
     }
 

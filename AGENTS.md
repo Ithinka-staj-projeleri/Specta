@@ -294,6 +294,8 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
   hatalı giriş, pasif kullanıcı, pasif şirket ve bilinmeyen e-posta aynı 401'i alır.
   Her istekte kullanıcının ve şirketinin aktifliği kontrol edilir (1 dakika önbellekli, `AccountGateMiddleware`); biri pasifse
   401. Geçici parolayla giren kullanıcı `POST /auth/change-password` dışındaki her istekte 403 alır.
+  Şirket Yöneticisi işareti (`ICurrentUserService.IsTenantAdmin`) de bu kontrolden gelir, token'dan değil; değişince önbellek silinir.
+  Parola değişince ya da sıfırlanınca (`User.ReplacePassword`) `User.SecurityStamp` yenilenir; eski damgayı taşıyan token 401 alır.
   **Yetkiler token'a yazılmaz:** servis gerekince veritabanından okur (`IApplicationDbContext.LoadAccessAsync`,
   `IsActiveUserWithAsync`; `Isdlc.Application/Identity/UserAccess.cs`), böylece Şirket Yöneticisinin değişikliği bir sonraki istekte
   geçerlidir. Eksik yetkide `ForbiddenException(PermissionMessages…)`: hangi yetkinin gerektiği ve şirket yöneticilerinin adları.

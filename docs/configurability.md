@@ -152,8 +152,9 @@ Atama yalnızca ekip iş yükü ve "Bana bekleyen adımlar" içindir.
 
 ### Giriş ve istek
 
-- JWT'deki `role` claim'i kalkar; `platformAdmin` (`"true"` / `"false"`) eklenir. `tenant`, `tenantAdmin`, `mustChangePassword`
-  değişmez.
+- JWT'deki `role` claim'i kalkar; `platformAdmin` (`"true"` / `"false"`) eklenir. `tenant`, `mustChangePassword`
+  değişmez. `tenantAdmin` claim'i sonradan kalktı: Şirket Yöneticisi işareti de veritabanından okunur
+  ([multi-tenancy.md](multi-tenancy.md) → İstek başına).
 - Yetkiler **token'a yazılmaz.** Şirket yöneticisi yetkiyi değiştirince bir sonraki istekte geçerli olsun diye servis gerekince
   veritabanından okur. *Uygulandı (A2):* `ICurrentUserService`'e metot eklenmedi; servisler `IApplicationDbContext` üzerindeki
   `LoadAccessAsync(userId)` (yetkiler ve şirket yöneticilerinin adları, `UserAccess`) ve `IsActiveUserWithAsync(userId, yetki)` ile

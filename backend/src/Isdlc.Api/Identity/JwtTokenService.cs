@@ -13,12 +13,12 @@ public class JwtTokenService(JwtOptions options, TimeProvider timeProvider) : IT
     /// <summary>The user's company (Tenant.Id); missing only for the Platform Administrator (docs/multi-tenancy.md → Kimlik).</summary>
     public const string TenantClaim = "tenant";
 
-    /// <summary>"true" for a Şirket Yöneticisi, "false" otherwise.</summary>
-    public const string TenantAdminClaim = "tenantAdmin";
-
     /// <summary>Only on the token of a user with a temporary password: every request but changing it gets 403.</summary>
     public const string MustChangePasswordClaim = "mustChangePassword";
     public const string PlatformAdminClaim = "platformAdmin";
+
+    /// <summary>User.SecurityStamp when the token was made: the token ends when the password changes.</summary>
+    public const string SecurityStampClaim = "stamp";
 
     private readonly JsonWebTokenHandler _handler = new();
 
@@ -30,9 +30,9 @@ public class JwtTokenService(JwtOptions options, TimeProvider timeProvider) : IT
             new Claim("sub", user.Id.ToString()),
             new Claim("name", user.FullName),
             new Claim("email", user.Email),
-            // Permissions are not in the token: a change by the company administrator counts from the next request.
+            // Permissions and the company administrator mark are not in the token: a change counts from the next request.
             new Claim(PlatformAdminClaim, user.IsPlatformAdmin ? "true" : "false"),
-            new Claim(TenantAdminClaim, user.IsTenantAdmin ? "true" : "false"),
+            new Claim(SecurityStampClaim, user.SecurityStamp),
         ];
         if (user.TenantId is { } tenantId)
         {

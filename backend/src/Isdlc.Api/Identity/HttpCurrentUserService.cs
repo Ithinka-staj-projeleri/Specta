@@ -1,4 +1,5 @@
 using Isdlc.Application.Common.Interfaces;
+using Isdlc.Application.Identity;
 
 namespace Isdlc.Api.Identity;
 
@@ -12,7 +13,12 @@ public class HttpCurrentUserService(IHttpContextAccessor httpContextAccessor) : 
 
     public int? TenantId => ReadInt(JwtTokenService.TenantClaim);
 
-    public bool IsTenantAdmin => Read(JwtTokenService.TenantAdminClaim) == "true";
+    /// <summary>
+    /// Read from the database by AccountGateMiddleware, not from the token: someone who is no longer an administrator would
+    /// otherwise stay one until the token expires, and could make themselves one again.
+    /// </summary>
+    public bool IsTenantAdmin =>
+        httpContextAccessor.HttpContext?.Items[AccountGateMiddleware.StatusKey] is AccountStatus { IsTenantAdmin: true };
 
     public bool IsPlatformAdmin => Read(JwtTokenService.PlatformAdminClaim) == "true";
 

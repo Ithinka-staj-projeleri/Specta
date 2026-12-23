@@ -15,6 +15,13 @@ public class User
     /// <summary>Set by the Identity module. Empty until then.</summary>
     public string PasswordHash { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Written to the user's tokens and renewed with every new password: a token with another value is no longer accepted,
+    /// so the sessions opened with the old password end (docs/multi-tenancy.md → İstek başına). Empty until the password
+    /// is changed for the first time.
+    /// </summary>
+    public string SecurityStamp { get; private set; } = string.Empty;
+
     public bool IsActive { get; set; } = true;
 
     /// <summary>
@@ -42,6 +49,14 @@ public class User
     public string? WorkingNote { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Replaces the password of an existing user and ends the sessions opened with the old one.</summary>
+    public void ReplacePassword(string passwordHash, bool mustChange)
+    {
+        PasswordHash = passwordHash;
+        MustChangePassword = mustChange;
+        SecurityStamp = Guid.NewGuid().ToString("N");
+    }
 }
 
 /// <summary>Lengths of the profile fields, shared by the database configuration and the form's rules (docs/users-api.md, P1).</summary>
