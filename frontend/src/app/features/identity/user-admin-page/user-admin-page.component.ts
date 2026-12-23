@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PasswordLinkService } from '../../../core/auth/password-link.service';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
@@ -10,6 +11,7 @@ import { PASSWORD_MIN_LENGTH, generateTemporaryPassword } from '../models/passwo
 import { ManagedUser } from '../models/managed-user';
 import { UserAdminService } from '../user-admin.service';
 import { UserFormComponent } from '../user-form/user-form.component';
+import { ToastService } from '../../../shared/services/toast.service';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 
 /**
@@ -24,6 +26,11 @@ import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.
 })
 export class UserAdminPageComponent {
     private readonly service = inject(UserAdminService);
+    private readonly toast = inject(ToastService);
+
+    protected readonly emailEnabled = toSignal(inject(PasswordLinkService).emailEnabled$, { initialValue: false });
+    /** The user a link is being mailed to. */
+    protected readonly sendingTo = signal<number | null>(null);
 
     protected readonly permissionNames = permissionNames;
     protected readonly currentUserId = inject(AuthService).user()?.id;
@@ -44,6 +51,18 @@ export class UserAdminPageComponent {
     protected onSaved(): void {
         this.editing.set(undefined);
         this.users.reload();
+    }
+
+    /** A failure ("E-posta gönderilemedi…") comes as a message from the error interceptor. */
+    protected sendLink(user: ManagedUser): void {
+        this.sendingTo.set(user.id);
+        this.service.sendPasswordLink(user.id).subscribe({
+            next: () => {
+                this.sendingTo.set(null);
+                this.toast.success(`${user.isInvitationPending ? 'Davet' : 'Parola bağlantısı'} ${user.email} adresine gönderildi.`);
+            },
+            error: () => this.sendingTo.set(null),
+        });
     }
 
     protected openReset(user: ManagedUser): void {

@@ -97,6 +97,11 @@ export class AuthService {
         this._router.navigate(['/login'], returnUrl ? { queryParams: { returnUrl } } : {});
     }
 
+    /** Forgets the session on this browser without leaving the page. */
+    endSession(): void {
+        this.clearSession();
+    }
+
     /**
      * The screen shows the button anyway and explains a missing permission. A company administrator has every permission
      * (the API sends all of them too; this also covers a session saved before that).

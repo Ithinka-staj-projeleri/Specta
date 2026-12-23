@@ -25,6 +25,7 @@ Döngüsü) ve süreçten söz eden metinlerde kalır.
 | Veritabanı | MSSQL (lokalde Docker ile) |
 | Veri erişimi | Entity Framework Core, code-first migrations |
 | Anlık iletim | SignalR (backend ASP.NET Core'un içinde, frontend `@microsoft/signalr`); yalnızca Mesajlar kullanır |
+| E-posta gönderimi | SMTP, MailKit (davet ve "Parolamı unuttum"; bkz. [docs/email-invitations.md](docs/email-invitations.md)) |
 | Kod ve iş takibi | GitHub |
 | Yapay zekâ ajanları | Python (FastAPI), ayrı servis (`ai/`); yalnızca backend çağırır, veritabanına erişmez |
 | Bilgi bankası arama dizini | Qdrant (vektör veritabanı, yalnızca `ai/` kullanır) ve lokal embedding modeli (BGE-M3, FlagEmbedding + torch CPU; diğer modeller için fastembed) |
@@ -171,6 +172,7 @@ Aynı kavram için herkesin aynı ismi kullanması amacıyla:
 | Şirkete ait kayıt / isteğin şirketi | `ITenantOwned` / `ITenantContext` (bkz. [docs/multi-tenancy.md](docs/multi-tenancy.md)) |
 | Platform Yöneticisi / Şirket Yöneticisi | `User.IsPlatformAdmin` (şirketi ve yetkisi yok, `TenantId` boş) / `User.IsTenantAdmin` (işaret; Şirket Yöneticisi bütün yetkilere sahiptir, `PermissionRules.Effective`); `ICurrentUserService.IsPlatformAdmin`, `IsTenantAdmin` |
 | Geçici parola / parola değiştirme | `User.MustChangePassword`; `POST /auth/change-password` (`ChangePasswordDto`, en az 12 karakter, `PasswordRules`) |
+| Davet / parola bağlantısı ("Parolamı unuttum") / e-posta gönderimi | `User.IsInvitationPending` / `IPasswordLinkService`, kurallar `PasswordLinkRules` (`/auth/forgot-password`, `/auth/set-password`; veritabanında yalnızca özeti, `User.PasswordLinkHash`) / `IEmailSender` (bkz. [docs/email-invitations.md](docs/email-invitations.md)) |
 | Şirket içi kullanıcı yönetimi / şirket yönetimi | `IUserAdminService` (`/users/manage`, `POST`/`PUT /users`, `reset-password`; yalnızca Şirket Yöneticisi) / `ITenantService` (`/tenants`; yalnızca Platform Yöneticisi, `GET /tenants/current` herkes) |
 | Yetki / kullanıcının yetkileri (Faz 7, A2; Faz 8 · B9'da üçe indi) | `Permission`: `Analysis` (Talep Açma: talep açmak), `ProjectManagement` (Proje Yönetimi: aşamalar, bekleme bağlantıları, projeyi Tamamlandı'ya alıp çıkarmak), `Approval` (Onay: ret, erteleme, geri alma; "Onay gerekir" işaretli görevi Tamamlandı'ya almak ve işareti değiştirmek). Adları `PermissionNames.ToDisplayName()`. `UserPermission`: kullanıcı başına sıfır ya da daha fazla. Bunların dışındaki her iş (görev eklemek, düzenlemek, sorumlu, etiket, durum, belge; risk, açık konu, tutanak, gereksinim, panel, arama, yapay zekâ) şirketteki herkese açıktır (bkz. [docs/work-items.md](docs/work-items.md) → Kim ne yapabilir) |
 | Eksik yetki mesajı | Rol ya da hazır yetki seti yoktur; yetkiler kutularından tek tek verilir. `PermissionMessages` (yetkinin adı ve şirket yöneticilerinin adları; ekran ve 403 aynı metni kullanır) |
@@ -327,6 +329,9 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
   Şirket Yöneticisi ekrandan girer, `ISecretProtector` ile şifreli saklanır, hiçbir API cevabında, logda ya da denetim kaydında
   yer almaz (yalnızca son 4 karakteri gösterilir). Data Protection anahtarları `DataProtection:KeysPath` klasöründedir (boşsa
   `App_Data/keys`; git dışında). Dış sisteme istek yalnızca izin verilen adreslere gider (bkz. [docs/azure-devops.md](docs/azure-devops.md) → 8).
+- **E-posta:** Modüller e-postayı yalnızca `IEmailSender` ile gönderir. Hesap ve parola `dotnet user-secrets` ya da ortam değişkeniyle
+  verilir (`Email:UserName`, `Email:Password`), repoya yazılmaz; boşsa e-posta kapalıdır ve kullanıcı geçici parolayla açılır.
+  E-postadaki bağlantı `App:PublicUrl`'den kurulur.
 - **Eşzamanlılık:** `Project.RowVersion` aynı kaydın aynı anda güncellenmesini yakalar ve 409 döner.
 - **Seed (Faz 8 · B8):** Şirketlere şablon kopyalanmaz; yeni şirket boş başlar (etiketlerini ve proje
   şablonlarını kendisi girer). `Isdlc.Infrastructure/Seed/` yalnızca Ithinka'nındır ve her açılışta yalnızca ona uygulanır

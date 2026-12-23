@@ -39,7 +39,8 @@ public class TenantServiceTests(DatabaseFixture database)
         user,
         scope.ServiceProvider.GetRequiredService<ITenantContext>(),
         scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
-        TimeProvider.System);
+        TimeProvider.System,
+        new NoPasswordLinks());
 
     private static string NewCode() => $"sirket-{Guid.NewGuid():N}"[..20];
 

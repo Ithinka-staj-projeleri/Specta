@@ -2,6 +2,7 @@ using Isdlc.Application.Agents;
 using Isdlc.Application.Common.Interfaces;
 using Isdlc.Infrastructure.Agents;
 using Isdlc.Infrastructure.Automations;
+using Isdlc.Infrastructure.Email;
 using Isdlc.Infrastructure.Identity;
 using Isdlc.Infrastructure.Integrations;
 using Isdlc.Application.Integrations;
@@ -56,6 +57,11 @@ public static class DependencyInjection
         services.AddScoped<PlatformAdminSeeder>();
         services.AddSingleton(new PlatformAdminSettings(
             configuration["Platform:AdminEmail"], configuration["Platform:AdminPassword"], configuration["Identity:TestPassword"]));
+
+        // Mail for invitations and forgotten passwords (docs/email-invitations.md); off until the account is given.
+        services.AddSingleton(configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions());
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton(new PublicUrl(configuration["App:PublicUrl"]));
 
         AddAgents(services, configuration);
         AddIntegrations(services, configuration);

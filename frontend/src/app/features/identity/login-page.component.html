@@ -17,5 +17,6 @@
     <button type="submit" [disabled]="loading()">
       {{ loading() ? 'Giriş yapılıyor…' : 'Giriş yap' }}
     </button>
+    @if (emailEnabled()) { <a class="forgot" routerLink="/forgot-password">Parolamı unuttum</a> }
   </form>
 </div>

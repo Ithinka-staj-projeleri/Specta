@@ -9,6 +9,8 @@ export interface Tenant {
     userCount: number;
     /** UTC, ISO 8601. */
     createdAt: string;
+    /** Only in the answer of opening a company with an invitation: false when the mail could not be sent. */
+    invitationSent?: boolean | null;
 }
 
 /** POST /tenants: the company, a copy of the templates and its first administrator, together. */
@@ -18,7 +20,8 @@ export interface CreateTenantInput {
     admin: {
         fullName: string;
         email: string;
-        temporaryPassword: string;
+        /** Not sent: the administrator is invited by e-mail (docs/email-invitations.md). */
+        temporaryPassword?: string;
     };
 }
 

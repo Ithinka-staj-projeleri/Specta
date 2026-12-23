@@ -398,6 +398,9 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsInvitationPending")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsPlatformAdmin")
                         .HasColumnType("bit");
 
@@ -411,6 +414,16 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("PasswordLinkExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PasswordLinkHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("PasswordLinkSentAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("SecurityStamp")
                         .IsRequired()
@@ -428,6 +441,10 @@ namespace Isdlc.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("PasswordLinkHash")
+                        .IsUnique()
+                        .HasFilter("[PasswordLinkHash] IS NOT NULL");
 
                     b.HasIndex("TenantId");
 

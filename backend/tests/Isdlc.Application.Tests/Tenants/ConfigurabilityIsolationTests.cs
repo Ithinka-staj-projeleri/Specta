@@ -73,7 +73,7 @@ public class ConfigurabilityIsolationTests(DatabaseFixture database)
             new TestUser(company.AdminId, company.TenantId, isTenantAdmin: true),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
             new NoCache(),
-            TimeProvider.System));
+            TimeProvider.System, new NoPasswordLinks()));
     }
 
     private static CreateCustomFieldDto Region() => new()

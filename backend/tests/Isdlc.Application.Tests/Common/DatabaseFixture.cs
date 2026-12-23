@@ -1,5 +1,6 @@
 using Isdlc.Application;
 using Isdlc.Application.Common.Interfaces;
+using Isdlc.Application.Identity;
 using Isdlc.Domain.Identity;
 using Isdlc.Domain.Tenants;
 using Isdlc.Infrastructure;
@@ -51,6 +52,7 @@ public class DatabaseFixture : IAsyncLifetime
             .AddInfrastructure(configuration)
             .AddScoped(_ => new FixtureCurrentUser { UserId = _ithinkaUserId })
             .AddScoped<ICurrentUserService>(sp => sp.GetRequiredService<FixtureCurrentUser>())
+            .AddSingleton<IAccountStatusCache, NoAccountStatusCache>()
             .BuildServiceProvider();
 
         await _services.InitializeDatabaseAsync(isDevelopment: true);
@@ -124,6 +126,14 @@ public class DatabaseFixture : IAsyncLifetime
             CreatedAt = DateTime.UtcNow,
         }));
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>The API's cache; here nothing is cached.</summary>
+    private sealed class NoAccountStatusCache : IAccountStatusCache
+    {
+        public void Forget(int userId, int? tenantId)
+        {
+        }
     }
 
     private sealed class FixtureCurrentUser : ICurrentUserService

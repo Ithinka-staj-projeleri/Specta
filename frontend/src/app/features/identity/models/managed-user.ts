@@ -13,6 +13,10 @@ export interface ManagedUser {
     isTenantAdmin: boolean;
     /** Has a temporary password they have not changed yet. */
     mustChangePassword: boolean;
+    /** Invited by e-mail and has not set a password yet. */
+    isInvitationPending: boolean;
+    /** Only in the answer of an invitation: false when the mail could not be sent. */
+    invitationSent?: boolean | null;
 }
 
 /** POST /users. */
@@ -21,7 +25,8 @@ export interface CreateUserInput {
     email: string;
     permissions: Permission[];
     isTenantAdmin: boolean;
-    temporaryPassword: string;
+    /** Not sent: the user is invited by e-mail (docs/email-invitations.md). */
+    temporaryPassword?: string;
 }
 
 /** PUT /users/{id}: everything but the e-mail, which is the sign-in name and never changes. The list is sent whole. */

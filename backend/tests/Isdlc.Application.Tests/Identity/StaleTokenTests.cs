@@ -132,7 +132,7 @@ public class StaleTokenTests(DatabaseFixture database)
         var currentUser = new HttpCurrentUserService(new HttpContextAccessor { HttpContext = context });
         var forget = new AccountStatusCache(cache);
         return new Services(
-            new UserAdminService(db, currentUser, hasher, forget, TimeProvider.System),
+            new UserAdminService(db, currentUser, hasher, forget, TimeProvider.System, new NoPasswordLinks()),
             new AuthService(db, hasher, new JwtTokenService(Jwt, TimeProvider.System), forget),
             currentUser);
     }

@@ -11,7 +11,7 @@ public interface IUserAdminService
     /// <summary>Every user of the company, inactive ones too, sorted by name.</summary>
     Task<IReadOnlyList<UserDto>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>A new user with a temporary password (MustChangePassword). 409 when the e-mail is used in any company.</summary>
+    /// <summary>A new user: invited by e-mail, or with a temporary password (MustChangePassword) when one is given. 409 when the e-mail is used in any company.</summary>
     Task<UserDto> CreateAsync(CreateUserDto request, CancellationToken cancellationToken);
 
     /// <summary>
@@ -22,4 +22,7 @@ public interface IUserAdminService
 
     /// <summary>Gives a temporary password; the user changes it at the next sign-in.</summary>
     Task ResetPasswordAsync(int userId, ResetPasswordDto request, CancellationToken cancellationToken);
+
+    /// <summary>Mails the user a link to set their password: the invitation again, or a new password.</summary>
+    Task SendPasswordLinkAsync(int userId, CancellationToken cancellationToken);
 }

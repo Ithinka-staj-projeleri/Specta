@@ -32,6 +32,11 @@ export class UserAdminService {
         return this.http.post<void>(`${this.url}/${id}/reset-password`, { temporaryPassword }, { context: showsFieldErrors() });
     }
 
+    /** Mails a link: the invitation again, or a new password. */
+    sendPasswordLink(id: number): Observable<void> {
+        return this.http.post<void>(`${this.url}/${id}/send-password-link`, null);
+    }
+
     /** The permission list and the ready-made sets (GET /api/v1/permissions), so the form keeps no list of its own. */
     catalog(): Observable<PermissionCatalog> {
         return this.http.get<PermissionCatalog>('/api/v1/permissions');

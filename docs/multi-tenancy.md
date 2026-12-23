@@ -142,6 +142,7 @@ builder.Entity<User>().HasQueryFilter(u => _tenant.TenantId != null && u.TenantI
 | Platform Yöneticisinin şirket listesi (`TenantService`) | Kullanıcı sayısı (`TenantDto.userCount`); yalnızca sayı okunur |
 | Her istekte aktiflik kontrolü (`AccountStatusService`) | Giriş yapanın **kendi** satırı, token'daki id ile. Platform Yöneticisinin şirketi boş olduğu için filtre onu bulamaz (T4) |
 | Parola değiştirme (`AuthService.ChangePasswordAsync`) | Aynı neden: giriş yapanın kendi satırı, token'daki id ile (T4) |
+| E-postadaki parola bağlantısı (`PasswordLinkService`) | Giriş yapan kimse yok; kişi e-postasından ("Parolamı unuttum") ya da bağlantının gizli anahtarından bulunur |
 | Platform Yöneticisinin seed'i (`PlatformAdminSeeder`) | Yalnızca bir Platform Yöneticisi var mı diye bakılır; şirketi olmadığı için filtre onu bulamaz (T4) |
 
 **Seed ve şirket açma filtreyi atlamaz**, şirketi ayarlar: `ITenantContext`'i sırayla her aktif şirkete (seed) ya da yeni
@@ -210,7 +211,8 @@ public interface ITenantContext
 
 Bugün parolalar yalnızca seed'den (`Identity:TestPassword`) geliyor. Yeni şirket ve kullanıcı açılabilmesi için:
 
-- Yeni kullanıcıyı açan (Platform ya da Şirket Yöneticisi) bir **geçici parola** verir (en az 12 karakter).
+- Yeni kullanıcı e-postayla davet edilir ve parolasını kendisi belirler ([email-invitations.md](email-invitations.md)) ya da onu
+  açan (Platform ya da Şirket Yöneticisi) bir **geçici parola** verir (en az 12 karakter). Aşağısı geçici parola içindir.
 - Kullanıcıda `MustChangePassword = true` olur. Giriş başarılı olur ama cevapta `mustChangePassword: true` döner; ekran
   parola değiştirme sayfasına yönlenir. Parola değişene kadar `POST /auth/change-password` dışındaki her istek `403` alır
   ("Devam etmek için parolanızı değiştirin."). Kontrol, token'daki `mustChangePassword` claim'inden yapılır; her istekte

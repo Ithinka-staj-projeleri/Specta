@@ -217,6 +217,6 @@ public class PermissionMeaningCrossTests(DatabaseFixture database)
             new TestUser(adminId, Tenant.IthinkaId, isTenantAdmin: true),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
             new NoCache(),
-            TimeProvider.System));
+            TimeProvider.System, new NoPasswordLinks()));
     }
 }

@@ -95,6 +95,19 @@ npm start
 
 Uygulama: http://localhost:4200. API'ye giden istekler geliştirme sunucusu üzerinden 5091'e yönlendirilir.
 
+### E-posta (davet ve "Parolamı unuttum")
+
+İsteğe bağlıdır. Kurulmazsa yeni kullanıcı geçici parolayla açılır. Gmail ile kurmak için hesapta 2 Adımlı Doğrulama'yı aç,
+[uygulama şifresi](https://myaccount.google.com/apppasswords) üret ve boşluksuz yaz; sonra API'yi yeniden başlat:
+
+```bash
+dotnet user-secrets set "Email:UserName" "<gmail adresi>" --project backend/src/Isdlc.Api
+dotnet user-secrets set "Email:Password" "<16 harfli uygulama şifresi>" --project backend/src/Isdlc.Api
+```
+
+E-postalar gerçekten gider; bağlantılar `App:PublicUrl` adresini (geliştirmede `http://localhost:4200`) açar. Kurallar:
+[docs/email-invitations.md](docs/email-invitations.md).
+
 ### Görev ekleri (dosyalar)
 
 Görevlere eklenen PDF, Excel ve Word dosyaları veritabanında değil, diskte saklanır. Klasör `Storage:RootPath` ayarıdır;

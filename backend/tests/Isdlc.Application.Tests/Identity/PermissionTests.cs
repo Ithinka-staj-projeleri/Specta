@@ -130,7 +130,7 @@ public class PermissionTests(DatabaseFixture database)
                 new TestUser(admin.Id, Tenant.IthinkaId, isTenantAdmin: true),
                 scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
                 new NoAccountStatusCache(),
-                TimeProvider.System);
+                TimeProvider.System, new NoPasswordLinks());
             await service.UpdateAsync(user.Id, new UpdateUserDto
             {
                 FullName = user.FullName, Permissions = [Permission.ProjectManagement], IsActive = true,

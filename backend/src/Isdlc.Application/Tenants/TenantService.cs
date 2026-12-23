@@ -15,7 +15,8 @@ public class TenantService(
     ICurrentUserService currentUser,
     ITenantContext tenantContext,
     IPasswordHasher passwordHasher,
-    TimeProvider timeProvider) : ITenantService
+    TimeProvider timeProvider,
+    IPasswordLinkService passwordLinks) : ITenantService
 {
     public async Task<PagedResult<TenantDto>> ListAsync(PageRequest pageRequest, CancellationToken cancellationToken)
     {
@@ -34,7 +35,8 @@ public class TenantService(
                 t.IsActive,
                 // tenant: only how many users the company has (TenantDto.userCount, docs/multi-tenancy.md → Okuma kuralı).
                 db.Users.IgnoreQueryFilters().Count(u => u.TenantId == t.Id),
-                t.CreatedAt))
+                t.CreatedAt,
+                null))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<TenantDto>(items, totalCount);
@@ -64,6 +66,9 @@ public class TenantService(
 
         // The company, its first administrator and its three empty question sets are saved together or not at all. Nothing
         // else is copied: a new company starts empty and sets up its own work and questions (Faz 8, karar 15; B6-1).
+        var user = new User { FullName = admin.FullName.Trim(), Email = email, IsTenantAdmin = true, CreatedAt = now };
+        var token = UserAdminService.InviteOrSetPassword(user, admin.TemporaryPassword, passwordHasher, passwordLinks);
+
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Tenants.Add(tenant);
         await db.SaveChangesAsync(cancellationToken);
@@ -74,15 +79,7 @@ public class TenantService(
         tenantContext.Use(tenant.Id);
         try
         {
-            db.Users.Add(new User
-            {
-                FullName = admin.FullName.Trim(),
-                Email = email,
-                IsTenantAdmin = true,
-                MustChangePassword = true,
-                PasswordHash = passwordHasher.Hash(admin.TemporaryPassword),
-                CreatedAt = now,
-            });
+            db.Users.Add(user);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -91,7 +88,8 @@ public class TenantService(
             tenantContext.Use(previous);
         }
 
-        return new TenantDto(tenant.Id, tenant.Code, tenant.Name, tenant.IsActive, UserCount: 1, tenant.CreatedAt);
+        bool? invitationSent = token is null ? null : await passwordLinks.TrySendAsync(user, token, cancellationToken);
+        return new TenantDto(tenant.Id, tenant.Code, tenant.Name, tenant.IsActive, UserCount: 1, tenant.CreatedAt, invitationSent);
     }
 
     public async Task<TenantDto> UpdateAsync(int tenantId, UpdateTenantDto request, CancellationToken cancellationToken)

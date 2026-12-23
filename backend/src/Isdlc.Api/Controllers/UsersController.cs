@@ -72,7 +72,7 @@ public class UsersController(
         return await adminService.ListAsync(cancellationToken);
     }
 
-    /// <summary>A new user of the company with a temporary password, changed at the first sign-in.</summary>
+    /// <summary>A new user of the company: invited by e-mail, or with a temporary password when one is given.</summary>
     [HttpPost]
     [ProducesResponseType<UserDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -104,6 +104,19 @@ public class UsersController(
     public async Task<IActionResult> ResetPassword(int id, ResetPasswordDto request, CancellationToken cancellationToken)
     {
         await adminService.ResetPasswordAsync(id, request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Mails a link to set the password: the invitation again, or a new password. 503 when it cannot be sent.</summary>
+    [HttpPost("{id:int}/send-password-link")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> SendPasswordLink(int id, CancellationToken cancellationToken)
+    {
+        await adminService.SendPasswordLinkAsync(id, cancellationToken);
         return NoContent();
     }
 }
