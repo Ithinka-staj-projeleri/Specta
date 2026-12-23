@@ -11,7 +11,8 @@ public class UserAdminService(
     ICurrentUserService currentUser,
     IPasswordHasher passwordHasher,
     IAccountStatusCache accountStatus,
-    TimeProvider timeProvider) : IUserAdminService
+    TimeProvider timeProvider,
+    IPasswordLinkService passwordLinks) : IUserAdminService
 {
     public async Task<IReadOnlyList<UserDto>> ListAsync(CancellationToken cancellationToken)
     {
@@ -23,7 +24,7 @@ public class UserAdminService(
             .OrderBy(u => u.FullName)
             .Select(u => new UserDto(
                 u.Id, u.FullName, u.Email, u.Permissions.OrderBy(p => p.Permission).Select(p => p.Permission).ToList(),
-                u.IsActive, u.IsTenantAdmin, u.MustChangePassword))
+                u.IsActive, u.IsTenantAdmin, u.MustChangePassword, u.IsInvitationPending, null))
             .ToListAsync(cancellationToken);
     }
 
@@ -39,15 +40,17 @@ public class UserAdminService(
             FullName = request.FullName.Trim(),
             Email = email,
             IsTenantAdmin = request.IsTenantAdmin,
-            MustChangePassword = true,
             Permissions = UserAdminRules.Distinct(request.Permissions).Select(p => new UserPermission { Permission = p }).ToList(),
-            PasswordHash = passwordHasher.Hash(request.TemporaryPassword),
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
         };
+        var token = InviteOrSetPassword(user, request.TemporaryPassword, passwordHasher, passwordLinks);
         db.Users.Add(user);
         await db.SaveChangesAsync(cancellationToken);
 
-        return ToDto(user);
+        // Mailed after saving: a link must not arrive for a user who could not be saved.
+        return token is null
+            ? ToDto(user)
+            : ToDto(user) with { InvitationSent = await passwordLinks.TrySendAsync(user, token, cancellationToken) };
     }
 
     public async Task<UserDto> UpdateAsync(int userId, UpdateUserDto request, CancellationToken cancellationToken)
@@ -101,6 +104,26 @@ public class UserAdminService(
         accountStatus.Forget(user.Id, user.TenantId);
     }
 
+    public async Task SendPasswordLinkAsync(int userId, CancellationToken cancellationToken)
+    {
+        RequireTenantAdmin();
+        await passwordLinks.SendAgainAsync(await FindAsync(userId, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>The way in of a new user: the invitation's token, or null with a temporary password. Also used when a company is opened.</summary>
+    internal static string? InviteOrSetPassword(
+        User user, string? temporaryPassword, IPasswordHasher passwordHasher, IPasswordLinkService passwordLinks)
+    {
+        if (string.IsNullOrEmpty(temporaryPassword))
+        {
+            return passwordLinks.Invite(user);
+        }
+
+        user.PasswordHash = passwordHasher.Hash(temporaryPassword);
+        user.MustChangePassword = true;
+        return null;
+    }
+
     /// <summary>
     /// 409 when the e-mail is any user's, in any company: it is the sign-in name. Also used when a company is opened.
     /// </summary>
@@ -149,7 +172,7 @@ public class UserAdminService(
 
     private static UserDto ToDto(User u) =>
         new(u.Id, u.FullName, u.Email, u.Permissions.Select(p => p.Permission).Order().ToList(),
-            u.IsActive, u.IsTenantAdmin, u.MustChangePassword);
+            u.IsActive, u.IsTenantAdmin, u.MustChangePassword, u.IsInvitationPending);
 }
 
 /// <summary>Rules of the company's user management. Pure: no database.</summary>

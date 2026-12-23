@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAccountStatusService, AccountStatusService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
+        services.AddScoped<IPasswordLinkService, PasswordLinkService>();
         services.AddScoped<ITenantService, TenantService>();
         services.AddScoped<IOpenIssueService, OpenIssueService>();
         services.AddScoped<IMeetingService, MeetingService>();

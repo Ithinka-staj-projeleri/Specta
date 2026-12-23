@@ -1,10 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { fieldErrorsOf, problemOf, silentErrors } from '../../../core/http/problem-details';
-import { PASSWORD_MIN_LENGTH, checkNewPassword } from '../models/password';
+import { silentErrors } from '../../../core/http/problem-details';
+import { PASSWORD_MIN_LENGTH, checkNewPassword, formErrorMessage } from '../models/password';
 
 /**
  * /change-password: required after signing in with a temporary password (docs/multi-tenancy.md → Parola).
@@ -42,19 +41,8 @@ export class ChangePasswordPageComponent {
       next: () => this._router.navigateByUrl(this.auth.homeUrl()),
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(changePasswordErrorMessage(err));
+        this.error.set(formErrorMessage(err, 'Parola değiştirilemedi.'));
       },
     });
   }
-}
-
-function changePasswordErrorMessage(err: unknown): string {
-  if (err instanceof HttpErrorResponse && err.status === 0) {
-    return 'Sunucuya ulaşılamıyor.';
-  }
-  const firstFieldError = Object.values(fieldErrorsOf(err))[0]?.[0];
-  const problem = problemOf(err);
-  if (firstFieldError) return firstFieldError;
-  // 400 "Mevcut parola hatalı.", 403 and the like carry their own Turkish message; 500 never carries details.
-  return (problem?.status !== 500 && problem?.detail) || 'Parola değiştirilemedi.';
 }

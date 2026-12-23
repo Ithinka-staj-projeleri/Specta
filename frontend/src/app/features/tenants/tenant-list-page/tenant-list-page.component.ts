@@ -33,7 +33,7 @@ export class TenantListPageComponent {
 
     /** undefined: no form; null: new company. */
     protected readonly editing = signal<Tenant | null | undefined>(undefined);
-    /** Shown after opening a company, so the administrator's temporary password can be passed on. */
+    /** Shown after opening a company, with how the administrator gets in: the invitation, or a temporary password to pass on. */
     protected readonly opened = signal<{ tenant: Tenant; adminEmail?: string; temporaryPassword?: string } | null>(null);
 
     protected onSaved(result: { tenant: Tenant; adminEmail?: string; temporaryPassword?: string }): void {

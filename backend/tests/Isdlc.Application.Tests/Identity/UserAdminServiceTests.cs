@@ -38,7 +38,7 @@ public class UserAdminServiceTests(DatabaseFixture database)
             new TestUser(userId, tenantId, isTenantAdmin),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
             cache ?? new RecordingCache(),
-            TimeProvider.System);
+            TimeProvider.System, new NoPasswordLinks());
         return await action(service);
     }
 

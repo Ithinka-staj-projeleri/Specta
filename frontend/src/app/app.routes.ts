@@ -9,6 +9,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/identity/login-page.component').then(m => m.LoginPageComponent),
     },
     {
+        path: 'forgot-password',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./features/identity/forgot-password-page/forgot-password-page.component').then(m => m.ForgotPasswordPageComponent),
+    },
+    {
+        // Opened from an e-mail (docs/email-invitations.md): no guard, someone else may be signed in on this browser.
+        path: 'set-password',
+        loadComponent: () => import('./features/identity/set-password-page/set-password-page.component').then(m => m.SetPasswordPageComponent),
+    },
+    {
         path: 'change-password',
         canActivate: [changePasswordGuard],
         loadComponent: () => import('./features/identity/change-password-page/change-password-page.component').then(m => m.ChangePasswordPageComponent),

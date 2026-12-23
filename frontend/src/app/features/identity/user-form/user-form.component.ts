@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PasswordLinkService } from '../../../core/auth/password-link.service';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { PERMISSIONS, PERMISSION_LABELS, Permission } from '../../../shared/models/permission';
 import { PASSWORD_MIN_LENGTH, generateTemporaryPassword } from '../models/password';
@@ -11,7 +12,7 @@ import { UserAdminService } from '../user-admin.service';
 import { ToastService } from '../../../shared/services/toast.service';
 
 /**
- * New user of the company (with a temporary password) or editing one: name, permissions, active, company administrator.
+ * New user of the company (invited by e-mail, or with a temporary password) or editing one: name, permissions, active, company administrator.
  * The e-mail is the sign-in name and never changes. Permissions are boxes, ticked one by one; there are no roles
  * or ready-made sets (docs/configurability.md → Ekranlar). Messages: docs/multi-tenancy.md → Hata mesajları.
  */
@@ -44,6 +45,13 @@ export class UserFormComponent implements OnInit {
     protected readonly permissions = signal<Permission[]>([]);
     protected isActive = true;
     protected isTenantAdmin = false;
+    /** Without mail set up there is no choice: the user gets a temporary password. */
+    protected readonly emailEnabled = toSignal(inject(PasswordLinkService).emailEnabled$, { initialValue: false });
+    protected invite = true;
+    protected get invites(): boolean {
+        return this.emailEnabled() && this.invite;
+    }
+
     protected temporaryPassword = generateTemporaryPassword();
 
     protected readonly saving = signal(false);
@@ -85,7 +93,7 @@ export class UserFormComponent implements OnInit {
                 if (this.user()) return null;
                 return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()) ? null : 'Geçerli bir e-posta adresi girin.';
             case 'temporaryPassword':
-                if (this.user()) return null;
+                if (this.user() || this.invites) return null;
                 return this.temporaryPassword.length >= PASSWORD_MIN_LENGTH ? null : `Parola en az ${PASSWORD_MIN_LENGTH} karakter olmalıdır.`;
             default: return null;
         }
@@ -113,7 +121,7 @@ export class UserFormComponent implements OnInit {
                 email: this.email.trim(),
                 permissions,
                 isTenantAdmin: this.isTenantAdmin,
-                temporaryPassword: this.temporaryPassword,
+                temporaryPassword: this.invites ? undefined : this.temporaryPassword,
             });
 
         this.saving.set(true);
@@ -124,7 +132,11 @@ export class UserFormComponent implements OnInit {
                 if (this.isSelf()) {
                     this.auth.refreshMe();
                 }
-                this.toast.success('Kullanıcı kaydedildi.');
+                if (user.invitationSent === false) {
+                    this.toast.error('Kullanıcı eklendi ama davet e-postası gönderilemedi. Listeden yeniden gönderin.');
+                } else {
+                    this.toast.success(user.invitationSent ? `Davet ${user.email} adresine gönderildi.` : 'Kullanıcı kaydedildi.');
+                }
                 this.saved.emit(user);
             },
             // Business rules ("Bu e-posta ile bir kullanıcı zaten var.") come as a message from the error interceptor.

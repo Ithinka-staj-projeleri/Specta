@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.12" />
+    <!-- Sends mail over SMTP (docs/email-invitations.md). -->
+    <PackageReference Include="MailKit" Version="5.2.0" />
     <!-- Security pin: SqlClient pulls a vulnerable version (CVE-2026-84008, CVE-2026-70162, fixed in 10.0.13).
          Remove once EF Core SqlServer brings a patched version by itself. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />

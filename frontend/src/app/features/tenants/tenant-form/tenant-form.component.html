@@ -30,7 +30,7 @@
             } @else {
             <h4 class="full">Şirketin ilk yöneticisi</h4>
             <p class="full hint">
-                Bu kişi geçici parolayla girer, kendi parolasını belirler, şirketin kullanıcılarını ekler ve yetkilerini
+                Bu kişi kendi parolasını belirler, şirketin kullanıcılarını ekler ve yetkilerini
                 verir. Şirket yöneticisi bütün yetkilere sahiptir; ilk girişte talep açabilir. Şirket boş başlar: soru
                 setlerini, etiketlerini ve proje şablonlarını kendisi girer.
             </p>
@@ -47,6 +47,13 @@
                 @if (errorFor('admin.email'); as error) { <span class="error">{{ error }}</span> }
             </label>
 
+            @if (emailEnabled()) {
+            <label class="check full">
+                <input type="checkbox" name="invite" [(ngModel)]="invite" />
+                Davet e-postası gönder <span class="hint">(kişi bağlantıyla kendi parolasını belirler; bağlantı 7 gün geçerlidir)</span>
+            </label>
+            }
+            @if (!invites) {
             <label class="field" [class.invalid]="errorFor('admin.temporaryPassword')">
                 Geçici parola
                 <span class="password">
@@ -55,6 +62,7 @@
                 </span>
                 @if (errorFor('admin.temporaryPassword'); as error) { <span class="error">{{ error }}</span> }
             </label>
+            }
             }
         </div>
 

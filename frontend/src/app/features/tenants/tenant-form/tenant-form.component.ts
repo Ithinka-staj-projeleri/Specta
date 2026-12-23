@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { PasswordLinkService } from '../../../core/auth/password-link.service';
 import { fieldErrorsOf } from '../../../core/http/problem-details';
 import { PASSWORD_MIN_LENGTH, generateTemporaryPassword } from '../../identity/models/password';
 import { Tenant, isValidTenantCode, suggestTenantCode } from '../models/tenant';
@@ -33,6 +35,13 @@ export class TenantFormComponent implements OnInit {
     protected isActive = true;
     protected adminFullName = '';
     protected adminEmail = '';
+    /** Without mail set up there is no choice: the administrator gets a temporary password. */
+    protected readonly emailEnabled = toSignal(inject(PasswordLinkService).emailEnabled$, { initialValue: false });
+    protected invite = true;
+    protected get invites(): boolean {
+        return this.emailEnabled() && this.invite;
+    }
+
     protected temporaryPassword = generateTemporaryPassword();
 
     protected readonly saving = signal(false);
@@ -80,7 +89,7 @@ export class TenantFormComponent implements OnInit {
             case 'admin.email':
                 return !isNew || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.adminEmail.trim()) ? null : 'Geçerli bir e-posta adresi girin.';
             case 'admin.temporaryPassword':
-                return !isNew || this.temporaryPassword.length >= PASSWORD_MIN_LENGTH
+                return !isNew || this.invites || this.temporaryPassword.length >= PASSWORD_MIN_LENGTH
                     ? null : `Parola en az ${PASSWORD_MIN_LENGTH} karakter olmalıdır.`;
             default: return null;
         }
@@ -105,7 +114,7 @@ export class TenantFormComponent implements OnInit {
         }
 
         const adminEmail = this.adminEmail.trim();
-        const temporaryPassword = this.temporaryPassword;
+        const temporaryPassword = this.invites ? undefined : this.temporaryPassword;
         this.service.create({
             code: this.code,
             name: this.name.trim(),

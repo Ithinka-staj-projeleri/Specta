@@ -12,8 +12,11 @@
 @if (opened(); as o) {
 <div class="notice" role="status">
     <span>
-        <b>{{ o.tenant.name }}</b> açıldı. İlk yönetici <b>{{ o.adminEmail }}</b>, geçici parola
-        <span class="code">{{ o.temporaryPassword }}</span>. Kişiye iletin; ilk girişte değiştirecek.
+        <b>{{ o.tenant.name }}</b> açıldı. İlk yönetici <b>{{ o.adminEmail }}</b>
+        @if (o.temporaryPassword) {, geçici parola <span class="code">{{ o.temporaryPassword }}</span>. Kişiye iletin; ilk girişte değiştirecek.
+        } @else if (o.tenant.invitationSent) {; davet e-postası gönderildi.
+        } @else {; davet e-postası <b>gönderilemedi</b>. Kişi giriş ekranındaki "Parolamı unuttum" ile yeni bağlantı isteyebilir.
+        }
     </span>
     <button type="button" class="button small" (click)="opened.set(null)">Kapat</button>
 </div>

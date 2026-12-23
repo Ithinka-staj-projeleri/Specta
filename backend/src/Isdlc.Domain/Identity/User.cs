@@ -42,6 +42,19 @@ public class User
     /// <summary>Opened with a temporary password: every request but changing it gets 403 until it is changed.</summary>
     public bool MustChangePassword { get; set; }
 
+    /// <summary>
+    /// Invited by e-mail and has not set a password yet: nobody can sign in as them until they open their link
+    /// (docs/email-invitations.md).
+    /// </summary>
+    public bool IsInvitationPending { get; set; }
+
+    /// <summary>SHA-256 of the user's one e-mailed password link; null when there is none. The link itself is never saved.</summary>
+    public string? PasswordLinkHash { get; set; }
+
+    public DateTime? PasswordLinkSentAt { get; set; }
+
+    public DateTime? PasswordLinkExpiresAt { get; set; }
+
     /// <summary>Areas of expertise, comma separated plain text (Faz 5 · F9). Null when not filled.</summary>
     public string? Expertise { get; set; }
 
@@ -50,12 +63,16 @@ public class User
 
     public DateTime CreatedAt { get; set; }
 
-    /// <summary>Replaces the password of an existing user and ends the sessions opened with the old one.</summary>
+    /// <summary>Replaces the password of an existing user; ends the sessions opened with the old one and uses up an e-mailed link.</summary>
     public void ReplacePassword(string passwordHash, bool mustChange)
     {
         PasswordHash = passwordHash;
         MustChangePassword = mustChange;
         SecurityStamp = Guid.NewGuid().ToString("N");
+        IsInvitationPending = false;
+        PasswordLinkHash = null;
+        PasswordLinkSentAt = null;
+        PasswordLinkExpiresAt = null;
     }
 }
 

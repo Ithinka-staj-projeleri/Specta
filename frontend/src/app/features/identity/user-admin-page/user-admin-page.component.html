@@ -2,8 +2,8 @@
     <div>
         <h2>Kullanıcılar</h2>
         <p class="hint">
-            Şirketinizin kullanıcıları, pasifler dahil. Yeni kullanıcı geçici parolayla açılır ve ilk girişte kendi
-            parolasını belirler. Kayıt silinmez; ayrılan kişi pasife alınır.
+            Şirketinizin kullanıcıları, pasifler dahil. Yeni kullanıcı davet e-postasıyla ya da geçici
+            parolayla açılır ve kendi parolasını belirler. Kayıt silinmez; ayrılan kişi pasife alınır.
         </p>
     </div>
     <button type="button" class="button primary" (click)="editing.set(null)">+ Yeni kullanıcı</button>
@@ -50,6 +50,8 @@
                 <td class="status">
                     @if (!user.isActive) {
                     <app-status-badge label="Pasif" />
+                    } @else if (user.isInvitationPending) {
+                    <app-status-badge label="Davet edildi" tone="info" />
                     } @else if (user.mustChangePassword) {
                     <app-status-badge label="Geçici parola" tone="warn" />
                     } @else {
@@ -60,7 +62,13 @@
                     <button type="button" class="button small" (click)="editing.set(user)">Düzenle</button>
                     <!-- One's own password is changed from the top bar ("Parola"), which asks for the current one. -->
                     @if (user.isActive && user.id !== currentUserId) {
-                    <button type="button" class="button small" (click)="openReset(user)">Geçici parola ver</button>
+                    @if (emailEnabled()) {
+                    <button type="button" class="button small" title="Kişiye parolasını belirleyeceği bağlantıyı e-postayla gönderir"
+                        [disabled]="sendingTo() === user.id" (click)="sendLink(user)">
+                        {{ sendingTo() === user.id ? 'Gönderiliyor…' : user.isInvitationPending ? 'Daveti yenile' : 'Bağlantı gönder' }}
+                    </button>
+                    }
+                    <button type="button" class="button small" (click)="openReset(user)">Geçici parola</button>
                     }
                 </td>
             </tr>

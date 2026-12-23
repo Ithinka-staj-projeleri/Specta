@@ -8,6 +8,7 @@ namespace Isdlc.Application.Identity.Dtos;
 /// <summary>
 /// A user of the company as the user list shows them (GET /users/manage). Permissions: Faz 7 · A2, the boxes as stored; an
 /// administrator has every permission whatever they hold (PermissionRules), and they count again without the mark.
+/// InvitationSent: only in the answer of POST /users with an invitation; false when the mail could not be sent.
 /// </summary>
 public record UserDto(
     int Id,
@@ -16,9 +17,11 @@ public record UserDto(
     IReadOnlyList<Permission> Permissions,
     bool IsActive,
     bool IsTenantAdmin,
-    bool MustChangePassword);
+    bool MustChangePassword,
+    bool IsInvitationPending = false,
+    bool? InvitationSent = null);
 
-/// <summary>POST /users: a new user of the signed-in administrator's company, with a temporary password.</summary>
+/// <summary>POST /users: a new user of the signed-in administrator's company, invited by e-mail or with a temporary password.</summary>
 public class CreateUserDto
 {
     [Required(ErrorMessage = "Ad soyad zorunludur.")]
@@ -35,10 +38,10 @@ public class CreateUserDto
 
     public bool IsTenantAdmin { get; set; }
 
-    [Required(ErrorMessage = "Geçici parola zorunludur.")]
+    /// <summary>Not given: the user is invited by e-mail and sets their own password (docs/email-invitations.md).</summary>
     [MinLength(PasswordRules.MinLength, ErrorMessage = "Parola en az 12 karakter olmalıdır.")]
     [MaxLength(PasswordRules.MaxLength, ErrorMessage = "En fazla 200 karakter olabilir.")]
-    public string TemporaryPassword { get; set; } = string.Empty;
+    public string? TemporaryPassword { get; set; }
 }
 
 /// <summary>PUT /users/{id}: everything but the e-mail, which is the sign-in name and never changes.</summary>

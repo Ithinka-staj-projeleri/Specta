@@ -51,7 +51,7 @@ public class PermissionCrossTests(DatabaseFixture database)
             new TestUser(adminId, tenantId, isTenantAdmin: true),
             scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
             new NoCache(),
-            TimeProvider.System);
+            TimeProvider.System, new NoPasswordLinks());
         return await action(service);
     }
 

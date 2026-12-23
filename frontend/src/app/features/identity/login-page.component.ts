@@ -1,13 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { PasswordLinkService } from '../../core/auth/password-link.service';
 import { fieldErrorsOf, problemOf } from '../../core/http/problem-details';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './login-page.component.html',
   styleUrl: './login-page.component.scss',
 })
@@ -15,13 +17,20 @@ export class LoginPageComponent {
   private _auth = inject(AuthService);
   private _router = inject(Router);
 
+  private readonly _query = inject(ActivatedRoute).snapshot.queryParamMap;
+
+  /** "Parolamı unuttum" needs mail to be set up (docs/email-invitations.md). */
+  protected readonly emailEnabled = toSignal(inject(PasswordLinkService).emailEnabled$, { initialValue: false });
+
   /** Page the user tried to open (or was on when the session ended); opened again after sign-in. */
-  private readonly _returnUrl = safeReturnUrl(inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl'));
+  private readonly _returnUrl = safeReturnUrl(this._query.get('returnUrl'));
 
-  /** Shown when the user was sent here from another page (not signed in, or session ended). */
-  readonly notice = this._returnUrl ? 'Devam etmek için giriş yapın.' : '';
+  /** Shown when the user was sent here from another page (password just set, not signed in, or session ended). */
+  readonly notice = this._query.has('passwordSet') ? 'Parolanız belirlendi. Giriş yapabilirsiniz.'
+    : this._returnUrl ? 'Devam etmek için giriş yapın.' : '';
 
-  email = '';
+  /** Filled in for someone who has just set their password. */
+  email: string = history.state?.email ?? '';
   password = '';
   error = signal('');
   loading = signal(false);

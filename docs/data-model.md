@@ -68,6 +68,8 @@ Alanları denetim kaydı altyapısı `SaveChanges` sırasında otomatik doldurur
 | `IsPlatformAdmin` | bool | *Faz 7 · A2* (eski `Role = PlatformAdmin`). Platform Yöneticisi: şirket açar ve pasife alır; şirketi (`TenantId`) ve yetkisi yoktur, şirketlerin kayıtlarını görmez. Yalnızca yapılandırmayla açılır |
 | `IsTenantAdmin` | bool | *Faz 6.* Şirket Yöneticisi işareti: kendi şirketinin kullanıcılarını, talep alanlarını ve ayarlarını yönetir; bütün yetkilere sahiptir (`UserPermissions` kutuları işaret kaldırılınca geçerli olur). Platform Yöneticisinde hep `false` |
 | `MustChangePassword` | bool | *Faz 6.* Geçici parolayla açıldı; parolasını değiştirene kadar başka hiçbir istek çalışmaz (403) |
+| `IsInvitationPending` | bool | E-postayla davet edildi, parolasını henüz belirlemedi (bkz. email-invitations.md) |
+| `PasswordLinkHash`, `PasswordLinkSentAt`, `PasswordLinkExpiresAt` | string?, DateTime?, DateTime? | E-postadaki parola bağlantısının özeti (benzersiz), gönderildiği ve biteceği zaman; bağlantı yoksa boş |
 | `Expertise` | string? | *Faz 5 · F9.* Uzmanlık alanları, virgülle ayrılmış; en fazla 300 karakter. Kişi kendisi düzenler |
 | `WorkingNote` | string? | *Faz 5 · F9.* "Benimle nasıl çalışılır" notu; en fazla 1000 karakter. Kişi kendisi düzenler |
 | `CreatedAt` | DateTime (UTC) | |
