@@ -63,6 +63,7 @@ Alanları denetim kaydı altyapısı `SaveChanges` sırasında otomatik doldurur
 | `FullName` | string | |
 | `Email` | string | Bütün şirketlerde benzersiz (giriş kimliği; sonradan değişmez) |
 | `PasswordHash` | string | `Identity` modülünde kullanılır |
+| `SecurityStamp` | string | Token'a yazılır; parola değişince yenilenir ve eski token'lar geçersiz olur. İlk parola değişikliğine kadar boş (bkz. multi-tenancy.md → İstek başına) |
 | `IsActive` | bool | Kullanıcı silinmez, pasife alınır |
 | `IsPlatformAdmin` | bool | *Faz 7 · A2* (eski `Role = PlatformAdmin`). Platform Yöneticisi: şirket açar ve pasife alır; şirketi (`TenantId`) ve yetkisi yoktur, şirketlerin kayıtlarını görmez. Yalnızca yapılandırmayla açılır |
 | `IsTenantAdmin` | bool | *Faz 6.* Şirket Yöneticisi işareti: kendi şirketinin kullanıcılarını, talep alanlarını ve ayarlarını yönetir; bütün yetkilere sahiptir (`UserPermissions` kutuları işaret kaldırılınca geçerli olur). Platform Yöneticisinde hep `false` |

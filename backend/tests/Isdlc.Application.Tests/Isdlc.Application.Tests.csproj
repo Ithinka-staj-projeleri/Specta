@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Isdlc.Api\Isdlc.Api.csproj" />
     <ProjectReference Include="..\..\src\Isdlc.Application\Isdlc.Application.csproj" />
     <ProjectReference Include="..\..\src\Isdlc.Domain\Isdlc.Domain.csproj" />
     <ProjectReference Include="..\..\src\Isdlc.Infrastructure\Isdlc.Infrastructure.csproj" />

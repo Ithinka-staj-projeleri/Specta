@@ -68,6 +68,7 @@ public class UserAdminService(
         }
 
         var deactivated = user.IsActive && !request.IsActive;
+        var adminChanged = user.IsTenantAdmin != request.IsTenantAdmin;
         user.FullName = request.FullName.Trim();
         // Not sent: left as they are, so a form that does not show permissions never takes them away.
         if (request.Permissions is not null)
@@ -79,9 +80,9 @@ public class UserAdminService(
         user.IsTenantAdmin = request.IsTenantAdmin;
         await db.SaveChangesAsync(cancellationToken);
 
-        if (deactivated)
+        if (deactivated || adminChanged)
         {
-            // Signed out on the next request instead of within a minute.
+            // Signed out, or no longer (or newly) an administrator, on the next request instead of within a minute.
             accountStatus.Forget(user.Id, user.TenantId);
         }
 
@@ -93,9 +94,11 @@ public class UserAdminService(
         RequireTenantAdmin();
         var user = await FindAsync(userId, cancellationToken);
 
-        user.PasswordHash = passwordHasher.Hash(request.TemporaryPassword);
-        user.MustChangePassword = true;
+        user.ReplacePassword(passwordHasher.Hash(request.TemporaryPassword), mustChange: true);
         await db.SaveChangesAsync(cancellationToken);
+
+        // The sessions opened with the old password end on their next request instead of within a minute.
+        accountStatus.Forget(user.Id, user.TenantId);
     }
 
     /// <summary>

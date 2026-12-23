@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Isdlc.Application.Identity;
 
-public class AuthService(IApplicationDbContext db, IPasswordHasher passwordHasher, ITokenService tokenService)
+public class AuthService(
+    IApplicationDbContext db, IPasswordHasher passwordHasher, ITokenService tokenService, IAccountStatusCache accountStatus)
     : IAuthService
 {
     public async Task<LoginResultDto?> LoginAsync(LoginDto request, CancellationToken cancellationToken = default)
@@ -53,11 +54,12 @@ public class AuthService(IApplicationDbContext db, IPasswordHasher passwordHashe
             throw new BusinessRuleException("Yeni parola eskisinden farklı olmalıdır.");
         }
 
-        user.PasswordHash = passwordHasher.Hash(request.NewPassword);
-        user.MustChangePassword = false;
+        user.ReplacePassword(passwordHasher.Hash(request.NewPassword), mustChange: false);
         await db.SaveChangesAsync(cancellationToken);
+        accountStatus.Forget(user.Id, user.TenantId);
 
-        // A new token without the "mustChangePassword" claim, so the user can go on at once.
+        // A new token with the new security stamp and without the "mustChangePassword" claim: this session goes on, the
+        // user's other sessions end.
         return Result(user, await TenantOfAsync(user, cancellationToken));
     }
 

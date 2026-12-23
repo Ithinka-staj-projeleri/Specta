@@ -284,6 +284,20 @@ public class UserAdminServiceTests(DatabaseFixture database)
         Assert.Equal([(user.Id, (int?)Tenant.IthinkaId)], cache.Forgotten);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Update_AdminMarkChanged_CountsAtOnce(bool before, bool after)
+    {
+        var admin = await AdminAsync();
+        var user = await TestUsers.CreateAsync(database, null, isTenantAdmin: before);
+        var cache = new RecordingCache();
+
+        await AsAsync(admin.Id, s => s.UpdateAsync(user.Id, Edit(user, isTenantAdmin: after), default), cache: cache);
+
+        Assert.Equal([(user.Id, (int?)Tenant.IthinkaId)], cache.Forgotten);
+    }
+
     // ---- Reset password ----
 
     [Fact]

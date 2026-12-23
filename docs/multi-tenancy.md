@@ -167,8 +167,8 @@ builder.Entity<User>().HasQueryFilter(u => _tenant.TenantId != null && u.TenantI
 1. Kullanıcı e-postayla bulunur (bütün şirketlerde, `IgnoreQueryFilters`).
 2. Kullanıcı pasifse, şirketi pasifse ya da parola yanlışsa **aynı 401** döner ("E-posta veya parola hatalı.");
    pasif şirketin varlığı dışarıya söylenmez.
-3. Token'a mevcut claim'lere ek olarak `tenant` (şirket `Id`'si, Platform Yöneticisinde yok), `tenantAdmin` (`true`/`false`)
-   ve parola değiştirilmesi gerekiyorsa `mustChangePassword: true` yazılır.
+3. Token'a mevcut claim'lere ek olarak `tenant` (şirket `Id`'si, Platform Yöneticisinde yok) ve parola değiştirilmesi
+   gerekiyorsa `mustChangePassword: true` yazılır. Şirket Yöneticisi işareti yazılmaz (aşağıda, İstek başına).
 4. Cevaptaki `user` nesnesine `tenant: { id, code, name }` (Platform Yöneticisinde `null`) ve `isTenantAdmin` eklenir;
    cevabın kendisine `mustChangePassword` (`true` / `false`) eklenir. Parola değiştirme de aynı biçimde cevap döner.
 
@@ -197,6 +197,14 @@ public interface ITenantContext
   (1 dakika önbellekli). Biri pasifse `401` döner ve ekran girişe yönlenir. Böylece açık oturumlar token süresini
   beklemeden kapanır. Bugün kullanıcının aktifliği yalnızca girişte kontrol ediliyor (`AuthService`); pasife alınan
   kullanıcının token'ı süresi dolana kadar çalışıyor. Şirket için eklenen kontrol kullanıcıyı da kapsar.
+- **Şirket Yöneticisi işareti:** token'da değildir; yukarıdaki kontrolle birlikte veritabanından okunur (`AccountStatus`) ve
+  `ICurrentUserService.IsTenantAdmin` onu döner. İşaret verilince ya da alınınca önbellek hemen silinir, değişiklik kişinin bir
+  sonraki isteğinde geçerlidir. Token'dan okunsaydı yöneticiliği alınan kişi token süresi dolana kadar yönetici kalırdı ve
+  kendini yeniden yönetici yapabilirdi.
+- **Parola değişince eski oturumlar kapanır:** `User.SecurityStamp` token'a `stamp` claim'i olarak yazılır ve parola her
+  değiştiğinde ya da sıfırlandığında yenilenir (`User.ReplacePassword`). Aynı kontrolde ikisi karşılaştırılır; uyuşmazsa `401`.
+  Parolasını kendisi değiştiren kişi cevaptaki yeni token'la devam eder, diğer cihazlardaki oturumları kapanır. `stamp`'i
+  olmayan eski token boş sayılır: kimse yeniden giriş yapmak zorunda kalmaz, parola değişince o da geçersiz olur.
 
 ### Parola
 
@@ -208,7 +216,8 @@ Bugün parolalar yalnızca seed'den (`Identity:TestPassword`) geliyor. Yeni şir
   ("Devam etmek için parolanızı değiştirin."). Kontrol, token'daki `mustChangePassword` claim'inden yapılır; her istekte
   veritabanı okunmaz.
 - `POST /api/v1/auth/change-password` (`{ currentPassword, newPassword }`): yeni parola en az 12 karakter ve
-  eskisinden farklı olmalıdır. Başarılıysa `mustChangePassword` claim'i olmayan yeni bir token döner.
+  eskisinden farklı olmalıdır. Başarılıysa `mustChangePassword` claim'i olmayan yeni bir token döner;
+  kişinin diğer oturumları kapanır.
 - Seed kullanıcıları ve testler etkilenmez (`MustChangePassword = false`).
 
 ## 5. Yazma kuralı: `TenantInterceptor`
@@ -319,7 +328,7 @@ Bütün yeni uç noktalar AGENTS.md Bölüm 7'deki ortak kurallara uyar.
 | `GET /users/manage` | Şirketin bütün kullanıcıları, pasifler dahil; e-posta ve işaretlerle (`UserDto[]`). Formlardaki kişi listesi (`GET /users`, yalnızca aktifler) değişmez | `200` |
 | `POST /users` | Şirkete kullanıcı ekler (ad, e-posta, rol, şirket yöneticisi mi, geçici parola) | `201` `UserDto` |
 | `PUT /users/{id}` | Ad, rol, aktiflik, şirket yöneticisi işareti | `200` `UserDto` |
-| `POST /users/{id}/reset-password` | Geçici parola verir, `MustChangePassword = true` | `204` |
+| `POST /users/{id}/reset-password` | Geçici parola verir, `MustChangePassword = true`; kişinin açık oturumları kapanır | `204` |
 | `GET /tenants/current/settings` · `PUT /tenants/current/settings` | `{ aiEnabled, aiDataSharingAllowed }` | `200` |
 
 - Kullanıcının e-postası sonradan değişmez (giriş kimliği).
