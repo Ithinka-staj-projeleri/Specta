@@ -75,6 +75,8 @@ builder.Services.AddScoped<IChatNotifier, SignalRChatNotifier>();
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
+builder.Services.AddSignInRateLimit();
+
 // Errors: every error response uses the ProblemDetails format.
 builder.Services.AddProblemDetails(options =>
     options.CustomizeProblemDetails = context =>
@@ -163,6 +165,8 @@ app.UseHttpsRedirection();
 
 // Published, the built screens are in wwwroot and come from this address too; in development "ng serve" gives them.
 app.UseWebApp();
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 // Deactivated user or company → 401; temporary password → 403 until it is changed (docs/multi-tenancy.md).

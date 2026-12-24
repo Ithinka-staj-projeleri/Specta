@@ -30,8 +30,9 @@ Hepsi ortam değişkeni olarak verilir (`:` yerine `__`). Gizli olanlar repoya y
 | `App__PublicUrl` | | Uygulamanın adresi (`https://…`); e-postadaki bağlantılar bundan kurulur |
 | `Email__UserName`, `Email__Password` | Evet | bkz. [email-invitations.md](email-invitations.md) |
 | `Agents__ServiceUrl`, `Agents__ServiceKey` | Anahtar | Boşsa yapay zekâ kapalıdır |
-| `AzureDevOps__Enabled` | | Ücretsiz Azure SQL'de `false` (Bölüm 3) |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | | `true`: HTTPS'i Azure karşılar, API isteğin HTTPS olduğunu bundan anlar |
+| `AzureDevOps__Enabled` | | Eşitleme kullanılmıyorsa `false`: her dakika çalışıp ücretsiz App Service'in işlemci süresini, ücretsiz Azure SQL'in uyanık süresini harcar |
+| `WEBSITES_CONTAINER_START_TIME_LIMIT` | | `600`: ilk açılışta bütün migration'lar uygulanır; Azure varsayılan sürede beklemekten vazgeçmesin |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | | `true`: HTTPS'i Azure karşılar, API isteğin HTTPS olduğunu ve kimden geldiğini (giriş deneme sınırı) bundan anlar |
 
 ## 3. Ücretsiz Azure SQL
 
@@ -42,3 +43,22 @@ Veritabanı kullanılmayınca duraklar ve aylık ücretsiz süre yalnızca uyan�
 - Azure DevOps eşitlemesi her dakika veritabanına sorar ve onu hep uyanık tutar; bu yüzden kapatılır. Yapay zekâ servisi
   bağlıyken otomasyonlar da 20 saniyede bir sorar (`Automations__IntervalSeconds`, kapatmak için `Automations__Enabled=false`).
 - Uygulama sürekli açık tutulsa bile bu ikisi kapalıyken veritabanı duraklayabilir.
+
+Ücretsiz veritabanı her bölgede açılmaz ("Provisioning of free limit database is not supported…"). Bugünkü kurulumda bu
+yüzden **Basic** (ücretli, küçük) kullanılır; o duraklamaz ve yukarıdakiler ona gerekmez.
+
+## 4. Yayınlama
+
+GitHub → **Actions → Deploy → Run workflow** (`.github/workflows/deploy.yml`), yalnızca `main` dalından. Ekranları ve API'yi
+derler, tek paket olarak Azure App Service'e gönderir ve uygulama cevap verene kadar bekler. Migration'lar uygulama açılırken
+uygulanır.
+
+- Bir kez yapılır: App Service'ten indirilen yayın profili (publish profile) GitHub'da `AZURE_WEBAPP_PUBLISH_PROFILE` adlı
+  gizli değer olarak saklanır. Sızarsa Azure'da "Reset publish profile" ile geçersiz kılınır.
+- Uygulamanın adı ve adresi iş akışının başındadır.
+
+## 5. Giriş deneme sınırı
+
+Parola ya da parola bağlantısı kontrol eden istekler (`login`, `change-password`, `forgot-password`, `password-link`,
+`set-password`) aynı adresten dakikada toplam 10 kez kabul edilir; sonrası `429` (`SignInRateLimit`). Aynı ağdan
+(okul, ofis) çıkanlar tek adres sayılır.

@@ -1,0 +1,71 @@
+# Publishes main to Azure App Service, by hand: Actions → Deploy → Run workflow (docs/deployment.md → Yayınlama).
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+# Never two at once; a running one is not cut in half.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_NAME: specta-app
+  APP_URL: https://specta-app-fjfpg4e5h2aecugy.belgiumcentral-01.azurewebsites.net
+
+jobs:
+  deploy:
+    name: Deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the screens
+        working-directory: frontend
+        run: |
+          npm ci
+          npx ng build --output-path ../ui
+
+      - name: Publish the API with the screens in it
+        run: |
+          dotnet publish backend/src/Isdlc.Api --configuration Release --output site
+          mkdir -p site/wwwroot
+          cp -r ui/browser/. site/wwwroot/
+          test -f site/wwwroot/index.html
+          echo "$GITHUB_SHA" > site/wwwroot/version.txt
+
+      - name: Send to Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.APP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: site
+
+      # The first start applies every migration, so it can take minutes. The version file tells the new one from the old.
+      - name: Wait until it answers
+        run: |
+          for i in $(seq 40); do
+            if curl --silent --fail --max-time 30 "$APP_URL/version.txt" | grep --quiet "$GITHUB_SHA" \
+              && curl --silent --fail --max-time 30 "$APP_URL/api/v1/auth/options"; then
+              echo " Specta is running: $APP_URL"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Specta did not answer in time. Look at App Service → Log stream."
+          exit 1

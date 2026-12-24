@@ -14,6 +14,7 @@ const MESSAGES: Record<number, string> = {
   403: 'Bu işlem için yetkiniz yok.',
   404: 'Kayıt bulunamadı.',
   409: 'Kayıt başka bir kullanıcı tarafından değiştirilmiş.',
+  429: 'Çok fazla deneme yapıldı. Bir dakika sonra tekrar deneyin.',
   500: 'Sunucuda bir hata oluştu.',
 };
 
