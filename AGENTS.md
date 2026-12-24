@@ -340,7 +340,9 @@ Veri modeli: [docs/data-model.md](docs/data-model.md).
 - **Kayıt alan proje:** Yalnızca `Değerlendirmede`, `Planlandı` ve `Devam Ediyor` durumundaki proje kayıt alır (görev, risk, açık
   konu, tutanak, gereksinim); diğerlerinde 409 `ProjectAccess.NotWritableMessage` (`ProjectStatusRules.TakesRecords`;
   bkz. [docs/work-items.md](docs/work-items.md) → 3.5).
-- **Migration:** Geliştirme ortamında API açılırken otomatik uygulanır. Üretmek için (repo kökünde):
+- **Canlı ortam (`Production`):** Ekranları API sunar (`wwwroot`), örnek veri yüklenmez, ayarlar ortam değişkenidir (bkz. [docs/deployment.md](docs/deployment.md)).
+  Arka plan işleri geçici bir veritabanı hatasını yakalar; yakalanmayan hata bütün API'yi durdurur.
+- **Migration:** Geliştirme ortamında API açılırken otomatik uygulanır (canlıda `Database:MigrateOnStartup` ile). Üretmek için (repo kökünde):
   `dotnet ef migrations add <Ad> --project backend/src/Isdlc.Infrastructure --startup-project backend/src/Isdlc.Api --output-dir Persistence/Migrations`
 
 ## 9. Backend testleri

@@ -34,7 +34,15 @@ public class AzureDevOpsSyncWorker(
         // The first run waits one interval, so startup (migrations, seed) is over.
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            await RunOnceAsync(stoppingToken);
+            try
+            {
+                await RunOnceAsync(stoppingToken);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                // The database cannot be reached for a moment. Left uncaught, it would stop the whole API.
+                logger.LogError(error, "Azure DevOps synchronization could not start this round.");
+            }
         }
     }
 

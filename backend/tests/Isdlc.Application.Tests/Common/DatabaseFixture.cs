@@ -5,6 +5,7 @@ using Isdlc.Domain.Identity;
 using Isdlc.Domain.Tenants;
 using Isdlc.Infrastructure;
 using Isdlc.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,10 @@ public class DatabaseFixture : IAsyncLifetime
     /// <summary>An inactive company opened before the startup seed ran; the seed must leave it untouched.</summary>
     public int InactiveTenantId { get; private set; }
 
+    /// <summary>The address of another, still missing database on the same server, for tests that start from nothing.</summary>
+    public string ConnectionStringTo(string databaseName) =>
+        new SqlConnectionStringBuilder(_container.GetConnectionString()) { InitialCatalog = databaseName }.ConnectionString;
+
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
@@ -55,13 +60,13 @@ public class DatabaseFixture : IAsyncLifetime
             .AddSingleton<IAccountStatusCache, NoAccountStatusCache>()
             .BuildServiceProvider();
 
-        await _services.InitializeDatabaseAsync(isDevelopment: true);
+        await _services.InitializeDatabaseAsync(isDevelopment: true, migrate: true);
 
         // The other companies exist before the second startup: the startup seeds only Ithinka (Faz 8: a new company
         // starts empty) and writes nothing new for Ithinka.
         DenemeId = await AddTenantAsync(TestTenants.DenemeCode, TestTenants.DenemeName, isActive: true);
         InactiveTenantId = await AddTenantAsync("pasif-sirket", "Pasif Şirket", isActive: false);
-        await _services.InitializeDatabaseAsync(isDevelopment: true);
+        await _services.InitializeDatabaseAsync(isDevelopment: true, migrate: true);
         await AddDenemeUsersAsync();
 
         // Same default as before: scope-resolved services run as the first Business Analyst.

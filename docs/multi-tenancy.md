@@ -265,7 +265,7 @@ değiştirir (Bölüm 2 → Sonraki migration'larda akış değişikliği). Soru
 
 **Açılış sırası:**
 
-1. Migration'lar uygulanır.
+1. Migration'lar uygulanır (canlıda `Database:MigrateOnStartup` açıksa; bkz. [deployment.md](deployment.md)). Örnek veri yalnızca geliştirme ortamında yüklenir.
 2. `Tenants` okunur (filtresiz tablo).
 3. Her aktif şirket için `ITenantContext` o şirkete ayarlanır ve bugünkü seed adımları çalışır: şablon eşitlemesi, Ithinka
    için ayrıca kullanıcılar ve geliştirme ortamında örnek projeler (Bölüm 3).
