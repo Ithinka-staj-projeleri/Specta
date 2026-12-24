@@ -18,16 +18,13 @@ namespace Isdlc.Infrastructure.Persistence.Seeding;
 public class DatabaseSeeder(IsdlcDbContext db, TimeProvider timeProvider, ILogger<DatabaseSeeder> logger)
 {
     /// <summary>
-    /// Ithinka's development data: the users of Seed/users.json and, in development, the sample projects.
+    /// Ithinka's development data: the users of Seed/users.json and the sample projects.
     /// Each part runs only when the company has none yet. Never for another company (docs/multi-tenancy.md → Seed ve şablon).
     /// </summary>
-    public async Task SeedDevelopmentCompanyAsync(bool includeSampleProjects, CancellationToken cancellationToken = default)
+    public async Task SeedDevelopmentCompanyAsync(CancellationToken cancellationToken = default)
     {
         await SeedUsersAsync(cancellationToken);
-        if (includeSampleProjects)
-        {
-            await SeedSampleProjectsAsync(cancellationToken);
-        }
+        await SeedSampleProjectsAsync(cancellationToken);
     }
 
     private async Task SeedUsersAsync(CancellationToken cancellationToken)

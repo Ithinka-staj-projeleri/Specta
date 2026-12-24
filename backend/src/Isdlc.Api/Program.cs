@@ -116,7 +116,21 @@ if (jwt.SigningKey.Length < 32)
         "Jwt:SigningKey must be at least 32 characters. Set it with 'dotnet user-secrets set \"Jwt:SigningKey\" \"...\"'.");
 }
 
-await app.Services.InitializeDatabaseAsync(app.Environment.IsDevelopment());
+// Without these the uploaded files and the encryption keys would sit in the app's own folder, which a new version replaces.
+if (!app.Environment.IsDevelopment())
+{
+    foreach (var setting in new[] { "Storage:RootPath", "DataProtection:KeysPath" })
+    {
+        if (string.IsNullOrWhiteSpace(app.Configuration[setting]))
+        {
+            throw new InvalidOperationException($"{setting} must name a permanent folder outside the app (docs/deployment.md).");
+        }
+    }
+}
+
+await app.Services.InitializeDatabaseAsync(
+    app.Environment.IsDevelopment(),
+    migrate: app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup"));
 
 if (app.Environment.IsDevelopment())
 {
@@ -140,7 +154,15 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
 app.UseHttpsRedirection();
+
+// Published, the built screens are in wwwroot and come from this address too; in development "ng serve" gives them.
+app.UseWebApp();
 
 app.UseAuthentication();
 // Deactivated user or company → 401; temporary password → 403 until it is changed (docs/multi-tenancy.md).
@@ -149,5 +171,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<ChatHub>(ChatHub.Path);
+app.MapWebApp();
 
 app.Run();

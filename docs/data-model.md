@@ -614,7 +614,7 @@ Seed, EF Core'un `HasData` yöntemiyle değil JSON dosyalarıyla yapılır (`Isd
 Faz 8 · B8'den beri dosyalar yalnızca **Ithinka**'ya uygulanır; yeni şirket boş başlar (etiketlerini ve proje
 şablonlarını kendisi girer).
 
-**`Seed/users.json`:** Prototipteki 7 kişi (`fullName`, `email`, `permissions`, isteğe bağlı `isTenantAdmin`). Kullanıcılar
+**`Seed/users.json`** (yalnızca geliştirme ortamı): Prototipteki 7 kişi (`fullName`, `email`, `permissions`, isteğe bağlı `isTenantAdmin`). Kullanıcılar
 tablosu boşsa yüklenir. Dosyada parola yoktur; geliştirme ortamında test parolası yapılandırmadan (`dotnet user-secrets`,
 `Identity:TestPassword`) okunur, depoya gerçek parola yazılmaz.
 

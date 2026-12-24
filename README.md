@@ -135,6 +135,10 @@ docker compose --profile ai up -d --build
 Bu komut Bilgi Bankası'nın arama dizinini (Qdrant, `isdlc-qdrant`, port 6333) de açar. Belge işleyen model ilk belgede
 indirilir (~1,2 GB). Python ile lokalde çalıştırma ve ayrıntılar: [ai/README.md](ai/README.md). Yalnızca sahte veriyle kullan.
 
+## Canlıya alma
+
+Ayarlar ve geliştirme ortamından farkları: [docs/deployment.md](docs/deployment.md).
+
 ## Yeni şirket açma
 
 Uygulamayı kullanan her şirketin kendi kullanıcıları, etiketleri, proje şablonları ve kayıtları vardır; bir
